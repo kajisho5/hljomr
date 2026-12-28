@@ -1,14 +1,21 @@
 # HLJOMR 引き継ぎ
 
-2026年12月28日 JST ｜ CHG-032 ｜ I-018 ｜ EXP-PNO-09 v1.0
+2026年12月28日 JST ｜ CHG-033 ｜ I-018 ｜ EXP-PNO-10 v1.0
 
 ## ここから再開
 
-次は **CC120で止める範囲の決定**。移管完了 CHG-031 の main は 8bf455f。研究ブランチ research/i018-cut-bypass の a5ea905 でバイパスを修正し、50e32dc で検査の終了処理を変更。現在のHEAD、差分、PRとDriveの [現在地](https://docs.google.com/document/d/1NBMi1phdTZTxZNqJPDoxw7yEQ5WUJgySgnHsZq7FHww)・[変更履歴](https://docs.google.com/document/d/1HphEm7K1fZt75qIizybrdJ4W9kxv0w9ldIb_xPNdqUw) の末尾を照合する。次の実験番号も確認する。
+**次はCC120で共有響板の残響をどこまで消すかの比較**。実験09の [PR #1](https://github.com/kajisho5/hljomr/pull/1) の先端354f2e4から研究ブランチ `research/i018-channel-cut` を分けた。試作84a012f。mainへの統合は未実施。GitHubの kajisho5/hljomr は所有者による変更後にPublicを確認。Driveの共有設定は維持。
 
-- [設計書](../instruments/piano/nocturne-lab/DESIGN.md) と [入力](../instruments/piano/tools/transitions.rs) を参照。パスは原則 instruments/piano/ から。VOLUND [#94](https://github.com/kajisho5/volund/issues/94)・[#95](https://github.com/kajisho5/volund/issues/95) はOpen。[#96](https://github.com/kajisho5/volund/issues/96) に復帰不良、[#97](https://github.com/kajisho5/volund/issues/97) に強制消音の通知不足を報告した。公開版への実装は未反映。
-- CC120が来ても private-core/src/runtime/keys.rs では指がゼロなら通知なし、保持中は通常の離鍵になる。nocturne-lab/src/lib.rs の held は最後の指で physics/src/lib.rs の note_off を呼ぶだけ。CC64は engine.rs のチャンネル最大値で独立している。#94・#97が実装されたら時刻、チャンネル、鍵の範囲、標準の離鍵保留と独自保持の重複を確認。
-- 候補は対象チャンネルだけの打撃予約・保持を消し共有振動を残す方法と、他の指がない弦も止めて響板は残す方法。前者は残音を止め切れず、後者は離鍵済みの弦の帰属と他チャンネルからの共鳴を区別する必要がある。全鍵初期化は他の演奏も消すため見送った。仕様決定後、通常離鍵・CC121・他チャンネルの保持・全リセットとの区別を失敗する検査にしてから変更する。
+最初にHEAD・差分・PRとDriveの [現在地](https://docs.google.com/document/d/1NBMi1phdTZTxZNqJPDoxw7yEQ5WUJgySgnHsZq7FHww)・[変更履歴](https://docs.google.com/document/d/1HphEm7K1fZt75qIizybrdJ4W9kxv0w9ldIb_xPNdqUw) の末尾を照合し、次の実験番号を確認する。[設計書](../instruments/piano/nocturne-lab/DESIGN.md) と [入力](../instruments/piano/tools/transitions.rs) を参照。パスは原則 instruments/piano/ から。VOLUND [#94](https://github.com/kajisho5/volund/issues/94)・[#95](https://github.com/kajisho5/volund/issues/95)・[#96](https://github.com/kajisho5/volund/issues/96)・[#97](https://github.com/kajisho5/volund/issues/97) は確認時Open。公開版に移行するときは離鍵とCC120が二重処理されないようにする。
+
+## 実験10の結果
+
+- 実験09は離鍵済みの鍵へのCC120が通知されず、全踏みのとき操作なしと一致。追加検査で失敗を確認。private-coreの事前確保した通知列に通常の指の解除に続けてCutを入れた。音声スレッドで新たな確保はしない。最後の打撃元と指の保持を別管理し、別の指が残るときは予約打撃を取り消し弦を保持する。保持がなければ対象弦だけ120 ms、全閉相当の減衰を追加。再打鍵と初期化で解除する。共有響板・支持系・ペダルはリセットしない。
+- 代案の変位と速度の即時消去は中央ドのピークが通常離鍵0.011355から0.030269に上昇したため棄却。全閉相当の試作は0.011758。過渡音検査の上限は今回の条件で通常離鍵の1.1倍。実機の閾値ではない。
+- 48 kHz、64と97フレーム、実CLAP・VST3で35条件が一致。実験09から変わったのはcut・held_cut・tailのみ。既存和音345,600フレームは不変。別の指が保持、打撃元の交代、CC120連続送信、CC123、別鍵の打撃待ち、CC120直後の同時刻再打鍵も検査。MIDI 36では8192で内部f64に差が生じ、f32出力の最初の差は丸めにより8194。
+- 物理系9件合格。CC120後100〜120 msの弦の平均運動エネルギーは通常離鍵比でMIDI 21・36・60・72・96・108の順に−18.50、−20.55、−18.08、−25.45、−18.90、−18.84 dB。再打鍵しないときの出力RMS（22031〜32767）はMIDI 36で−36.62→−46.13、60で−55.40→−59.01、108で−68.020→−68.022 dBFS。中央ドは最初の約205 msで−50.33→−50.31 dBFS。約512 msの観測末尾でも残音あり。全出力の即時消音は未達。
+- 設定5合格・0不合格・2未実施。固定版VOLUNDのrelease CLIで簡易検査は11合格・1不合格・11未実施。S16は両形式で600秒の時間切れ（#95）。単独での対象外確認は前回のみ。R01の確保は両形式とも0回。画面無効時の既存警告3件あり。ホストから辿る既存CLAP ABIには整形差分があるため、変更したホストを個別にrustfmtで確認。
+- 未確認は他チャンネルの離鍵済み残響の帰属、3チャンネル以上の同鍵連打、全88鍵・各深さでのCC120、実機・市販DAWと聴感。次は別チャンネルの離鍵後に長い残響がある例を対照に、独奏停止時だけ短く全体を消音する案と今回の方式を比較する。保持ビットがゼロでも独奏と決めない。戻す場合は別作業ツリーで354f2e4を復元する。[実験10の測定と試聴](https://drive.google.com/file/d/1AqLlttbArCp8W5YDKHUuQ6TlAXhPx8SW/view?usp=drivesdk) はCC120.wavに実験09、棄却案、試作の順で収録。
 
 ## 実験09の結果
 
@@ -25,14 +32,14 @@ private-core/src/runtime/frame.rs で待機残数を減らした後に更新要�
 
 VOLUND簡易検査は前後とも23項目中11合格・1不合格・11未実施。S16が両形式とも600秒でタイムアウトし、検査報告は前後で一致。同じ引数でS16ホスト単独実行を完了すると、両形式ともリプレイ対象外で未実施。通常検査の失敗は維持し、[#95に追記](https://github.com/kajisho5/volund/issues/95#issuecomment-8139392735)。未実施はAAX・製品重複・過去版の記録・録音・ボタン・MPE・音符出力・画面・CLAP公式検査関連。市販DAW、他OS、実機は未確認。戻す場合は別作業ツリーで8bf455fを復元。バイパス修正だけの比較は frame.rs を8bf455f版に戻して同じ入力を使用。
 
-本人指定で既存履歴を含め公開を試みたが、GitHub連携の設定変更は403。作業時点ではPrivate。次回は実際の状態を照合する。Driveの共有設定は維持。
+実験09時点では非公開。その後の状態は冒頭を参照。
 
 ## 構成と判断の理由
 
 - HLJOMR（ヒョームル）は研究全体の仮称。複数の楽器でコード、検査、記録を同時に更新できるよう非公開リポジトリを一つにした。現時点でコードを移した音源はピアノのみ。アクセス権、配布契約、リリース周期が別になる音源は独立を検討する。過去の弦・スネア実験はDriveで保存。
 - 実験05のRustを継続。C++の参照実装2本と固定入力12件、基準波形1件を維持。fixture用の事前入力モデルとリアルタイム打鍵用の Piano::keyboard は区別する。実験04のFTLCは調査用。Cargo と sccache 0.23.0 を採用。内部は rustc、VOLUNDのリンクは rust-lld。bin と cdylib は今回のキャッシュ対象外。moldは保留。
 - 88鍵に等価弦各1本。響板9モードと支持系を共有。打撃の準備は12 ms。ダンパー付き68鍵、高音20鍵は常時開放の想定。1鍵につき16チャンネルの指を管理し、共通ペダルはCC64のチャンネル最大値で制御。物理系の深さは0〜1。全行程の踏み込み45 ms、戻り58 msは仮設定。
-- VOLUNDの生成コードを private-core に固定。公開版の二値ペダルと離鍵保留では未打鍵弦への影響を扱えないため、専用経路を選択できるようにした。実験08の変更は src/effect.rs、src/formats/vst3.rs、src/runtime/{core,engine,keys}.rs の5ファイル。実験09で src/runtime/frame.rs を追加変更。forgeが再生成する build/volund は依存先ではない。公開版への移植と試聴サイトへの反映は未実施。
+- VOLUNDの生成コードを private-core に固定。公開版の二値ペダルと離鍵保留では未打鍵弦への影響を扱えないため、専用経路を選択できるようにした。実験08の変更は src/effect.rs、src/formats/vst3.rs、src/runtime/{core,engine,keys}.rs の5ファイル。実験09で src/runtime/frame.rs を追加変更。実験10では effect.rs と runtime/{core,engine}.rs にCut通知を追加した。forgeが再生成する build/volund は依存先ではない。公開版への移植と試聴サイトへの反映は未実施。
 - 実機未校正。複弦のうなり、新品弦の変化、木材の種類・含水率・年輪、響板の実寸、蓋と突上棒、床、室内の音場、マイクの位置と指向性は今後の課題。各パラメータと実機測定方法を対にする。出力は同じモノラル信号を左右に複製。残響申告15秒は暫定。
 - 技術的な実現性、日本の既存権利への抵触、自分たちの改良の特許性は別々に判定する。特許の出願・登録、権利非抵触の確認は未完了。発明資料は公開Issueや外部ログに貼らない。
 
@@ -53,7 +60,7 @@ cd ..
 sh tools/verify.sh
 ```
 
-スクリプトは設定、構築、簡易検査、ホスト構築、CLAP、VST3、既存分析と実験09の順。簡易検査の失敗は最後に終了コードで返す。フォルダを跨ぐキャッシュ再利用の確認には sccache --show-stats を使う。
+スクリプトは設定、構築、簡易検査、ホスト構築、CLAP、VST3、既存分析と実験09・10の順。簡易検査の失敗は最後に終了コードで返す。フォルダを跨ぐキャッシュ再利用の確認には sccache --show-stats を使う。
 
 VST3ホストはCLAP録音の results/host.f32 を読むので順番を守る。試聴は results/Pedal.wav。出力はGitの管理外。結果を残すときは新しい実験番号と版でDriveに保存する。
 
