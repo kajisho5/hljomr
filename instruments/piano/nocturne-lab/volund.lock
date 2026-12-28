@@ -1,0 +1,29 @@
+# Written by volund. Do not edit it; commit it together with volund.toml
+format = 1
+
+[ids]
+plugin      = "local.nocturne.piano-lab"
+maker       = "NctR"
+vst3        = "ade2d42c876e5c3fb013796f2ab50f40"
+au_type     = "aumu"
+au_subtype  = "AEmg"
+aax_product = "AEmg"
+
+[ids.aax_native]
+mono   = "HyJY"
+stereo = "V4Ke"
+
+[[param]]
+n     = 1
+id    = "volund.bypass"
+kind  = "step"
+count = 2
+steps = ["Off", "On"]
+
+[[param]]
+n     = 2
+id    = "volund.output"
+kind  = "range"
+min   = -24.0
+max   = 24.0
+curve = "lin"

@@ -1,0 +1,489 @@
+//! Nocturne piano research engine. All modes and transfer coefficients are
+//! allocated before playback. One panel and one base per instrument.
+#![forbid(unsafe_code)]
+use std::f64::consts::PI;
+mod fixture;
+pub use fixture::Fixture;
+const K: usize = 14;
+const J: usize = 9;
+const PANEL: [f64; J] = [108., 181., 242., 288., 371., 481., 565., 765., 1140.];
+pub type Frame = [f64; 8];
+
+#[derive(Default, Clone, Copy)]
+struct Mode {
+    x: f64,
+    v: f64,
+    w: f64,
+    m: f64,
+    d: f64,
+    c: f64,
+    h: f64,
+    b: f64,
+}
+impl Mode {
+    #[inline(always)]
+    fn step(&mut self, f: f64, dt: f64, loss: f64) {
+        self.v = (self.v + dt * (f / self.m - self.w * self.w * self.x))
+            / (1. + 2. * dt * (self.d + loss));
+        self.x += dt * self.v;
+    }
+    fn clear(&mut self) {
+        self.x = 0.;
+        self.v = 0.;
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Stroke {
+    start: f64,
+    end: f64,
+    hit: f64,
+    tick: u64,
+}
+impl Stroke {
+    fn new(start: f64, end: f64, hit: f64, dt: f64) -> Self {
+        Self {
+            start,
+            end,
+            hit,
+            tick: (start / dt).round() as u64,
+        }
+    }
+}
+// Separate mode arrays permit independent updates without changing summation order.
+// Entries outside the frequency limit have zero hammer and bridge coupling.
+#[derive(Default)]
+struct PartialBank {
+    x: [f64; K],
+    v: [f64; K],
+    w2: [f64; K],
+    damping: [f64; K],
+    strike: [f64; K],
+    bridge: [f64; K],
+    pad: [f64; K],
+    mass: f64,
+    loss_key: Option<f64>,
+    divisors: [f64; K],
+}
+impl PartialBank {
+    fn from_modes(r: &[Mode; K], count: usize) -> Self {
+        let mut b = Self {
+            mass: r[0].m,
+            ..Self::default()
+        };
+        for (i, r) in r.iter().enumerate().take(count) {
+            b.w2[i] = r.w * r.w;
+            b.damping[i] = r.d;
+            b.strike[i] = r.h;
+            b.bridge[i] = r.c;
+            b.pad[i] = 0.18 + r.b;
+        }
+        b
+    }
+    #[inline(always)]
+    fn update(&mut self, dt: f64, loss: f64, force: f64, weight: f64, xb: f64) {
+        // dt is fixed for the life of this bank. All other inputs to the
+        // damping term are static except the continuously moving damper.
+        if self.loss_key != Some(loss) {
+            for i in 0..K {
+                self.divisors[i] = 1. + 2. * dt * (self.damping[i] + loss * self.pad[i]);
+            }
+            self.loss_key = Some(loss);
+        }
+        for i in 0..K {
+            let f = self.strike[i] * force * weight + self.bridge[i] * xb;
+            self.v[i] =
+                (self.v[i] + dt * (f / self.mass - self.w2[i] * self.x[i])) / self.divisors[i];
+            self.x[i] += dt * self.v[i];
+        }
+    }
+}
+struct Key {
+    midi: u8,
+    string: PartialBank,
+    contact: [f64; J],
+    correction: f64,
+    pos: f64,
+    speed: f64,
+    env: f64,
+    held: bool,
+    captured: bool,
+    stroke: Option<Stroke>,
+}
+impl Key {
+    fn new(midi: u8, offset: f64, p: &[f64; 33], dt: f64, expanded: bool) -> Self {
+        let a = midi as f64;
+        let f = 440. * 2f64.powf((a - 69.) / 12.);
+        let length = 0.68 * (261.6256 / f).powf(0.73);
+        let tension = 720.;
+        let mass = tension / (8. * f * f * length);
+        let mut string = [Mode::default(); K];
+        let mut correction = 0.;
+        let mut count = 0;
+        for (i, r) in string.iter_mut().enumerate() {
+            let j = (i + 1) as f64;
+            r.m = mass;
+            r.w = 2. * PI * f * j * ((1. + 0.00018 * j * j) / 1.00018).sqrt();
+            // The additional keyboard model excludes modes above the output band.
+            if expanded && (dt * r.w > 1.5 || r.w > 2. * PI * 18000.) {
+                break;
+            }
+            r.d = 0.60 + 0.007 * j * j + 0.00005 * r.w;
+            r.h = (PI * j * (0.122 + 0.002 * offset)).sin() * (-0.00065 * j * j).exp();
+            r.c = p[7] * tension * PI * j / length * if i % 2 == 0 { 1. } else { -1. };
+            r.b = (PI * j * p[9]).sin().powi(2);
+            // For large banks, complete the square in each string-panel potential.
+            if expanded {
+                correction += r.c * r.c / (r.m * r.w * r.w);
+            }
+            count += 1;
+        }
+        let contact = std::array::from_fn(|j| (0.58 + j as f64 * (1.12 + 0.002 * (a - 48.))).cos());
+        Self {
+            midi,
+            string: PartialBank::from_modes(&string, count),
+            contact,
+            correction,
+            pos: 0.,
+            speed: 0.,
+            env: 1.,
+            held: false,
+            captured: false,
+            stroke: None,
+        }
+    }
+    fn clear(&mut self) {
+        self.string.x = [0.; K];
+        self.string.v = [0.; K];
+        self.pos = 0.;
+        self.speed = 0.;
+        self.env = 1.;
+        self.held = false;
+        self.captured = false;
+    }
+}
+
+/// Use Fixture::engine for historical comparisons. Use Piano::keyboard
+/// for causal note input. The latter does not read any future events.
+pub struct Piano {
+    keys: Box<[Key]>,
+    panel: [Mode; J],
+    floor: Mode,
+    readout: [f64; J],
+    kb: f64,
+    p: [f64; 33],
+    dt: f64,
+    tick: u64,
+    sub: u32,
+    rate: u32,
+    pedal: f64,
+    target: f64,
+    sost: bool,
+    soft: f64,
+    scheduled: bool,
+}
+impl Piano {
+    fn prepare(rows: &[[f64; 5]], p: [f64; 33], rate: u32, sub: u32, scheduled: bool) -> Self {
+        let dt = 1. / (rate * sub) as f64;
+        let panel = std::array::from_fn(|j| {
+            let w = 2. * PI * PANEL[j];
+            Mode {
+                w,
+                m: 1.25 + 0.08 * j as f64,
+                d: w * 0.022,
+                c: (j as f64 * 1.91 + 0.4).cos(),
+                ..Mode::default()
+            }
+        });
+        let floor = Mode {
+            m: p[21],
+            w: 2. * PI * p[22],
+            d: p[23],
+            ..Mode::default()
+        };
+        let mount = p[16] * p[17] / p[18];
+        let kb = 1. / (1. / mount + 1. / p[19] + 1. / p[20]);
+        let keys = rows
+            .iter()
+            .map(|r| {
+                let mut k = Key::new(r[0] as u8, r[4], &p, dt, !scheduled);
+                if scheduled {
+                    k.stroke = Some(Stroke::new(r[1], r[2], r[3], dt));
+                }
+                k
+            })
+            .collect::<Vec<_>>()
+            .into_boxed_slice();
+        Self {
+            keys,
+            panel,
+            floor,
+            readout: std::array::from_fn(|j| (j as f64 * 0.85).cos()),
+            kb,
+            p,
+            dt,
+            tick: 0,
+            sub,
+            rate,
+            pedal: 0.,
+            target: 0.,
+            sost: false,
+            soft: p[29],
+            scheduled,
+        }
+    }
+    /// Experimental 88-key bank. The fixed hammer travel is 12 ms after a press.
+    pub fn keyboard(rate: u32) -> Result<Self, &'static str> {
+        if !matches!(rate, 44100 | 48000 | 88200 | 96000 | 176400 | 192000) {
+            return Err("unsupported sample rate");
+        }
+        let rows: [[f64; 5]; 88] = std::array::from_fn(|i| {
+            let n = (21 + i) as f64;
+            [n, 0., 0., 0., (n - 48.) / 12.]
+        });
+        let p = [
+            48., 60., 0.08, 0.28, 0.55, 1.42, 1.65, 1., 0.045, 0.154, 0., 0.035, 1.42, 4., 5.,
+            0.058, 1.2e6, 1., 0.62, 8e5, 2e6, 24., 83., 24., 0., 4., 5., 2.4, 0., 0., 50., 0.,
+            0.42,
+        ];
+        Ok(Self::prepare(
+            &rows,
+            p,
+            rate,
+            176400u32.div_ceil(rate),
+            false,
+        ))
+    }
+    /// Fixed travel in the high-rate simulation, shared by scheduling and the host.
+    fn travel_ticks(&self) -> u64 {
+        (0.012 / self.dt).round() as u64
+    }
+    /// Frame containing the first substep of hammer motion in keyboard mode.
+    /// Contact after this point depends on velocity and string displacement.
+    pub fn hammer_latency(&self) -> usize {
+        if self.scheduled {
+            0
+        } else {
+            self.travel_ticks() as usize / self.sub as usize
+        }
+    }
+    pub fn rate(&self) -> u32 {
+        self.rate
+    }
+    pub fn frame(&self) -> u64 {
+        self.tick / self.sub as u64
+    }
+    pub fn reset(&mut self) {
+        self.tick = 0;
+        self.sost = false;
+        self.pedal = 0.;
+        self.target = 0.;
+        self.soft = self.p[29];
+        for k in &mut self.keys {
+            k.clear();
+            if !self.scheduled {
+                k.stroke = None;
+            }
+        }
+        for m in &mut self.panel {
+            m.clear();
+        }
+        self.floor.clear();
+    }
+    /// A force of zero lifts the damper silently, for sympathetic resonance tests.
+    pub fn note_on(&mut self, midi: u8, force: f64) -> bool {
+        if self.scheduled || !(21..=108).contains(&midi) || !(0.0..=1.0).contains(&force) {
+            return false;
+        }
+        let start = self.tick + self.travel_ticks();
+        let k = &mut self.keys[(midi - 21) as usize];
+        k.held = true;
+        k.stroke = Some(Stroke {
+            start: start as f64 * self.dt,
+            end: f64::INFINITY,
+            hit: force * 4.,
+            tick: start,
+        });
+        true
+    }
+    pub fn note_off(&mut self, midi: u8) {
+        if !self.scheduled && (21..=108).contains(&midi) {
+            let k = &mut self.keys[(midi - 21) as usize];
+            k.held = false;
+            if k.stroke.is_some_and(|s| self.tick < s.tick) {
+                k.stroke = None;
+            }
+        }
+    }
+    pub fn damper(&mut self, v: f64) {
+        if !self.scheduled && v.is_finite() {
+            self.target = v.clamp(0., 1.);
+        }
+    }
+    pub fn soft(&mut self, v: f64) {
+        if !self.scheduled && v.is_finite() {
+            self.soft = v.clamp(0., 1.);
+        }
+    }
+    pub fn sostenuto(&mut self, on: bool) {
+        if self.scheduled || on == self.sost {
+            return;
+        }
+        self.sost = on;
+        for k in &mut self.keys {
+            k.captured = on && k.held;
+        }
+    }
+    /// No heap allocations, locks, file access or reset at buffer boundaries.
+    pub fn process(&mut self, out: &mut [Frame]) {
+        for frame in out {
+            for _ in 1..self.sub {
+                self.step();
+            }
+            *frame = self.step();
+        }
+    }
+    #[inline]
+    fn step(&mut self) -> Frame {
+        let i = self.tick;
+        self.tick += 1;
+        let dt = self.dt;
+        let t = i as f64 * dt;
+        let p = &self.p;
+        let mut capture = false;
+        if self.scheduled {
+            self.target = if (t >= p[11] && t < p[12]) || (t >= p[13] && t < p[14]) {
+                p[10]
+            } else {
+                0.
+            };
+            capture = !self.sost && t >= p[25];
+            if capture {
+                self.sost = true;
+            }
+        }
+        let old = self.pedal;
+        self.pedal += (self.target - self.pedal).clamp(-dt / p[15], dt / p[8]);
+        let travel = (self.pedal - old) / dt;
+        let mech = p[24]
+            * (0.07 * travel
+                + if self.pedal == self.target && old != self.pedal {
+                    (0.004 / dt).copysign(travel)
+                } else {
+                    0.
+                });
+        let mut reaction = [0.; J];
+        let mut out = [0.; 8];
+        let soft = self.soft;
+        for (a, k) in self.keys.iter_mut().enumerate() {
+            if self.scheduled {
+                if let Some(s) = k.stroke {
+                    k.held = t >= s.start - 0.012 && t < s.end;
+                }
+                if capture {
+                    k.captured = k.held;
+                }
+                if t >= p[26] {
+                    k.captured = false;
+                }
+            }
+            let lift = if k.held || k.captured || k.midi >= 89 {
+                1.
+            } else {
+                ((self.pedal - 0.12) / 0.75).clamp(0., 1.)
+            };
+            k.env += ((1. - lift) - k.env).clamp(-dt / 0.007, dt / 0.018);
+            let mut xb = 0.;
+            for j in 0..J {
+                xb += k.contact[j] * self.panel[j].x;
+            }
+            let mut force = 0.;
+            if let Some(s) = k.stroke {
+                let u = t - s.start;
+                if s.hit > 0. && i >= s.tick && u < 0.012 {
+                    if i == s.tick {
+                        k.speed = s.hit;
+                        k.pos = -0.00035;
+                    }
+                    let mut xh = 0.;
+                    for m in 0..K {
+                        xh += k.string.strike[m] * k.string.x[m] * (1. - 0.23 * soft);
+                    }
+                    force = if p[28] != 0. {
+                        s.hit * 18. * (PI * (u / 0.0016).clamp(0., 1.)).sin().powi(2)
+                    } else {
+                        1.6e9 * (1. - 0.43 * soft) * (k.pos - xh).max(0.).powf(2.45)
+                    };
+                    k.speed -= dt * force / 0.009;
+                    k.pos += dt * k.speed;
+                }
+            }
+            let mut fb = 0.;
+            for m in 0..K {
+                fb += k.string.bridge[m] * k.string.x[m];
+            }
+            let loss = p[30] * (1. - 0.6 * p[31]) * k.env * k.env;
+            k.string.update(dt, loss, force, 1. - 0.23 * soft, xb);
+            fb -= k.correction * xb;
+            if a < 2 {
+                for m in 0..K {
+                    out[1 + a] += k.string.strike[m] * k.string.v[m];
+                }
+                out[3 + a] = force;
+            }
+            for (value, contact) in reaction.iter_mut().zip(k.contact.iter()) {
+                *value += contact * fb;
+            }
+        }
+        let mut frame = 0.;
+        for r in &self.panel {
+            frame += r.x * r.c * 0.17;
+        }
+        let mount = self.kb * (frame - self.floor.x);
+        self.floor.step(mount + p[32] * mech, dt, 0.);
+        for (j, r) in self.panel.iter_mut().enumerate() {
+            r.step(reaction[j] - mount * 0.17 * r.c, dt, 0.);
+            out[0] += r.v * self.readout[j];
+        }
+        out[5] = self.floor.v;
+        out[6] = mech;
+        out[7] = self.pedal;
+        out
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn every_damper_tracks_depth_while_high_treble_stays_free() {
+    // A held key must remain free even as the other dampers return.
+    let mut piano = Piano::keyboard(48000).unwrap();
+    let mut frames = vec![[0.; 8]; 4800];
+    piano.note_on(60, 0.63);
+    for cc in [0, 64, 127, 0] {
+        piano.damper(f64::from(cc) / 127.);
+        piano.process(&mut frames);
+        assert!(frames.iter().flatten().all(|v| v.is_finite()));
+        let mut controlled = 0;
+        let mut free = 0;
+        for key in &piano.keys {
+            assert_eq!(key.held, key.midi == 60);
+            if key.midi == 60 || key.midi >= 89 {
+                assert_eq!(key.env, 0.);
+                free += 1;
+            } else {
+                match cc {
+                    0 => assert_eq!(key.env, 1.),
+                    64 => assert!(key.env > 0. && key.env < 1.),
+                    127 => assert_eq!(key.env, 0.),
+                    _ => unreachable!(),
+                }
+                controlled += 1;
+            }
+        }
+        assert_eq!((controlled, free), (67, 21));
+        println!("CC64={cc}, unplayed damped range {controlled}, held 1, high treble 20");
+    }
+    piano.note_off(60);
+    piano.process(&mut frames);
+    assert_eq!(piano.keys.iter().filter(|k| k.env == 1.).count(), 68);
+}

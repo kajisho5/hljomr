@@ -1,0 +1,9 @@
+# Made by volund forge. The contents are inside the volund command
+[package]
+name = "volund"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(volund_app)", "cfg(volund_kit)", "cfg(volund_library)", "cfg(volund_parts)", "cfg(volund_suite)", "cfg(volund_windowless)"] }

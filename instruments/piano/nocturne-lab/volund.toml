@@ -1,0 +1,13 @@
+[plugin]
+id = "local.nocturne.piano-lab"
+name = "Nocturne Lab"
+version = "0.1.0"
+summary = "共有響板で88鍵を計算する研究用ピアノ"
+features = ["synthesizer"]
+[maker]
+name = "Nocturne Research"
+code = "NctR"
+[formats]
+build = ["clap", "vst3"]
+[frame]
+output = true
