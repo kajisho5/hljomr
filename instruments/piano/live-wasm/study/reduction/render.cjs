@@ -1,7 +1,8 @@
 // No disk audio. Stream 1.2 s per isolated note, 48 kHz, three radiators.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const [file, mask, ...notes] = process.argv.slice(2);
+const balance = process.argv.includes("--801");
+const [file, mask, ...notes] = process.argv.slice(2).filter(f=>f!=="--801");
 const wasm = new WebAssembly.Module(fs.readFileSync(file));
 for (const note of notes) {
   const [key, v] = note.split("/").map(Number);
@@ -14,6 +15,7 @@ for (const note of notes) {
   assert(m.voicing(63) && m.afterglow(255));
   assert(m.projection(255));
   if (+mask) assert(m.reduction(+mask));
+  if (balance) assert(m.balance(1));
   const a = new Float32Array(m.memory.buffer, p, 384);
   const out = new Float32Array(450 * 384);
   m.event(1, key, v);

@@ -7,15 +7,19 @@ export OPENBLAS_NUM_THREADS=1
 dir=live-wasm/study/reduction
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-for model in 500 800; do
+models=(500 800)
+if [ "${1:-}" = --801 ];then models=(801); fi
+for model in "${models[@]}"; do
   mask=0
-  if [ "$model" = 800 ];then mask=63; fi
+  flags=()
+  if [ "$model" != 500 ];then mask=63; fi
+  if [ "$model" = 801 ];then flags=(--801); fi
   keys=()
   for v in 115 76 38; do
     for k in {21..108}; do keys+=("$k/$v"); done
   done
-  node "$dir/render.cjs" "$WASM" "$mask" "${keys[@]}" >"$scratch/$model.raw"
-  python "$dir/measure.py" sum "$scratch/$model.raw" >"$scratch/sum$model.csv"
+  node "$dir/render.cjs" "$WASM" "$mask" "${flags[@]}" "${keys[@]}" >"$scratch/$model.raw"
+  if [ "$model" != 801 ]; then python "$dir/measure.py" sum "$scratch/$model.raw" >"$scratch/sum$model.csv"; fi
   PYTHONPATH=live-wasm/study/projection python - "$scratch/$model" "$CAPSULE" <<'PY'
 from field import capture, np, sys
 path,host=sys.argv[1:]
@@ -26,5 +30,5 @@ with open(path+'.mic','wb') as out:
 PY
   python "$dir/measure.py" mic "$scratch/$model.mic" >"$scratch/mic$model.csv"
 done
-python "$dir/placements.py" "$CAPSULE" 500="$scratch/500.raw" 800="$scratch/800.raw" >"$scratch/placements.csv"
+if [ "${1:-}" != --801 ];then python "$dir/placements.py" "$CAPSULE" 500="$scratch/500.raw" 800="$scratch/800.raw" >"$scratch/placements.csv"; fi
 for f in "$scratch"/*.csv; do diff -q "$dir/$(basename "$f")" "$f"; done

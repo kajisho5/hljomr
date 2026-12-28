@@ -1,8 +1,20 @@
 # HLJOMR 引き継ぎ
 
-2026年12月29日 JST ｜ CHG-129〜132 ｜ I-024 ｜ EXP-PNO-501〜800
+2026年12月29日 JST ｜ CHG-133〜134 ｜ I-025 ｜ EXP-PNO-801
 
 ## ここから再開
+
+実験800は [PR #32](https://github.com/kajisho5/hljomr/pull/32) でmainの355ceb6へ統合。今回は [PR #33](https://github.com/kajisho5/hljomr/pull/33)。[試奏室801](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=801) は第35版afa8ba6、本人限定1名。800と同じ強度・奏者・マイクで比較できる。通常入口は14。プラグイン化は保留。
+
+[録音の再検査と弦の直接放射](../instruments/piano/live-wasm/study/reduction/BALANCE.md) ｜ [全鍵と3強度の実測・推定](../instruments/piano/live-wasm/study/reduction/targets.csv) ｜ [連打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=801&listen=duet&live=burst)
+
+- CHG-133　800の260条件から、隣接鍵の相関と部分音の検査で追加5条件を保留。従来の欠測3と完全重複1を含む9条件は参考推定とし、録音比較は残る255条件。同じ鍵の弱打と強打から中打の倍音比を推定する検査は低域7鍵で平均絶対誤差0.46 dB、最高域13鍵で8.66 dB。高域への一律転用を見送った。録音を合成に使わない。
+- CHG-134　弦の第2部分音と高次放射の一律半減で全域の倍音比の誤差が5.77→6.08 dBに増えた。音域を絞り、巻線の直接放射と中高域の一部を初期設定時に調整。全域5.42 dB、C4〜E5の弱打7.74→5.11 dB。約1秒の全域の誤差は4.58→4.64 dBに悪化。音量の強弱順は全88鍵で維持。弦の変位・速度の一致と復帰を検査。
+- Rust物理60+6+2、JS37件、6レートのブロック長と800互換性、5演奏×5ペダル、完全消音、手弾き、A/B、MIDIの一時停止・再開・終端を確認。仮想出力で連弾4マイク、88鍵×270回は表示35.90秒、監視側の経過36.02秒、補間と途中無音0。実ブラウザのプレビュー中継、実機、聴感、別のピアノは未確認。
+
+次は出所と音高が明確な最低域の単音で非調和係数と減衰を再検証。高域の弱打は雑音を別評価し、G6・G♯6と中域の消え方を比較。戻す場合は試奏室を第34版b53423c、音源はPR #33を取り消し355ceb6相当へ。800だけを試す場合は従来の入口を使用。
+
+## 実験800終了時点
 
 実験500は [PR #31](https://github.com/kajisho5/hljomr/pull/31) でmainの0a15493に統合。今回は [PR #32](https://github.com/kajisho5/hljomr/pull/32)。[試奏室800](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=800) は第34版b53423c、本人限定1名。通常の入口は14。プラグイン化は保留。公開Gitに音声・実行バイナリを含めない。
 

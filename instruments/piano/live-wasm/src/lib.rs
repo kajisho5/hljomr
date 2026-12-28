@@ -175,3 +175,8 @@ pub extern "C" fn projection(mask: u32) -> bool {
 pub extern "C" fn reduction(mask: u32) -> bool {
     VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|p| p.live.reduction(mask)))
 }
+
+#[no_mangle]
+pub extern "C" fn balance(value: u32) -> bool {
+    VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|p| p.live.balance(value)))
+}
