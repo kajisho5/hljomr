@@ -6,6 +6,8 @@ pub mod climate;
 mod fixture;
 #[cfg(feature = "motion-probe")]
 pub mod motion;
+#[cfg(feature = "motion-probe")]
+pub mod transfer;
 pub use fixture::Fixture;
 const K: usize = 14;
 const J: usize = 9;

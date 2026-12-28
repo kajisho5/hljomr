@@ -1,4 +1,6 @@
-//! EXP-PNO-20 through 24 and 26. Run from instruments/piano. No wall clock or random offsets.
+//! EXP-PNO-20 through 24 and 26 onward. Run from instruments/piano. No wall clock or random offsets.
+#[path = "climate/transfer.rs"]
+mod transfer;
 use nocturne_physics::{
     Piano,
     climate::{Climate, PanelCoordinate, PanelFactors},
@@ -165,6 +167,50 @@ fn modes_sweep() {
     });
 }
 
+fn octave(p: &mut Piano, name: &str, note: u8) {
+    octave_at(p, name, note, 112);
+}
+fn octave_at(p: &mut Piano, name: &str, note: u8, velocity: u8) {
+    for tag in ["damped", "lift"] {
+        p.reset();
+        if tag == "lift" {
+            assert!(p.note_on(note, 0.));
+        }
+        assert!(p.note_on(note - 12, f64::from(f32::from(velocity) / 127.)));
+        write_take(p, name, tag, 350, |p, i| {
+            if i == 20 {
+                p.note_off(note - 12)
+            }
+        });
+    }
+}
+
+fn reversal_sweep() {
+    std::fs::create_dir_all("results/climate/reversal").unwrap();
+    let mut jobs = vec![("50-base".to_string(), 50, [false; 9])];
+    for rh in [30, 70] {
+        jobs.push((format!("{rh}-all"), rh, [true; 9]));
+        for (i, hz) in Climate::PANEL_HZ.into_iter().enumerate().rev() {
+            for (kind, invert) in [("one", false), ("keep", true)] {
+                jobs.push((
+                    format!("{rh}-{kind}-{hz}"),
+                    rh,
+                    std::array::from_fn(|j| (j == i) != invert),
+                ));
+            }
+        }
+    }
+    let refs: Vec<_> = jobs.iter().collect();
+    parallel(&refs, |(name, rh, selected)| {
+        let r = Climate::default();
+        let mut t = r;
+        t.advance(20., f64::from(*rh), 96.).unwrap();
+        let mut p = r.probe_modes(RATE, &t, *selected, &[]).unwrap();
+        octave(&mut p, &format!("reversal/{name}"), 84);
+        eprintln!("{name}");
+    });
+}
+
 fn register_sweep() {
     std::fs::create_dir_all("results/climate/register").unwrap();
     let mut jobs = Vec::new();
@@ -180,18 +226,7 @@ fn register_sweep() {
         target.advance(20., f64::from(rh), 96.).unwrap();
         let selected = Climate::PANEL_HZ.map(|hz| mode == 0 || hz == f64::from(mode));
         let mut p = reference.probe_modes(RATE, &target, selected, &[]).unwrap();
-        for tag in ["damped", "lift"] {
-            p.reset();
-            if tag == "lift" {
-                assert!(p.note_on(note, 0.));
-            }
-            assert!(p.note_on(note - 12, f64::from(112f32 / 127.)));
-            write_take(&mut p, &name, tag, 350, |p, i| {
-                if i == 20 {
-                    p.note_off(note - 12)
-                }
-            });
-        }
+        octave(&mut p, &name, note);
         let mut tuned = reference
             .probe_modes(RATE, &target, selected, &[(note, [1.54; 2])])
             .unwrap();
@@ -279,6 +314,21 @@ fn pitch_sweep() {
 fn main() {
     std::fs::create_dir_all("results/climate").unwrap();
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if args == ["--validate"] {
+        return transfer::validate();
+    }
+    if args == ["--strength"] {
+        return transfer::strength();
+    }
+    if args == ["--loss"] {
+        return transfer::loss();
+    }
+    if args == ["--paths"] {
+        return transfer::run();
+    }
+    if args == ["--reversal"] {
+        return reversal_sweep();
+    }
     if args == ["--pitch"] {
         return pitch_sweep();
     }
