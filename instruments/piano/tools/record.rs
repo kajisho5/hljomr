@@ -327,6 +327,22 @@ unsafe fn audition(p: &Plugin, mode: &str) {
                 );
             }
         }
+        "--register" | "--full-layer" => {
+            let (prefix, frames) = if mode == "--register" {
+                ("register", transitions::PROBE_FRAMES)
+            } else {
+                ("full", 115200)
+            };
+            let v: u8 = std::env::args().nth(2).expect("velocity").parse().unwrap();
+            assert!((1..=127).contains(&v));
+            for key in 21..=108 {
+                save(
+                    &format!("{prefix}-{key}-{v}"),
+                    frames,
+                    &[(0, Midi([0xb0, 64, 127])), (0, Midi([0x90, key, v]))],
+                );
+            }
+        }
         "--velocity" | "--layer" => {
             let probe = mode == "--velocity";
             let velocities = if probe {
@@ -354,6 +370,8 @@ unsafe fn audition(p: &Plugin, mode: &str) {
                 }
             }
         }
-        _ => panic!("expected --listen, --bass, --keys, --velocity or --layer V"),
+        _ => panic!(
+            "expected --listen, --bass, --keys, --velocity, --layer V, --full-layer V or --register V"
+        ),
     }
 }

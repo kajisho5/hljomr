@@ -106,7 +106,9 @@ struct Key {
     contact: [f64; J],
     correction: f64,
     bridge_scale: f64,
-    treble_gain: f64,
+    radiation_gain: f64,
+    hammer_mass: f64,
+    felt_scale: f64,
     pos: f64,
     speed: f64,
     env: f64,
@@ -155,7 +157,15 @@ impl Key {
             contact,
             correction,
             bridge_scale: length / (tension * PI),
-            treble_gain: 0.0014 * ((a - 60.) / 12.).clamp(0., 2.),
+            // Effective contact mass follows the modal mass on short strings.
+            // Only the live keyboard uses the graded hammer and felt.
+            hammer_mass: if expanded {
+                0.009 * (mass / 0.004).min(1.)
+            } else {
+                0.009
+            },
+            felt_scale: 2f64.powf((a - 49.) / 9.),
+            radiation_gain: 0.004 * (1. + 1.5 * ((53. - a) / 32.).clamp(0., 1.)),
             pos: 0.,
             speed: 0.,
             env: 1.,
@@ -205,7 +215,7 @@ impl Piano {
             Mode {
                 w,
                 m: 1.25 + 0.08 * j as f64,
-                d: w * 0.022,
+                d: w * if scheduled { 0.022 } else { 0.068 },
                 c: (j as f64 * 1.91 + 0.4).cos(),
                 ..Mode::default()
             }
@@ -342,8 +352,7 @@ impl Piano {
             hit: force * 4.,
             // Effective felt stiffness rises with compression. The treble
             // taper represents shorter, harder hammers. Both are provisional.
-            stiffness: (1.8e8 + 1.9e9 * force * force)
-                * (1. + 0.09 * f64::from(midi.saturating_sub(60).min(36))),
+            stiffness: (2.1e8 + 1.9e9 * force * force) * k.felt_scale,
             tick: start,
         });
         true
@@ -432,7 +441,7 @@ impl Piano {
                 });
         let mut reaction = [0.; J];
         let mut bridge = 0.;
-        let mut treble = 0.;
+        let mut radiation = 0.;
         let mut out = [0.; 8];
         let soft = self.soft;
         for (a, k) in self.keys.iter_mut().enumerate() {
@@ -474,7 +483,7 @@ impl Piano {
                     } else {
                         s.stiffness * (1. - 0.43 * soft) * (k.pos - xh).max(0.).powf(2.45)
                     };
-                    k.speed -= dt * force / 0.009;
+                    k.speed -= dt * force / k.hammer_mass;
                     k.pos += dt * k.speed;
                 }
             }
@@ -489,9 +498,10 @@ impl Piano {
             k.string.update(dt, loss, force, 1. - 0.23 * soft, xb);
             // fb already contains the signed modal sum, scaled by T*pi/L.
             bridge += fb * k.bridge_scale;
-            // Reinforce pitch in the treble, where the low panel modes can
-            // mask the fundamental. Adjacent modes have opposite bridge slopes.
-            treble += k.treble_gain * (k.string.v[0] - 0.16 * k.string.v[1]);
+            // A broadband contribution from every string keeps narrow
+            // panel resonances from dominating a single key. Bridge slopes
+            // of adjacent modes have opposite signs.
+            radiation += k.radiation_gain * (k.string.v[0] - 0.35 * k.string.v[1]);
             fb -= k.correction * xb;
             if a < 2 {
                 for m in 0..K {
@@ -518,7 +528,7 @@ impl Piano {
             // panel modes. This observation does not feed back into the strings.
             let motion = (bridge - self.bridge_prev) / dt;
             self.bridge_prev = bridge;
-            out[0] = 0.8 * (out[0] + 0.00032 * motion) + treble;
+            out[0] = 0.128 * out[0] + 0.00032 * motion + radiation;
         }
         out[5] = self.floor.v;
         out[6] = mech;

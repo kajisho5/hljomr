@@ -22,4 +22,8 @@ python3 tools/check_listening.py
 tools/target/release/check-clap --velocity
 tools/target/release/check-vst --velocity
 python3 tools/check_velocity.py
+for velocity in 24 52 87 120; do
+    tools/target/release/check-clap --register "$velocity"
+done
+python3 tools/check_register.py
 exit "$status"
