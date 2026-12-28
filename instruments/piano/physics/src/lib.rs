@@ -6,6 +6,7 @@ mod fixture;
 pub use fixture::Fixture;
 const K: usize = 14;
 const J: usize = 9;
+const PAIRED: usize = 2;
 const PANEL: [f64; J] = [108., 181., 242., 288., 371., 481., 565., 765., 1140.];
 pub type Frame = [f64; 8];
 
@@ -63,6 +64,11 @@ struct PartialBank {
     strike: [f64; K],
     bridge: [f64; K],
     pad: [f64; K],
+    // Mean motion occupies x/v. Only the two lowest partials need
+    // a second oscillator, driven by their difference in stiffness.
+    split: [f64; PAIRED],
+    dx: [f64; PAIRED],
+    dv: [f64; PAIRED],
     mass: f64,
     loss_key: Option<f64>,
     divisors: [f64; K],
@@ -82,6 +88,13 @@ impl PartialBank {
         }
         b
     }
+    fn clear_motion(&mut self) {
+        self.x.fill(0.);
+        self.v.fill(0.);
+        self.dx.fill(0.);
+        self.dv.fill(0.);
+    }
+
     #[inline(always)]
     fn update(&mut self, dt: f64, loss: f64, force: f64, weight: f64, xb: f64) {
         // dt is fixed for the life of this bank. All other inputs to the
@@ -92,7 +105,18 @@ impl PartialBank {
             }
             self.loss_key = Some(loss);
         }
-        for i in 0..K {
+        // The bridge and hammer supply equal accelerations to both halves.
+        // Compute both restoring forces from the same pre-step positions.
+        for i in 0..PAIRED {
+            let f = self.strike[i] * force * weight + self.bridge[i] * xb;
+            let a = f / self.mass - self.w2[i] * self.x[i] - self.split[i] * self.dx[i];
+            let b = -self.w2[i] * self.dx[i] - self.split[i] * self.x[i];
+            self.v[i] = (self.v[i] + dt * a) / self.divisors[i];
+            self.dv[i] = (self.dv[i] + dt * b) / self.divisors[i];
+            self.x[i] += dt * self.v[i];
+            self.dx[i] += dt * self.dv[i];
+        }
+        for i in PAIRED..K {
             let f = self.strike[i] * force * weight + self.bridge[i] * xb;
             self.v[i] =
                 (self.v[i] + dt * (f / self.mass - self.w2[i] * self.x[i])) / self.divisors[i];
@@ -126,6 +150,14 @@ impl Key {
         let mass = tension / (8. * f * f * length);
         let mut string = [Mode::default(); K];
         let mut correction = 0.;
+        // The geometric centre stays at the original tuning. Limit the
+        // beat rate in the treble. The squared frequency ratios are reciprocal.
+        let ratio = if expanded && midi >= 31 {
+            2f64.powf((2. / 1200_f64).min(1. / (f * std::f64::consts::LN_2)))
+        } else {
+            1.
+        };
+        let mean = (ratio + 1. / ratio) * 0.5;
         let mut count = 0;
         for (i, r) in string.iter_mut().enumerate() {
             let j = (i + 1) as f64;
@@ -146,14 +178,21 @@ impl Key {
             r.b = (PI * j * p[9]).sin().powi(2);
             // For large banks, complete the square in each string-panel potential.
             if expanded {
-                correction += r.c * r.c / (r.m * r.w * r.w);
+                // Mean static compliance of the two half-mass strings.
+                let compliance = if i < PAIRED { mean } else { 1. };
+                correction += compliance * r.c * r.c / (r.m * r.w * r.w);
             }
             count += 1;
+        }
+        let mut bank = PartialBank::from_modes(&string, count);
+        for i in 0..PAIRED {
+            bank.split[i] = bank.w2[i] * (ratio - 1. / ratio) * 0.5;
+            bank.w2[i] *= mean;
         }
         let contact = std::array::from_fn(|j| (0.58 + j as f64 * (1.12 + 0.002 * (a - 48.))).cos());
         Self {
             midi,
-            string: PartialBank::from_modes(&string, count),
+            string: bank,
             contact,
             correction,
             bridge_scale: length / (tension * PI),
@@ -176,8 +215,7 @@ impl Key {
         }
     }
     fn clear(&mut self) {
-        self.string.x = [0.; K];
-        self.string.v = [0.; K];
+        self.string.clear_motion();
         self.pos = 0.;
         self.speed = 0.;
         self.env = 1.;
@@ -306,8 +344,7 @@ impl Piano {
             return;
         }
         for k in &mut self.keys {
-            k.string.x.fill(0.);
-            k.string.v.fill(0.);
+            k.string.clear_motion();
             k.pos = 0.;
             k.speed = 0.;
             k.cut_until = 0;
@@ -652,5 +689,101 @@ fn cut_reduces_string_motion_under_full_pedal() {
         );
         println!("MIDI {midi}: {:.2} dB", 10. * (stopped / normal).log10());
         assert!(stopped.is_finite() && stopped < normal, "MIDI {midi}");
+    }
+}
+
+#[cfg(test)]
+mod coupled_tests {
+    use super::*;
+
+    #[test]
+    fn paired_modes_follow_two_independent_half_strings() {
+        let mut piano = Piano::keyboard(48000).unwrap();
+        assert!(
+            piano.keys[..10]
+                .iter()
+                .all(|k| k.string.split == [0.; PAIRED])
+        );
+        let dt = piano.dt;
+        for midi in [31, 60, 69, 84, 108] {
+            let s = &mut piano.keys[midi - 21].string;
+            let mut direct = [[Mode::default(); 2]; PAIRED];
+            for (j, pair) in direct.iter_mut().enumerate() {
+                let lo = (s.w2[j] - s.split[j]).sqrt();
+                let hi = (s.w2[j] + s.split[j]).sqrt();
+                assert!(hi > lo);
+                if j == 0 {
+                    assert!((hi - lo) / (2. * PI) < 1.001);
+                }
+                for (m, w) in pair.iter_mut().zip([lo, hi]) {
+                    m.w = w;
+                    m.m = 0.5 * s.mass;
+                    m.d = s.damping[j];
+                }
+            }
+            for tick in 0..24000 {
+                let drive = if tick == 0 || tick == 5801 { 7. } else { 0. };
+                let loss = if tick >= 12000 { 50. } else { 0. };
+                let xb = 1e-6 * (tick as f64 * 0.03).sin();
+                s.update(dt, loss, drive, 1., xb);
+                for (j, pair) in direct.iter_mut().enumerate() {
+                    let load = s.strike[j] * drive + s.bridge[j] * xb;
+                    for (m, sign) in pair.iter_mut().zip([-1., 1.]) {
+                        m.step(0.5 * load, dt, loss * s.pad[j]);
+                        assert!((s.x[j] + sign * s.dx[j] - m.x).abs() < 1e-12);
+                        assert!((s.v[j] + sign * s.dv[j] - m.v).abs() < 1e-8);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn undriven_pair_needs_the_shared_panel() {
+        let mut p = Piano::keyboard(48000).unwrap();
+        let receiver = 72 - 21;
+        let mut frames = vec![[0.; 8]; 14400];
+        for connected in [true, false] {
+            p.reset();
+            if !connected {
+                p.keys[receiver].contact.fill(0.);
+            }
+            p.note_on(72, 0.);
+            p.note_on(60, 112. / 127.);
+            p.process(&mut frames);
+            let s = &p.keys[receiver].string;
+            assert_eq!(s.x.iter().any(|x| x.abs() > 1e-12), connected);
+            assert_eq!(s.dv.iter().any(|x| x.abs() > 1e-10), connected);
+        }
+    }
+
+    #[test]
+    fn half_difference_survives_restrike_but_not_full_silence() {
+        for rate in [44100, 48000, 88200, 96000, 176400, 192000] {
+            let mut p = Piano::keyboard(rate).unwrap();
+            let mut audio = vec![[0.; 8]; rate as usize / 30];
+            p.note_on(60, 0.62);
+            p.process(&mut audio);
+            let state = |p: &Piano| {
+                let s = &p.keys[60 - 21].string;
+                (s.dx, s.dv)
+            };
+            let first = state(&p);
+            assert_ne!(first.1, [0.; PAIRED]);
+            p.note_off(60);
+            p.note_on(60, 0.7);
+            assert_eq!(first, state(&p));
+            p.silence_resonance();
+            assert!(
+                p.keys
+                    .iter()
+                    .all(|k| k.string.dx == [0.; PAIRED] && k.string.dv == [0.; PAIRED])
+            );
+            p.process(&mut audio);
+            assert_ne!(state(&p).0, [0.; PAIRED]);
+            p.reset();
+            p.process(&mut audio);
+            assert!(audio.iter().all(|frame| frame[0] == 0.));
+        }
     }
 }

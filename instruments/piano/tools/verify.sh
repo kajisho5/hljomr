@@ -26,4 +26,6 @@ for velocity in 24 52 87 120; do
     tools/target/release/check-clap --register "$velocity"
 done
 python3 tools/check_register.py
+cargo run --manifest-path physics/Cargo.toml --release --locked --offline --example coupled
+python3 tools/check_coupled.py
 exit "$status"
