@@ -2,6 +2,7 @@
 //! allocated before playback. One panel and one base per instrument.
 #![forbid(unsafe_code)]
 use std::f64::consts::PI;
+pub mod climate;
 mod fixture;
 #[cfg(feature = "motion-probe")]
 pub mod motion;
@@ -12,6 +13,7 @@ const PAIRED: usize = 2;
 
 #[derive(Clone, Copy)]
 struct Voicing<'a> {
+    climate: climate::Scales,
     overrides: &'a [(u8, [f64; PAIRED])],
     cents: f64,
     coupling: f64,
@@ -155,10 +157,12 @@ impl Key {
     fn new(midi: u8, offset: f64, p: &[f64; 33], dt: f64, voicing: Option<Voicing<'_>>) -> Self {
         let expanded = voicing.is_some();
         let Voicing {
+            climate,
             cents,
             coupling,
             overrides,
         } = voicing.unwrap_or(Voicing {
+            climate: climate::Scales::REFERENCE,
             overrides: &[],
             cents: 0.,
             coupling: 1.,
@@ -168,6 +172,9 @@ impl Key {
         let length = 0.68 * (261.6256 / f).powf(0.73);
         let tension = 720.;
         let mass = tension / (8. * f * f * length);
+        // Keep modal mass fixed under a small change in speaking length.
+        let (dl, dtension, df) = climate.string(midi);
+        let (length, tension, f) = (length * dl, tension * dtension, f * df);
         let mut string = [Mode::default(); K];
         let mut correction = 0.;
         // The geometric centre stays at the original tuning. Limit the
@@ -290,12 +297,17 @@ impl Piano {
     ) -> Self {
         let scheduled = voicing.is_none();
         let dt = 1. / (rate * sub) as f64;
+        let climate = voicing.map_or(climate::Scales::REFERENCE, |v| v.climate);
         let panel = std::array::from_fn(|j| {
-            let w = 2. * PI * PANEL[j];
+            let w = 2. * PI * PANEL[j] * climate.panel_frequency;
             Mode {
                 w,
-                m: 1.25 + 0.08 * j as f64,
-                d: w * if scheduled { 0.022 } else { 0.068 },
+                m: (1.25 + 0.08 * j as f64) * climate.panel_mass,
+                d: w * if scheduled {
+                    0.022
+                } else {
+                    0.068 * climate.panel_loss
+                },
                 c: (j as f64 * 1.91 + 0.4).cos(),
                 ..Mode::default()
             }
@@ -356,6 +368,15 @@ impl Piano {
         coupling: f64,
         overrides: &[(u8, [f64; PAIRED])],
     ) -> Result<Self, &'static str> {
+        Self::prepare_keyboard(rate, cents, coupling, overrides, climate::Scales::REFERENCE)
+    }
+    fn prepare_keyboard(
+        rate: u32,
+        cents: f64,
+        coupling: f64,
+        overrides: &[(u8, [f64; PAIRED])],
+        climate: climate::Scales,
+    ) -> Result<Self, &'static str> {
         let mut seen = [false; 88];
         for &(key, spreads) in overrides {
             if !(31..=108).contains(&key)
@@ -387,6 +408,7 @@ impl Piano {
             rate,
             176400u32.div_ceil(rate),
             Some(Voicing {
+                climate,
                 cents,
                 coupling,
                 overrides,

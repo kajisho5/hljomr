@@ -16,3 +16,7 @@ motion-probe = []
 [[example]]
 name = "motion"
 required-features = ["motion-probe"]
+
+[[example]]
+name = "climate"
+required-features = ["motion-probe"]
