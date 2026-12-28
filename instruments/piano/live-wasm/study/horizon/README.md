@@ -87,3 +87,26 @@ node "$d/probe.cjs" "$wasm"
 node "$d/limits.cjs" "$wasm" live-wasm/target/-simd128.wasm
 node "$d/stress.cjs" "$wasm"
 ```
+
+## 113　全鍵反復の再生と精度
+
+実験112のモデルを使う。鍵数、弦の部分音、響板と放射のモード、内部の時間刻みは維持する。接触計算の各内部ステップでは圧縮量を毎回調べる。ハンマーからの力がゼロなら、その出力フレームの中でだけ各モードの駒側の加速度を再利用する。力が戻ればそのステップから打弦力を含めた計算に戻す。ダンパー損失の確認もフレームごとにまとめた。
+
+### 再現手順
+
+instruments/piano で前版 c12dcf7 と変更版を同じ環境、同じ Rust の release 設定で順にビルドする。前版は別の worktree で実行して再ビルド前に手元の一時ファイルへ退避する。
+
+```sh
+RUSTC_WRAPPER=sccache RUSTFLAGS='-Ctarget-feature=+simd128' cargo build \
+  --offline --locked --release --target wasm32-unknown-unknown --manifest-path live-wasm/Cargo.toml
+wasm=live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm
+d=live-wasm/study/horizon
+node "$d/continuity.cjs" /tmp/prev-nocturne-live.wasm "$wasm"
+node "$d/stress.cjs" "$wasm"
+node "$d/retrigger.cjs" /tmp/hljomr-88x36.mid 36
+```
+
+- 精度検査は23℃・65%・7時間・442 Hz、全鍵、途中で半ペダルとソフトペダル、強弱を変更。旧128、新97フレーム単位で端数まで進める。44.1／48／88.2／96／176.4／192 kHzの3系統のFloat32がバイト単位で一致。強制消音後もゼロ。分割が異なるのでこの所要時間を速度比には使わない。
+- 負荷検査は48 kHz、128フレーム、全踏み、速度120で6,400フレームごとに88鍵を再打鍵。375区間の助走後1,500区間。112設定で処理時間中央値1.834→1.515 ms、99%点11.222→9.182 ms、最大26.744→45.598 ms、2.667 ms超過377→280回。最大値は悪化。別に同じ128フレーム分割で強弱・ペダルを変える2秒を旧新新旧の順に2巡し、平均1,484→1,472 ms。共有環境の揺れを含み、一律の高速化は主張できない。
+- 試奏室では手弾きの低遅延経路を維持。MIDIは独立した1台の計算状態を引き継ぎ、3系統を約0.5秒ずつ音声時計で予約。初期2秒の計算時間から余裕を見積もり、20 ms内に32音以上あれば長めに準備する。先読み上限は30秒、または3系統で24 MiB相当の小さい方。実装と回帰検査は別管理の試奏室にある。既に生成済みの区間に対する物理条件の変更は遅れて聞こえる。
+- 上のMIDIは全踏みのまま全鍵を毎秒7.5回、4.8秒間反復して最後にペダルを戻す合成負荷試験。音量を下げてから試す。実験112で3,168音、余韻込み7.3秒。270を指定すると36秒の打鍵になる。音声とMIDIの生成物はコミットしない。

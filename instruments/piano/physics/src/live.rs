@@ -177,6 +177,11 @@ impl Bank {
             k.pos = weight * m.strike.iter().zip(m.x).map(|(a, x)| a * x).sum::<f64>()
                 - (s.hit * 0.001).min(0.00035);
         }
+        // The bridge and damper stay fixed over this output frame. During
+        // separation, reuse the modal input but still resolve every gap,
+        // restoring force, shank update and possible second contact.
+        m.prepare_loss(h, loss.into());
+        let mut free = None;
         for t in tick..tick + u64::from(sub) {
             let mut gap = k.pos;
             for i in 0..K {
@@ -218,7 +223,15 @@ impl Bank {
                 k.pos += h * k.speed;
             }
             self.impulse += (h * force * weight) as f32;
-            m.update(h, loss.into(), force, weight, bridge.into());
+            if force == 0. {
+                let drive =
+                    free.get_or_insert_with(|| m.bridge.map(|b| (b * f64::from(bridge)) / m.mass));
+                m.integrate(h, |_, i| drive[i]);
+            } else {
+                m.integrate(h, |m, i| {
+                    (m.strike[i] * force * weight + m.bridge[i] * f64::from(bridge)) / m.mass
+                });
+            }
         }
         for j in 0..N {
             let i = j % K;

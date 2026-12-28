@@ -113,6 +113,14 @@ impl PartialBank {
 
     #[inline(always)]
     fn update(&mut self, dt: f64, loss: f64, force: f64, weight: f64, xb: f64) {
+        self.prepare_loss(dt, loss);
+        self.integrate(dt, |m, i| {
+            (m.strike[i] * force * weight + m.bridge[i] * xb) / m.mass
+        });
+    }
+
+    #[inline(always)]
+    fn prepare_loss(&mut self, dt: f64, loss: f64) {
         // dt is fixed for the life of this bank. All other inputs to the
         // damping term are static except the continuously moving damper.
         if self.loss_key != Some(loss) {
@@ -121,11 +129,15 @@ impl PartialBank {
             }
             self.loss_key = Some(loss);
         }
+    }
+
+    #[inline(always)]
+    fn integrate(&mut self, dt: f64, acceleration: impl Fn(&Self, usize) -> f64) {
         // The bridge and hammer supply equal accelerations to both halves.
         // Compute both restoring forces from the same pre-step positions.
         for i in 0..PAIRED {
-            let f = self.strike[i] * force * weight + self.bridge[i] * xb;
-            let a = f / self.mass - self.w2[i] * self.x[i] - self.split[i] * self.dx[i];
+            let drive = acceleration(self, i);
+            let a = drive - self.w2[i] * self.x[i] - self.split[i] * self.dx[i];
             let b = -self.w2[i] * self.dx[i] - self.split[i] * self.x[i];
             self.v[i] = (self.v[i] + dt * a) / self.divisors[i];
             self.dv[i] = (self.dv[i] + dt * b) / self.divisors[i];
@@ -133,9 +145,8 @@ impl PartialBank {
             self.dx[i] += dt * self.dv[i];
         }
         for i in PAIRED..K {
-            let f = self.strike[i] * force * weight + self.bridge[i] * xb;
-            self.v[i] =
-                (self.v[i] + dt * (f / self.mass - self.w2[i] * self.x[i])) / self.divisors[i];
+            let drive = acceleration(self, i);
+            self.v[i] = (self.v[i] + dt * (drive - self.w2[i] * self.x[i])) / self.divisors[i];
             self.x[i] += dt * self.v[i];
         }
     }
