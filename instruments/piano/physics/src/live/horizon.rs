@@ -296,6 +296,45 @@ impl Field {
         m.v += (1. - m.drag) * drive;
         m.sample()
     }
+    // Keep the ordered projection onto the three bridges. Only the independent
+    // oscillators run in parallel. Clear both state variables at the same floor.
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    fn quartet(&mut self, first: usize, src: [f32; 3], board: &mut [f32; 3]) {
+        use core::arch::wasm32::*;
+        let modes = &mut self.modes[first..first + 4];
+        let basis = &self.basis[first..first + 4];
+        let basis4 = |j: usize| f32x4(basis[0][j], basis[1][j], basis[2][j], basis[3][j]);
+        let row =
+            |f: fn(&Knock) -> f32| f32x4(f(&modes[0]), f(&modes[1]), f(&modes[2]), f(&modes[3]));
+        let input = |j: usize| f32x4_mul(basis4(j), f32x4_splat(src[j]));
+        let force = f32x4_add(f32x4_add(input(0), input(1)), input(2));
+        let x = row(|m| m.x);
+        let drag = row(|m| m.drag);
+        let v = f32x4_add(
+            row(|m| m.v),
+            f32x4_mul(force, f32x4_sub(f32x4_splat(1.), drag)),
+        );
+        let v = f32x4_mul(f32x4_sub(v, f32x4_mul(row(|m| m.g), x)), drag);
+        let x = f32x4_add(x, v);
+        let zero = f32x4_lt(f32x4_add(f32x4_abs(v), f32x4_abs(x)), f32x4_splat(1e-17));
+        let lanes = |q| {
+            [
+                f32x4_extract_lane::<0>(q),
+                f32x4_extract_lane::<1>(q),
+                f32x4_extract_lane::<2>(q),
+                f32x4_extract_lane::<3>(q),
+            ]
+        };
+        let xs = lanes(v128_andnot(x, zero));
+        let vs = lanes(v128_andnot(v, zero));
+        for i in 0..4 {
+            modes[i].x = xs[i];
+            modes[i].v = vs[i];
+            for j in 0..3 {
+                board[j] += vs[i] * basis[i][j];
+            }
+        }
+    }
     pub fn output(&mut self, y: &mut [f32; 3], mut src: [f32; 3], edge: f32, gradient: f32) {
         let f = self.flags;
         let [l, m, h] = src;
@@ -306,7 +345,17 @@ impl Field {
         }
         let mut board = [0.; 3];
         if f.on(73) {
-            for i in 0..self.count {
+            #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+            let start = {
+                let n = self.count / 4 * 4;
+                for i in (0..n).step_by(4) {
+                    self.quartet(i, src, &mut board);
+                }
+                n
+            };
+            #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+            let start = 0;
+            for i in start..self.count {
                 let [a, b, c] = self.basis[i];
                 let pole = &mut self.modes[i];
                 pole.v += (a * src[0] + b * src[1] + c * src[2]) * (1. - pole.drag);

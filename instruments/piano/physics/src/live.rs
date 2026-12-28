@@ -4,6 +4,7 @@ use std::f64::consts::PI;
 
 pub mod horizon;
 mod modes;
+mod resonance;
 mod scale;
 use horizon::{Course, Field, Flags};
 pub use scale::Scale;
@@ -18,6 +19,7 @@ struct Bank {
     spring: Row,
     drag: Row,
     base_loss: [f64; K],
+    frequency: [f64; K],
     pad: Row,
     contact: Row,
     bridge: Row,
@@ -45,6 +47,20 @@ struct Bank {
     fast: bool,
 }
 
+// Four fixed accumulators preserve the same reduction order in both builds.
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+#[inline(always)]
+fn dot(a: &Row, b: &Row) -> f32 {
+    use core::arch::wasm32::*;
+    let mut sums = f32x4_splat(0.);
+    for j in [0, 4, 8, 12] {
+        let load = |r: &Row| f32x4(r[j], r[j + 1], r[j + 2], r[j + 3]);
+        sums = f32x4_add(sums, f32x4_mul(load(a), load(b)));
+    }
+    (f32x4_extract_lane::<0>(sums) + f32x4_extract_lane::<1>(sums))
+        + (f32x4_extract_lane::<2>(sums) + f32x4_extract_lane::<3>(sums))
+}
+#[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
 #[inline(always)]
 fn dot(a: &Row, b: &Row) -> f32 {
     let mut sums = [0.; 4];
@@ -59,6 +75,7 @@ impl Bank {
         self.sync = true;
         self.base_loss = key.string.damping;
         let b = &key.string;
+        self.frequency = b.w2.map(f64::sqrt);
         self.projection = key.contact.map(|x| x as f32);
         self.radiation = (key.radiation_gain / dt) as f32;
         self.scale = (key.bridge_scale / dt) as f32;
@@ -117,6 +134,7 @@ impl Bank {
 
     // Use the original internal clock only on the struck string while the
     // hammer can be in contact. The driving panel position is held for one frame.
+    #[inline(never)]
     fn contact_step(
         &mut self,
         k: &mut Key,
@@ -254,7 +272,8 @@ impl Bank {
                 let mut bound = 0.;
                 for i in 0..K {
                     if m.w2[i] > 0. {
-                        bound += m.strike[i].abs() * (m.x[i].abs() + m.v[i].abs() / m.w2[i].sqrt());
+                        bound +=
+                            m.strike[i].abs() * (m.x[i].abs() + m.v[i].abs() / self.frequency[i]);
                     }
                 }
                 -k.pos > 1.5 * bound + 0.00035
@@ -342,6 +361,9 @@ impl Upper {
             let a = self.gain[i] * impulse - self.spring[i] * self.pos[i];
             self.speed[i] += a - drag * (self.speed[i] + 0.5 * a);
             self.pos[i] += self.speed[i];
+        }
+        // Keep the recurrence independent of the ordered output sums.
+        for i in 0..N {
             out += self.speed[i];
             activity += self.speed[i].abs() + self.pos[i].abs();
         }
@@ -355,13 +377,23 @@ impl Upper {
     }
 }
 
+// Keep strike-only geometry and band limits away from the per-frame bank.
+struct StrikeTable {
+    geometry: Scale,
+    band: [f64; K],
+}
 pub struct Live {
+    strikes: Box<[StrikeTable]>,
+    felt_weight: [f64; K],
     piano: Piano,
     banks: Box<[Bank]>,
     upper: Box<[Upper]>,
     extra: Box<[Upper]>,
     body: scale::Body,
     field: Field,
+    trials: resonance::Trials,
+    chassis: resonance::Chassis,
+    panel_scale: f64,
     study: u16,
     mask: u8,
     environment: (f64, f64, f64, u16),
@@ -390,6 +422,18 @@ impl Live {
             .collect::<Vec<_>>()
             .into_boxed_slice();
         Ok(Self {
+            strikes: piano
+                .keys
+                .iter()
+                .map(|k| StrikeTable {
+                    geometry: Scale::model(k.midi),
+                    band: [0.; K],
+                })
+                .collect(),
+            felt_weight: std::array::from_fn(|i| {
+                let n = (i + 1) as f64;
+                (-0.0011 * n * n).exp()
+            }),
             piano,
             banks,
             upper: (21..54)
@@ -402,6 +446,9 @@ impl Live {
                 .into_boxed_slice(),
             body: scale::Body::new(dt),
             field: Field::new(dt),
+            trials: Default::default(),
+            chassis: Default::default(),
+            panel_scale: 1.,
             study: 0,
             mask: 0,
             environment: (20., 50., 0., 440),
@@ -476,6 +523,19 @@ impl Live {
         let (t, h, d, a) = self.environment;
         self.set_environment(t, h, d, a).is_ok()
     }
+    /// EXP121–140. Bit zero selects 121. Zero restores EXP113.
+    pub fn resonance(&mut self, mask: u32) -> bool {
+        if mask > resonance::ALL {
+            return false;
+        }
+        if self.trials.0 == mask {
+            return true;
+        }
+        self.trials = resonance::Trials(mask);
+        self.chassis.clear();
+        let (t, h, d, a) = self.environment;
+        self.set_environment(t, h, d, a).is_ok()
+    }
     pub fn hall(&mut self, lid: f32, width: f32, people: f32, floor: f32) -> bool {
         if !(2.0..=80.).contains(&width)
             || ![lid, people, floor].iter().all(|x| (0.0..=1.).contains(x))
@@ -488,6 +548,8 @@ impl Live {
         self.field.floor = floor;
         let (t, h, d, _) = self.environment;
         self.field.tune(t, h, d);
+        self.chassis
+            .tune(self.trials, self.dt, lid, floor, self.panel_scale);
         true
     }
     pub fn set_environment(
@@ -506,6 +568,14 @@ impl Live {
         self.environment = (temp, rh, hours, pitch);
         self.field.tune(temp, rh, hours);
         let mut climate = exposure.scales();
+        self.panel_scale = climate.panel_frequency;
+        self.chassis.tune(
+            self.trials,
+            self.dt,
+            self.field.lid,
+            self.field.floor,
+            self.panel_scale,
+        );
         climate.tuning = f64::from(pitch) / 440.;
         let p = &mut self.piano;
         let v = Voicing {
@@ -560,7 +630,8 @@ impl Live {
                     }
                 }
             }
-            let scale = Scale::model(k.midi);
+            let table = &mut self.strikes[usize::from(k.midi - 21)];
+            let scale = table.geometry;
             if self.study != 0 {
                 scale.apply(&mut settings, self.study, self.wear, self.mask & 4 != 0);
                 bearing += scale.tension * f64::from(scale.strings) * 0.017;
@@ -570,6 +641,9 @@ impl Live {
                     s.w2[0] *= offset;
                     s.split[0] *= offset;
                 }
+            }
+            if self.trials.0 & 1023 != 0 {
+                self.trials.voice(&mut settings, scale);
             }
             b.course
                 .tune(&mut settings, scale, self.field.flags, self.dt);
@@ -586,10 +660,16 @@ impl Live {
                 }
             }
             b.configure(&settings, self.dt);
+            table.band = b
+                .frequency
+                .map(|w| 1. - ease((w / (2. * PI) - 15000.) / 3000.));
             b.mechanism = self.study & ACTION != 0;
             if self.study != 0 {
                 let mut side = std::mem::take(&mut b.side);
                 side.tune(&settings, b, self.dt, self.study);
+                if self.trials.on(129) {
+                    side.offset_hit(resonance::middle(midi) as f32);
+                }
                 b.side = side;
             }
             k.hammer_mass = settings.hammer_mass;
@@ -694,25 +774,23 @@ impl Live {
                 if f.on(101) {
                     s.stiffness *= 0.76 + 0.57 * v * v * (3. - 2. * v);
                 }
+                let (point, width, stiffness) = self.trials.strike(key, v);
+                s.stiffness *= stiffness;
                 if f.on(97) {
-                    let shift = 0.005 * self.piano.soft;
-                    let geometry = Scale::model(key);
+                    let shift = 0.005 * self.piano.soft + point;
+                    let geometry = self.strikes[i].geometry;
                     let m = &mut self.piano.keys[i].string;
                     for j in 0..K {
                         let n = (j + 1) as f64;
                         if m.w2[j] == 0. {
                             continue;
                         }
-                        let x = PI * n * geometry.width * (1. + 0.4 * f64::from(self.wear))
+                        let x = PI * n * geometry.width * width * (1. + 0.4 * f64::from(self.wear))
                             / (2. * geometry.length);
-                        let band = 1. - ease((m.w2[j].sqrt() / (2. * PI) - 15000.) / 3000.);
+                        let band = self.strikes[i].band[j];
                         m.strike[j] = (PI * n * (geometry.location + shift)).sin() * x.sin() / x
                             * band
-                            * if f.on(71) {
-                                (-0.0011 * n * n).exp()
-                            } else {
-                                1.
-                            };
+                            * if f.on(71) { self.felt_weight[j] } else { 1. };
                     }
                 }
                 if self.study & BASS != 0 && key < 49 {
@@ -760,6 +838,7 @@ impl Live {
     }
     pub fn silence(&mut self) {
         self.piano.silence_resonance();
+        self.chassis.clear();
         self.field.clear();
         for b in &mut self.banks {
             b.course.clear();
@@ -1036,6 +1115,9 @@ impl Live {
                 ((0.5 + 0.04 * (self.environment.0 - 20.)) * 0.606 * 0.32 / (344. * 344. * dt))
                     as f32,
             );
+        }
+        if self.trials.0 >> 10 != 0 {
+            self.chassis.radiate(drive, &mut y);
         }
         y
     }

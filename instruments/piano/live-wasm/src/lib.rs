@@ -93,3 +93,8 @@ pub extern "C" fn hall(lid: f32, width: f32, people: f32, floor: f32) -> bool {
             .is_some_and(|v| v.live.hall(lid, width, people, floor))
     })
 }
+
+#[no_mangle]
+pub extern "C" fn resonance(mask: u32) -> bool {
+    VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|v| v.live.resonance(mask)))
+}

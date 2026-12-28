@@ -223,6 +223,9 @@ impl Satellites {
     pub fn third_spring(&self) -> f32 {
         self.g[0]
     }
+    pub fn offset_hit(&mut self, middle: f32) {
+        self.hit[0] *= 1. - 0.14 * middle;
+    }
     pub fn tune(&mut self, k: &Key, b: &mut Bank, dt: f64, mask: u16) {
         let s = &k.string;
         let f = (s.w2[0].powi(2) - s.split[0].powi(2)).sqrt().sqrt() / (2. * PI);
