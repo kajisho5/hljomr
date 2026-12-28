@@ -117,6 +117,7 @@ impl Chassis {
             let extra = match i {
                 0 if self.loss & 1 != 0 => 205.,
                 1 if self.loss & 2 != 0 => 150.,
+                2 if self.loss & 4 != 0 => 104.,
                 _ => 0.,
             };
             self.drag[i] = (-dt * ([24., 29., 56., 9., 21., 25., 19.][i] + extra)).exp();

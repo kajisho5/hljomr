@@ -12,6 +12,7 @@ opt-level = 2
 
 [features]
 motion-probe = []
+path-probe = []
 live = []
 
 [[example]]
@@ -41,3 +42,11 @@ required-features = ["live", "motion-probe"]
 [[example]]
 name = "reduction"
 required-features = ["live", "motion-probe"]
+
+[[example]]
+name = "paths"
+required-features = ["live", "path-probe"]
+
+[[example]]
+name = "winding"
+required-features = ["live", "path-probe"]

@@ -1,0 +1,204 @@
+//! EXP802–900. Change the existing losses and readouts at setup and strike.
+use super::{Bank, Key, Live, ease};
+fn band(m: f64, a: f64, b: f64, c: f64, d: f64) -> f64 {
+    ease((m - a) / (b - a)) * (1. - ease((m - c) / (d - c)))
+}
+impl Live {
+    /// Set up a new 801/900 instance. Rebuild all coefficients once, after
+    /// the individual switches have cleared their own transient state.
+    pub fn prepare_profile(&mut self, model: u32) -> bool {
+        if !matches!(model, 801 | 900) {
+            return false;
+        }
+        self.batching = true;
+        let valid = self.registers(7)
+            && self.study(511)
+            && self.horizon(super::horizon::ALL, 36, true)
+            && self.resonance(1048575)
+            && self.treble(15)
+            && self.grand(1048575)
+            && self.concert(2097151)
+            && self.radiation(255)
+            && self.voicing(63)
+            && self.afterglow(255)
+            && self.projection(255)
+            && self.reduction(63)
+            && self.balance(1)
+            && self.paths(if model == 900 { 63 } else { 0 });
+        self.batching = false;
+        let (t, h, d, a) = self.environment;
+        self.set_environment(t, h, d, a).is_ok() && valid
+    }
+
+    pub fn paths(&mut self, bits: u32) -> bool {
+        if bits > 63 {
+            return false;
+        }
+        if self.paths_mask == bits as u8 {
+            return true;
+        }
+        self.paths_mask = bits as u8;
+        let (t, h, d, a) = self.environment;
+        self.set_environment(t, h, d, a).is_ok()
+    }
+}
+pub(super) fn tune(mask: u8, k: &mut Key) {
+    let m = f64::from(k.midi);
+    let s = &mut k.string;
+    if mask & 1 != 0 {
+        let deep = 1. - ease((m - 28.) / 12.);
+        for d in &mut s.damping[1..] {
+            *d *= 1. - 0.17 * deep;
+        }
+    }
+    if mask & 2 != 0 {
+        // Middle-register bridge radiation persists too long around C4.
+        s.damping[0] *= 1. + 0.14 * band(m, 57., 62., 67., 71.);
+        s.split[0] *= 1. - 0.18 * band(m, 67., 72., 74., 78.);
+    }
+    if mask & 4 != 0 {
+        // Avoid compounding earlier spread increases in the upper unisons.
+        let shoulder = band(m, 74., 80., 88., 96.);
+        s.split[0] *= 1. - (-0.14 + 0.525 * ease((m - 81.) / 6.)) * shoulder;
+    }
+    if mask & 8 != 0 {
+        let high = band(m, 76., 81., 90., 97.);
+        s.damping[0] *= 1. - 0.13 * high;
+    }
+    if mask & 16 != 0 {
+        let tip = ease((m - 95.) / 9.);
+        s.damping[0] *= 1. - 0.12 * tip;
+    }
+}
+pub(super) fn project(mask: u8, b: &mut Bank, m: f64, dt: f64) {
+    if mask & 1 != 0 {
+        b.bloom.prompt -= 0.14 * (1. - ease((m - 28.) / 11.)) as f32;
+    }
+    if mask & 2 != 0 {
+        let middle = band(m, 40., 48., 68., 77.) as f32;
+        b.bloom.prompt -= 0.19 * middle;
+        b.bloom.body += 0.17 * band(m, 40., 48., 56., 64.) as f32;
+        b.lobe *= 1. + 0.42 * band(m, 46., 49., 52., 55.) as f32;
+        b.second *= 1. - 0.36 * band(m, 61., 64., 65., 67.) as f32;
+    }
+    if mask & 8 != 0 {
+        let t = band(m, 75., 80., 91., 96.);
+        b.bloom.rest *= 1. - 0.12 * t as f32;
+        b.bloom.body += 0.34 * t as f32;
+        if t > 0. {
+            b.bloom.slow = (-dt / (0.119 - 0.045 * t)).exp() as f32;
+        }
+    }
+    if mask & 16 != 0 {
+        // Both the cabinet and the differential pickup observe 190 Hz.
+        let tip = ease((m - 96.) / 9.) as f32;
+        b.rim_gain *= 1. - 0.11 * tip;
+        b.case_gain *= 1. - 0.085 * tip;
+    }
+    b.bloom.clear();
+}
+
+// Scale the low-force term from afterglow for soft notes in this profile.
+// Only the free third string gets the longer decay.
+pub(super) fn soft(mask: u8, b: &mut Bank, key: u8) {
+    let m = f64::from(key);
+    let v = b.pickup.velocity;
+    if v == 0 || mask == 0 {
+        return;
+    }
+    let soft = 1. - ease((f64::from(v) - 36.) / 68.);
+    let amount = if mask & 8 != 0 {
+        0.21 * band(m, 75., 80., 92., 98.)
+    } else {
+        0.
+    } + if mask & 2 != 0 {
+        0.11 * band(m, 57., 63., 72., 77.)
+    } else {
+        0.
+    } + if mask & 16 != 0 {
+        0.22 * ease((m - 94.) / 7.)
+    } else {
+        0.
+    };
+    if amount > 0. {
+        b.side.loss[0] *= (1. - amount * soft) as f32;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::live::horizon;
+    fn build() -> Live {
+        let mut p = Live::new(48000, 2., 1.).unwrap();
+        assert!(p.registers(7) && p.study(511) && p.horizon(horizon::ALL, 36, true));
+        assert!(p.resonance(1048575) && p.treble(15) && p.grand(1048575));
+        assert!(p.concert(2097151) && p.action(0., 0.15, 0.25));
+        assert!(p.radiation(255) && p.voicing(63) && p.afterglow(255) && p.projection(255));
+        assert!(p.reduction(63) && p.balance(1));
+        p
+    }
+    fn strike(p: &mut Live, key: u8, v: u8) -> Vec<[f32; 3]> {
+        let mut out = vec![[0.; 3]; 6200];
+        assert!(p.note_on(key, v));
+        p.process(&mut out);
+        assert!(out.iter().flatten().all(|x| x.is_finite()));
+        out
+    }
+    #[test]
+    fn switches_survive_environment_change_and_restore_801() {
+        for (i, key) in [28, 55, 84, 89, 106, 81].into_iter().enumerate() {
+            let (mut a, mut b) = (build(), build());
+            assert!(b.paths(1 << i) && !b.paths(64));
+            for p in [&mut a, &mut b] {
+                p.set_environment(22., 60., 4., 442).unwrap();
+            }
+            assert_ne!(strike(&mut a, key, 76), strike(&mut b, key, 76), "path {i}");
+            for p in [&mut a, &mut b] {
+                p.control(120, 0);
+            }
+            assert!(b.paths(0));
+            assert_eq!(
+                strike(&mut a, key, 115),
+                strike(&mut b, key, 115),
+                "restore {i}"
+            );
+        }
+    }
+    #[test]
+    fn third_string_loss_is_not_compounded() {
+        let mut p = build();
+        assert!(p.paths(63));
+        for k in [60, 77, 82, 91, 103] {
+            let i = usize::from(k - 21);
+            assert!(p.note_on(k, 38));
+            let first = p.banks[i].side.loss[0];
+            for v in [115, 38, 38] {
+                assert!(p.note_on(k, v));
+            }
+            assert_eq!(p.banks[i].side.loss[0], first);
+            p.set_environment(20., 50., 0., 440).unwrap();
+            assert_eq!(p.banks[i].side.loss[0], first);
+        }
+    }
+}
+
+#[cfg(feature = "path-probe")]
+impl Live {
+    /// Isolate the contact-only readout and observe unstruck strings.
+    pub fn winding_probe(&mut self, held: u8, factor: f32) -> f64 {
+        assert!((21..=36).contains(&held));
+        let i = usize::from(held - 21);
+        self.banks[i].wound_gain *= factor;
+        self.banks[i].winding *= factor;
+        self.banks
+            .iter()
+            .enumerate()
+            .filter(|(j, _)| *j != i)
+            .map(|(_, b)| {
+                assert_eq!(b.winding, 0.);
+                b.x.iter().map(|&x| f64::from(x).powi(2)).sum::<f64>()
+            })
+            .sum()
+    }
+}

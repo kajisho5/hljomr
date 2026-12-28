@@ -272,6 +272,10 @@ impl PanelGroup {
 // Only the selected Ritz modes are stepped. Readout is reciprocal in
 // the three bridge coordinates. This bank does not load the original panel.
 pub(super) struct Field {
+    #[cfg(feature = "path-probe")]
+    pub plate_out: [f32; 3],
+    #[cfg(feature = "path-probe")]
+    pub case_out: [f32; 3],
     pub extended: bool,
     panels: [PanelGroup; 16],
     res: [Knock; 12],
@@ -296,6 +300,10 @@ impl Field {
     pub fn new(dt: f64) -> Self {
         let new = |_| Knock::new(dt, 80., 0.1);
         Self {
+            #[cfg(feature = "path-probe")]
+            plate_out: [0.; 3],
+            #[cfg(feature = "path-probe")]
+            case_out: [0.; 3],
             extended: false,
             panels: Default::default(),
             res: std::array::from_fn(new),
@@ -445,6 +453,10 @@ impl Field {
         } else {
             y[2] += 0.38 * sum_board;
         }
+        #[cfg(feature = "path-probe")]
+        {
+            self.plate_out = *y;
+        }
         if f.on(88) {
             let room = self.excite(11, sum + 0.15 * self.back);
             self.back += self.air * (room * 0.16 - self.back);
@@ -458,6 +470,10 @@ impl Field {
             self.gliss = 0.;
         }
         y[2] += body;
+        #[cfg(feature = "path-probe")]
+        {
+            self.case_out = *y;
+        }
         let mut high = [0.; 3];
         for i in 0..3 {
             self.filter[i] += self.air * (y[i] - self.filter[i]);
