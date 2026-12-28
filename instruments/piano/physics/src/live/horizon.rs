@@ -206,12 +206,74 @@ impl Course {
     }
 }
 
+// Group the same coordinates of four modes into consecutive lanes. The
+// scalar path reads the same state, including incomplete final groups.
+#[derive(Default)]
+#[repr(C, align(16))]
+struct PanelGroup {
+    x: [f32; 4],
+    v: [f32; 4],
+    spring: [f32; 4],
+    drag: [f32; 4],
+    basis: [[f32; 4]; 3],
+}
+impl PanelGroup {
+    fn scalar(&mut self, i: usize, src: [f32; 3], board: &mut [f32; 3]) {
+        let [a, b, c] = self.basis.map(|row| row[i]);
+        let mut pole = Knock {
+            x: self.x[i],
+            v: self.v[i],
+            g: self.spring[i],
+            drag: self.drag[i],
+        };
+        pole.v += (a * src[0] + b * src[1] + c * src[2]) * (1. - pole.drag);
+        let v = pole.sample();
+        self.x[i] = pole.x;
+        self.v[i] = pole.v;
+        board[0] += v * a;
+        board[1] += v * b;
+        board[2] += v * c;
+    }
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    #[inline(always)]
+    fn quartet(&mut self, src: [f32; 3], board: &mut [f32; 3]) {
+        use core::arch::wasm32::*;
+        let row = |r: &[f32; 4]| f32x4(r[0], r[1], r[2], r[3]);
+        let input = |j: usize| f32x4_mul(row(&self.basis[j]), f32x4_splat(src[j]));
+        let force = f32x4_add(f32x4_add(input(0), input(1)), input(2));
+        let x = row(&self.x);
+        let drag = row(&self.drag);
+        let v = f32x4_add(
+            row(&self.v),
+            f32x4_mul(force, f32x4_sub(f32x4_splat(1.), drag)),
+        );
+        let v = f32x4_mul(f32x4_sub(v, f32x4_mul(row(&self.spring), x)), drag);
+        let x = f32x4_add(x, v);
+        let zero = f32x4_lt(f32x4_add(f32x4_abs(v), f32x4_abs(x)), f32x4_splat(1e-17));
+        let lanes = |q| {
+            [
+                f32x4_extract_lane::<0>(q),
+                f32x4_extract_lane::<1>(q),
+                f32x4_extract_lane::<2>(q),
+                f32x4_extract_lane::<3>(q),
+            ]
+        };
+        self.x = lanes(v128_andnot(x, zero));
+        let vs = v128_andnot(v, zero);
+        self.v = lanes(vs);
+        for (sum, weights) in board.iter_mut().zip(&self.basis) {
+            for w in lanes(f32x4_mul(vs, row(weights))) {
+                *sum += w;
+            }
+        }
+    }
+}
+
 // Only the selected Ritz modes are stepped. Readout is reciprocal in
 // the three bridge coordinates. This bank does not load the original panel.
 pub(super) struct Field {
     pub extended: bool,
-    modes: [Knock; 64],
-    basis: [[f32; 3]; 64],
+    panels: [PanelGroup; 16],
     res: [Knock; 12],
     filter: [f32; 3],
     back: f32,
@@ -235,8 +297,7 @@ impl Field {
         let new = |_| Knock::new(dt, 80., 0.1);
         Self {
             extended: false,
-            modes: std::array::from_fn(new),
-            basis: [[0.; 3]; 64],
+            panels: Default::default(),
             res: std::array::from_fn(new),
             filter: [0.; 3],
             back: 0.,
@@ -277,8 +338,13 @@ impl Field {
             } else {
                 0.014
             };
-            tune(&mut self.modes[i], hz as f64, 1. / (PI * hz as f64 * loss));
-            self.basis[i] = [b, m, h];
+            let pole = Knock::new(self.dt, hz as f64, 1. / (PI * hz as f64 * loss));
+            let group = &mut self.panels[i / 4];
+            group.spring[i % 4] = pole.g;
+            group.drag[i % 4] = pole.drag;
+            for (row, value) in group.basis.iter_mut().zip([b, m, h]) {
+                row[i % 4] = value;
+            }
         }
         let c = 331.3 + 0.606 * temp + 0.0124 * rh;
         let h = self.lid as f64;
@@ -308,7 +374,11 @@ impl Field {
         self.air = (1. - (-2. * PI * 1900. * self.dt).exp()) as f32;
     }
     pub fn clear(&mut self) {
-        for m in self.modes.iter_mut().chain(&mut self.res) {
+        for group in &mut self.panels {
+            group.x = [0.; 4];
+            group.v = [0.; 4];
+        }
+        for m in &mut self.res {
             m.clear();
         }
         self.filter = [0.; 3];
@@ -322,45 +392,6 @@ impl Field {
         let m = &mut self.res[i];
         m.v += (1. - m.drag) * drive;
         m.sample()
-    }
-    // Keep the ordered projection onto the three bridges. Only the independent
-    // oscillators run in parallel. Clear both state variables at the same floor.
-    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-    fn quartet(&mut self, first: usize, src: [f32; 3], board: &mut [f32; 3]) {
-        use core::arch::wasm32::*;
-        let modes = &mut self.modes[first..first + 4];
-        let basis = &self.basis[first..first + 4];
-        let basis4 = |j: usize| f32x4(basis[0][j], basis[1][j], basis[2][j], basis[3][j]);
-        let row =
-            |f: fn(&Knock) -> f32| f32x4(f(&modes[0]), f(&modes[1]), f(&modes[2]), f(&modes[3]));
-        let input = |j: usize| f32x4_mul(basis4(j), f32x4_splat(src[j]));
-        let force = f32x4_add(f32x4_add(input(0), input(1)), input(2));
-        let x = row(|m| m.x);
-        let drag = row(|m| m.drag);
-        let v = f32x4_add(
-            row(|m| m.v),
-            f32x4_mul(force, f32x4_sub(f32x4_splat(1.), drag)),
-        );
-        let v = f32x4_mul(f32x4_sub(v, f32x4_mul(row(|m| m.g), x)), drag);
-        let x = f32x4_add(x, v);
-        let zero = f32x4_lt(f32x4_add(f32x4_abs(v), f32x4_abs(x)), f32x4_splat(1e-17));
-        let lanes = |q| {
-            [
-                f32x4_extract_lane::<0>(q),
-                f32x4_extract_lane::<1>(q),
-                f32x4_extract_lane::<2>(q),
-                f32x4_extract_lane::<3>(q),
-            ]
-        };
-        let xs = lanes(v128_andnot(x, zero));
-        let vs = lanes(v128_andnot(v, zero));
-        for i in 0..4 {
-            modes[i].x = xs[i];
-            modes[i].v = vs[i];
-            for j in 0..3 {
-                board[j] += vs[i] * basis[i][j];
-            }
-        }
     }
     pub fn output(&mut self, y: &mut [f32; 3], mut src: [f32; 3], edge: f32, gradient: f32) {
         let f = self.flags;
@@ -376,21 +407,15 @@ impl Field {
             #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
             let start = {
                 let n = count / 4 * 4;
-                for i in (0..n).step_by(4) {
-                    self.quartet(i, src, &mut board);
+                for group in &mut self.panels[..n / 4] {
+                    group.quartet(src, &mut board);
                 }
                 n
             };
             #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
             let start = 0;
             for i in start..count {
-                let [a, b, c] = self.basis[i];
-                let pole = &mut self.modes[i];
-                pole.v += (a * src[0] + b * src[1] + c * src[2]) * (1. - pole.drag);
-                let v = pole.sample();
-                board[0] += v * a;
-                board[1] += v * b;
-                board[2] += v * c;
+                self.panels[i / 4].scalar(i % 4, src, &mut board);
             }
         }
         let mut body = 0.;
