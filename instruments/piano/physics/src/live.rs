@@ -4,6 +4,7 @@ use std::f64::consts::PI;
 
 mod afterglow;
 mod concert;
+mod decay;
 mod flight;
 mod grand;
 pub mod horizon;
@@ -498,6 +499,7 @@ impl Upper {
 
 // Keep strike-only geometry and band limits away from the per-frame bank.
 struct StrikeTable {
+    pickup: [f32; 2],
     geometry: Scale,
     band: [f64; K],
     last_shape: Option<(u8, f64, f32)>,
@@ -535,6 +537,9 @@ pub struct Live {
     crown: treble::Crown,
     wood: concert::Wood,
     paths_mask: u8,
+    decay_mask: u8,
+    #[cfg(feature = "decay-probe")]
+    probe: [f64; 3],
     batching: bool,
     balance: bool,
     design: reduction::Design,
@@ -546,6 +551,7 @@ pub struct Live {
     piano: Piano,
     banks: Box<[Bank]>,
     flight: Box<[flight::Group]>,
+    packed: bool,
     upper: Box<[Upper]>,
     extra: Box<[Upper]>,
     body: scale::Body,
@@ -592,6 +598,9 @@ impl Live {
             crown: treble::Crown::new(dt),
             wood: concert::Wood::new(dt),
             paths_mask: 0,
+            decay_mask: 0,
+            #[cfg(feature = "decay-probe")]
+            probe: [1.; 3],
             batching: false,
             balance: false,
             design: Default::default(),
@@ -602,6 +611,7 @@ impl Live {
                 .keys
                 .iter()
                 .map(|k| StrikeTable {
+                    pickup: [0.; 2],
                     geometry: Scale::model(k.midi),
                     band: [0.; K],
                     last_shape: None,
@@ -613,6 +623,7 @@ impl Live {
             }),
             piano,
             banks,
+            packed: false,
             flight: vec![flight::Group::default(); 88 / 4].into_boxed_slice(),
             upper: (21..54)
                 .map(|_| Upper::default())
@@ -717,6 +728,7 @@ impl Live {
         self.set_environment(t, h, d, a).is_ok()
     }
     pub fn hall(&mut self, lid: f32, width: f32, people: f32, floor: f32) -> bool {
+        self.packed = false;
         if !(2.0..=80.).contains(&width)
             || ![lid, people, floor].iter().all(|x| (0.0..=1.).contains(x))
         {
@@ -739,6 +751,7 @@ impl Live {
         hours: f64,
         pitch: u16,
     ) -> Result<(), &'static str> {
+        self.packed = false;
         if self.batching {
             // Only fixed, validated preset setters call this during setup.
             return Ok(());
@@ -861,6 +874,11 @@ impl Live {
             self.design.bridge(&mut settings, scale, self.coupling);
             self.design.decay(&mut settings);
             paths::tune(self.paths_mask, &mut settings);
+            #[cfg(feature = "decay-probe")]
+            decay::tune(&mut settings, self.probe);
+            if self.decay_mask & 1 != 0 {
+                decay::unison(&mut settings);
+            }
             b.configure(&settings, self.dt);
             b.second = self.concert.participation(k.midi);
             b.crown_gain =
@@ -896,10 +914,19 @@ impl Live {
             }
             if self.paths_mask != 0 {
                 paths::project(self.paths_mask, b, midi, self.dt);
+                #[cfg(feature = "decay-probe")]
+                decay::project(b, k.midi, self.probe);
+            }
+            table.pickup = [b.second, b.lobe];
+            if self.decay_mask & 2 != 0 {
+                decay::readout(b, k.midi, table.pickup);
             }
             if self.afterglow & 64 != 0 && self.study != 0 {
                 afterglow::unison(b, k.midi, b.pickup.velocity, self.dt);
                 paths::soft(self.paths_mask, b, k.midi);
+                if self.decay_mask & 1 != 0 {
+                    decay::third(b, k.midi);
+                }
             }
             k.hammer_mass = settings.hammer_mass;
             k.string = settings.string;
@@ -936,6 +963,7 @@ impl Live {
     }
     /// Felt hardness -1..1, string wear 0..1, mechanism level 0..1.
     pub fn action(&mut self, hardness: f32, wear: f32, level: f32) -> bool {
+        self.packed = false;
         if !(-1.0..=1.).contains(&hardness)
             || !(0.0..=1.).contains(&wear)
             || !(0.0..=1.).contains(&level)
@@ -960,6 +988,7 @@ impl Live {
         true
     }
     pub fn note_on(&mut self, key: u8, velocity: u8) -> bool {
+        self.packed = false;
         if velocity > 127 || !self.piano.note_on(key, f64::from(velocity) / 127.) {
             return false;
         }
@@ -969,12 +998,18 @@ impl Live {
             self.projection.strike(key);
             let changed = b.pickup.velocity != velocity;
             b.pickup.strike(velocity, self.dt, &mut b.scale);
+            if changed && self.decay_mask & 2 != 0 {
+                decay::readout(b, key, self.strikes[i].pickup);
+            }
             if changed && self.afterglow & 1 != 0 {
                 afterglow::second(&mut self.piano.keys[i], b, self.wear, self.dt);
             }
             if changed && self.afterglow & 64 != 0 && self.study != 0 {
                 afterglow::unison(b, key, velocity, self.dt);
                 paths::soft(self.paths_mask, b, key);
+                if self.decay_mask & 1 != 0 {
+                    decay::third(b, key);
+                }
             }
         }
         if let Some(s) = self.piano.keys[i].stroke.as_mut() {
@@ -1111,6 +1146,7 @@ impl Live {
         self.release(key, 64);
     }
     pub fn release(&mut self, key: u8, speed: u8) {
+        self.packed = false;
         if (21..=108).contains(&key) && self.piano.keys[usize::from(key - 21)].held {
             if self.study & ACTION != 0 {
                 self.banks[usize::from(key - 21)].released = Some(self.piano.tick);
@@ -1121,6 +1157,7 @@ impl Live {
         self.piano.note_off(key);
     }
     pub fn cut(&mut self, key: u8) {
+        self.packed = false;
         self.piano.cut(key);
     }
     pub fn latency(&self) -> usize {
@@ -1130,6 +1167,7 @@ impl Live {
         self.piano.strike_pending(key)
     }
     pub fn silence(&mut self) {
+        self.packed = false;
         self.crown.clear();
         self.wood.clear();
         self.rim.clear();
@@ -1179,6 +1217,7 @@ impl Live {
         }
     }
     pub fn control(&mut self, cc: u8, value: u8) {
+        self.packed = false;
         let p = &mut self.piano;
         match cc {
             64 => p.damper(value as f64 / 127.),
@@ -1219,7 +1258,10 @@ impl Live {
                 &self.piano,
                 frames.len(),
                 self.dt as f32,
+                self.packed,
             );
+        // A scalar step changes the bank without updating its SIMD mirror.
+        self.packed = free;
         for chunk in frames.chunks_mut(TILE) {
             let work = &mut inputs[..chunk.len()];
             if free {
@@ -1837,6 +1879,7 @@ impl Live {
         ]
     }
     pub fn omit_panel(&mut self, j: usize) {
+        self.packed = false;
         for b in &mut self.banks {
             b.projection[j] = 0.;
         }
@@ -1844,6 +1887,7 @@ impl Live {
     }
     /// Remove a modal bridge link in both directions and its static load.
     pub fn omit_link(&mut self, key: u8, i: usize) {
+        self.packed = false;
         let b = &mut self.banks[usize::from(key - 21)];
         for j in [i, i + K] {
             if j < N && b.spring[j] > 0. {
@@ -1939,6 +1983,7 @@ mod study_tests {
 #[cfg(feature = "motion-probe")]
 impl Live {
     pub fn bass_bridge_trial(&mut self, mass: f64, height: f64, span: f64) {
+        self.packed = false;
         assert!(
             (0.4..=1.6).contains(&mass)
                 && (0.025..=0.05).contains(&height)
