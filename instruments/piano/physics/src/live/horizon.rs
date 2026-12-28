@@ -121,6 +121,19 @@ impl Course {
         }
         self.normal = (k.radiation_gain / s.mass) as f32;
     }
+    // Keep the original 18 kHz guard. Disabled longitudinal or twist
+    // modes must not fold back into the passband on short strings.
+    pub fn wire(&mut self, p: super::grand::Profile, key: u8) {
+        let t = super::grand::Profile::high(key) as f32;
+        if p.on(195) {
+            self.gain[0] *= 1. + 0.85 * t;
+            self.drag[0] *= 1. + 0.33 * t;
+        }
+        if p.on(196) {
+            self.gain[1] *= 1. + 0.62 * t;
+            self.drag[1] *= 1. - 0.17 * t;
+        }
+    }
     pub fn clear(&mut self) {
         self.x = [0.; 4];
         self.v = [0.; 4];

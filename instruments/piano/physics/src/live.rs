@@ -2,6 +2,7 @@
 use super::{J, K, Key, Piano, Voicing, climate::Climate};
 use std::f64::consts::PI;
 
+mod grand;
 pub mod horizon;
 mod modes;
 mod resonance;
@@ -13,41 +14,48 @@ use scale::{ACTION, BASS, BODY, DUPLEX, FIELD, UNISON};
 const N: usize = K + 2;
 type Row = [f32; N];
 
+// Keep every row of the advancing oscillator state adjacent and aligned.
+// Strike-only coordinates and tuning geometry occupy the cold end.
 #[derive(Default)]
+#[repr(C, align(16))]
 struct Bank {
-    hit: treble::Contact,
-    crown_gain: f32,
     x: Row,
     delta: Row,
     spring: Row,
     drag: Row,
-    base_loss: [f64; K],
-    frequency: [f64; K],
     pad: Row,
     contact: Row,
     bridge: Row,
-    previous: f32,
     projection: [f32; J],
+    previous: f32,
     correction: f32,
     radiation: f32,
     scale: f32,
-    release: f64,
-    sync: bool,
-    landing: f32,
+    crown_gain: f32,
+    speed_loss: f32,
     impulse: f32,
     side: scale::Satellites,
-    mechanism: bool,
-    last_gap: f64,
-    last_hit: Option<u64>,
-    released: Option<u64>,
+    course: Course,
     bottom: u32,
     impact: f32,
+    release: f64,
+    mechanism: bool,
+    fast: bool,
+    sync: bool,
+    optimized: bool,
+    felt_seconds: f64,
+    unloading: f64,
+    exchange: f32,
+    landing: f32,
+    last_gap: f64,
     shank: [f64; 2],
     contact_time: f64,
     rebound: f64,
-    speed_loss: f32,
-    course: Course,
-    fast: bool,
+    hit: treble::Contact,
+    last_hit: Option<u64>,
+    released: Option<u64>,
+    frequency: [f64; K],
+    base_loss: [f64; K],
 }
 
 // Four fixed accumulators preserve the same reduction order in both builds.
@@ -73,9 +81,22 @@ fn dot(a: &Row, b: &Row) -> f32 {
     (sums[0] + sums[1]) + (sums[2] + sums[3])
 }
 
+#[inline(always)]
+fn project(projection: &[f32; J], panel: &[f32; J]) -> f32 {
+    let mut xb = 0.;
+    for i in 0..J {
+        xb += projection[i] * panel[i];
+    }
+    xb
+}
+
 impl Bank {
     fn configure(&mut self, key: &Key, dt: f64) {
         self.sync = true;
+        if self.felt_seconds == 0. {
+            self.felt_seconds = 0.00017;
+            self.unloading = 0.84;
+        }
         self.base_loss = key.string.damping;
         let b = &key.string;
         self.frequency = b.w2.map(f64::sqrt);
@@ -159,13 +180,22 @@ impl Bank {
             self.contact_time += h;
             if self.mechanism {
                 let compression = gap / (gap + 0.00035);
-                let hysteresis = if gap < self.last_gap { 0.84 } else { 1. };
+                let hysteresis = if gap < self.last_gap {
+                    self.unloading
+                } else {
+                    1.
+                };
                 stiffness *= (0.74 + 0.66 * compression) * hysteresis;
             }
             if self.course.flags.group(1) {
                 stiffness *= self.course.felt(gap, self.last_gap, h);
             }
-            stiffness * gap.powf(2.45)
+            stiffness
+                * if self.optimized {
+                    grand::compression(gap)
+                } else {
+                    gap.powf(2.45)
+                }
         } else {
             0.
         };
@@ -214,7 +244,7 @@ impl Bank {
             self.course.left = false;
             self.course.touches = 0;
             self.course.memory = 0.;
-            self.course.relaxation = h / (0.00017 + h);
+            self.course.relaxation = h / (self.felt_seconds + h);
             self.course.envelope = (s.hit as f32 * 0.25).powi(2);
             self.contact_time = 0.;
             self.shank = [0.; 2];
@@ -386,6 +416,7 @@ impl Upper {
                 / k.string.mass) as f32;
         }
     }
+    #[inline(always)]
     fn tick(&mut self, impulse: f32, pad: f32, wear: f32, dt: f32) -> f32 {
         if !self.active && impulse == 0. {
             return 0.;
@@ -419,6 +450,7 @@ struct StrikeTable {
     band: [f64; K],
 }
 pub struct Live {
+    study_mask: u32,
     experiment: u8,
     crown: treble::Crown,
     burst: Option<(u64, u8)>,
@@ -461,6 +493,7 @@ impl Live {
             .collect::<Vec<_>>()
             .into_boxed_slice();
         Ok(Self {
+            study_mask: 0,
             experiment: 0,
             crown: treble::Crown::new(dt),
             burst: None,
@@ -688,8 +721,11 @@ impl Live {
                 self.trials.voice(&mut settings, scale);
             }
             treble::voice(&mut settings, self.experiment);
+            let profile = grand::Profile(self.study_mask);
+            profile.tune(&mut settings, scale, b);
             b.course
                 .tune(&mut settings, scale, self.field.flags, self.dt);
+            b.course.wire(profile, k.midi);
             if self.mask & 1 != 0 && bass > 0. {
                 let i = usize::from(k.midi - 21);
                 let rigidity = if self.study & BASS != 0 {
@@ -702,6 +738,7 @@ impl Live {
                     self.extra[i].tune(&settings, self.dt, bass * 1.6, 31, rigidity);
                 }
             }
+            b.optimized = profile.on(200);
             b.configure(&settings, self.dt);
             b.crown_gain =
                 (settings.radiation_gain / settings.string.mass * ease((midi - 76.) / 29.)) as f32;
@@ -715,6 +752,7 @@ impl Live {
                 if self.trials.on(129) {
                     side.offset_hit(resonance::middle(midi) as f32);
                 }
+                side.segments(profile, &settings, self.dt);
                 b.side = side;
             }
             k.hammer_mass = settings.hammer_mass;
@@ -820,7 +858,15 @@ impl Live {
                 if f.on(101) {
                     s.stiffness *= 0.76 + 0.57 * v * v * (3. - 2. * v);
                 }
-                let (point, width, stiffness) = self.trials.strike(key, v);
+                let (mut point, mut width, mut stiffness) = self.trials.strike(key, v);
+                grand::Profile(self.study_mask).strike(
+                    key,
+                    v,
+                    self.wear,
+                    &mut point,
+                    &mut width,
+                    &mut stiffness,
+                );
                 s.stiffness *= stiffness;
                 if self.experiment & 2 != 0 {
                     let t = ease((f64::from(key) - 76.) / 29.);
@@ -1042,10 +1088,7 @@ impl Live {
                 let speed = (b.delta[0] / dt as f32).abs();
                 loss *= 0.87 + 0.32 / (1. + speed * 4.);
             }
-            let mut xb = 0.;
-            for j in 0..J {
-                xb += b.projection[j] * panel[j];
-            }
+            let xb = project(&b.projection, &panel);
             let displacement =
                 dot(&b.bridge, &b.x) + if satellite { b.side.reaction() } else { 0. };
             let motion = displacement - b.previous;
@@ -1074,6 +1117,13 @@ impl Live {
                         let force = 0.00035 * b.spring[0] * (b.x[0] - b.x[K]);
                         b.delta[0] -= force;
                         b.delta[K] += force;
+                    }
+                    // Viscous transfer between the two halves of the second
+                    // partial. Equal and opposite impulses leave the mean alone.
+                    if b.exchange != 0. {
+                        let slip = b.exchange * (b.delta[1] - b.delta[K + 1]);
+                        b.delta[1] -= slip;
+                        b.delta[K + 1] += slip;
                     }
                     loss += drag;
                 }
@@ -1168,7 +1218,9 @@ impl Live {
             y[2] += self.body.sample(zones[0], zones[1], impact);
         }
         if self.experiment & 8 != 0 {
-            y[2] += self.crown.radiate(crown_load);
+            y[2] += self
+                .crown
+                .radiate(crown_load, grand::Profile(self.study_mask).on(197));
         }
         p.tick += u64::from(p.sub);
         let frame: f64 = p.panel.iter().map(|r| r.x * r.c * 0.17).sum();
