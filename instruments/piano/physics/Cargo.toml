@@ -9,3 +9,10 @@ publish = false
 codegen-units = 1
 [profile.test]
 opt-level = 2
+
+[features]
+motion-probe = []
+
+[[example]]
+name = "motion"
+required-features = ["motion-probe"]

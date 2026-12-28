@@ -3,6 +3,8 @@
 #![forbid(unsafe_code)]
 use std::f64::consts::PI;
 mod fixture;
+#[cfg(feature = "motion-probe")]
+pub mod motion;
 pub use fixture::Fixture;
 const K: usize = 14;
 const J: usize = 9;
