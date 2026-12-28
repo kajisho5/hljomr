@@ -17,10 +17,10 @@ def rms(x):
     return round(float(10 * np.log10(np.mean(x ** 2))), 2)
 
 
-def decay(x):
-    # Remaining energy within [0.5, 5.5) s only. These are relative
+def decay(x, start=START, stop=STOP):
+    # Remaining energy within the selected observation window only. These are relative
     # crossings in a finite recording, not extrapolated reverberation times.
-    power = x[START:STOP] ** 2
+    power = x[start:stop] ** 2
     energy = np.cumsum(power[::-1])[::-1]
     assert energy[0] > 0
     times = []
@@ -62,6 +62,10 @@ def analyse():
             levels = [rms(x) for x in windows]
             results[name] = dict(rms=levels, overall=rms(windows), remaining=decay(change),
                                  fundamental=dips(change, key, 1), second=dips(change, key, 2))
+            # Hold the end fixed while moving the start across the first beat.
+            results[name]["one_percent_by_start_ms"] = {
+                str(ms): decay(change, ms * RATE // 1000)[1] for ms in (400, 500, 600, 700)
+            }
             sounds[name] = (opened, change)
             print(name, levels, results[name]["overall"], results[name]["remaining"])
 
@@ -72,6 +76,9 @@ def analyse():
             assert split["rms"][0] < aligned["rms"][0]
             assert split["rms"][1] > aligned["rms"][1]
             assert split["remaining"][1] > aligned["remaining"][1]
+            if key == 72:
+                for ms, value in split["one_percent_by_start_ms"].items():
+                    assert value > aligned["one_percent_by_start_ms"][ms]
     for a in (0, 2):
         ref = results[f"72-{a}-0"]
         other = results[f"72-{a}-2"]
