@@ -1,0 +1,160 @@
+//! EXP73–76,108. Simply supported grillage of Euler–Bernoulli elements.
+//! Project each local stiffness into 36 sine trial functions. Translational
+//! lumped mass, orthogonal on this uniform mesh. No external data or solver.
+use std::f64::consts::PI;
+const N: usize = 36;
+type Row = [f64; N];
+type Matrix = [Row; N];
+fn shape(i: usize, x: f64, y: f64, along: bool) -> [f64; 2] {
+    let a = PI * ((i % 6 + 1) as f64) / 1.45;
+    let b = PI * ((i / 6 + 1) as f64) / 1.65;
+    let (sx, cx) = (a * x).sin_cos();
+    let (sy, cy) = (b * y).sin_cos();
+    [sx * sy, if along { a * cx * sy } else { b * sx * cy }]
+}
+fn assemble(n: usize, flags: u8) -> Matrix {
+    let mut matrix = [[0.; N]; N];
+    let dx = 1.45 / n as f64;
+    let dy = 1.65 / n as f64;
+    let modal_mass = 1.45 * 1.65 * 0.009 * 435. / 4.;
+    for along in [true, false] {
+        let (l, width) = if along { (dx, dy) } else { (dy, dx) };
+        let beam = [
+            [12., 6., -12., 6.],
+            [6., 4., -6., 2.],
+            [-12., -6., 12., -6.],
+            [6., 2., -6., 4.],
+        ];
+        for lane in 1..n {
+            let modulus: f64 = if flags & 1 == 0 {
+                5.8e9
+            } else if along {
+                10.8e9
+            } else {
+                0.84e9
+            };
+            let rib = if !along && flags & 2 != 0 && lane % (n / 6) == 0 {
+                11e9 * 0.024 * 0.039f64.powi(3) / 12.
+            } else {
+                0.
+            };
+            let ei = modulus * width * 0.009f64.powi(3) / 12. + rib;
+            for j in 0..n {
+                let at = |k, i| {
+                    if along {
+                        shape(i, k as f64 * dx, lane as f64 * dy, true)
+                    } else {
+                        shape(i, lane as f64 * dx, k as f64 * dy, false)
+                    }
+                };
+                let u: [[f64; 4]; N] = std::array::from_fn(|i| {
+                    let [w, r] = at(j, i);
+                    let [z, s] = at(j + 1, i);
+                    [w, r * l, z, s * l]
+                });
+                for a in 0..N {
+                    let v: [f64; 4] = beam.map(|r| (0..4).map(|p| u[a][p] * r[p]).sum::<f64>());
+                    for b in 0..=a {
+                        let flex = (0..4).map(|p| v[p] * u[b][p]).sum::<f64>() * ei / l.powi(3);
+                        // Effective in-plane stiffness of a shallow preloaded arch.
+                        let membrane = if flags & 4 != 0 {
+                            width * 12000. / l * (u[a][0] - u[a][2]) * (u[b][0] - u[b][2])
+                        } else {
+                            0.
+                        };
+                        matrix[a][b] += (flex + membrane) / modal_mass;
+                        matrix[b][a] = matrix[a][b];
+                    }
+                }
+            }
+        }
+    }
+    matrix
+}
+fn solve(mesh: usize, flags: u8) -> Vec<[f64; 4]> {
+    let mut a = assemble(mesh, flags);
+    let original = a;
+    let mut vecs = [[0.; N]; N];
+    for i in 0..N {
+        vecs[i][i] = 1.;
+    }
+    for _ in 0..40 {
+        let mut peak = 0f64;
+        for i in 0..N {
+            for j in 0..i {
+                let cross = a[i][j];
+                if cross.abs() < 1e-9 {
+                    continue;
+                }
+                peak = peak.max(cross.abs());
+                let angle = (2. * cross).atan2(a[j][j] - a[i][i]) * 0.5;
+                let (s, c) = angle.sin_cos();
+                for row in &mut a {
+                    (row[i], row[j]) = (c * row[i] - s * row[j], s * row[i] + c * row[j]);
+                }
+                for k in 0..N {
+                    (a[i][k], a[j][k]) = (c * a[i][k] - s * a[j][k], s * a[i][k] + c * a[j][k]);
+                    (vecs[i][k], vecs[j][k]) = (
+                        c * vecs[i][k] - s * vecs[j][k],
+                        s * vecs[i][k] + c * vecs[j][k],
+                    );
+                }
+            }
+        }
+        if peak < 1e-7 {
+            break;
+        }
+    }
+    let mut modes = Vec::new();
+    for (i, v) in vecs.iter().enumerate() {
+        let lambda = a[i][i];
+        assert!(lambda > 0.);
+        for j in 0..N {
+            let r = (0..N).map(|k| original[j][k] * v[k]).sum::<f64>() - lambda * v[j];
+            assert!(r.abs() < 1e-7 * lambda);
+        }
+        let sample = |x, y| (0..N).map(|j| shape(j, x, y, true)[0] * v[j]).sum::<f64>();
+        modes.push([
+            lambda.sqrt() / (2. * PI),
+            sample(0.37, 1.26),
+            sample(0.83, 0.89),
+            sample(1.19, 0.36),
+        ]);
+    }
+    modes.sort_by(|a, b| a[0].total_cmp(&b[0]));
+    modes
+}
+fn main() {
+    let report = std::env::args().nth(1).as_deref() == Some("report");
+    if report {
+        println!("flags,mode,hz12,hz24,bass,middle,treble");
+    } else {
+        println!(
+            "// Generated by physics/examples/grillage.rs. Hz and signed bridge samples.\n#[rustfmt::skip]\npub(super) const MODES:[[[f32;4];36];8]=["
+        );
+    }
+    for flags in 0..8 {
+        let modes = solve(24, flags);
+        let coarse = solve(12, flags);
+        if !report {
+            println!("[");
+        }
+        for (i, [hz, b, m, h]) in modes.into_iter().enumerate() {
+            if report {
+                println!(
+                    "{flags},{},{:.5},{hz:.5},{b:.6},{m:.6},{h:.6}",
+                    i + 1,
+                    coarse[i][0]
+                );
+            } else {
+                println!("[{hz:.5},{b:.6},{m:.6},{h:.6}],");
+            }
+        }
+        if !report {
+            println!("],");
+        }
+    }
+    if !report {
+        println!("];");
+    }
+}

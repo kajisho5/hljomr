@@ -33,3 +33,7 @@ required-features = ["live"]
 [[example]]
 name = "survey"
 required-features = ["live", "motion-probe"]
+
+[[example]]
+name = "contact_map"
+required-features = ["live", "motion-probe"]

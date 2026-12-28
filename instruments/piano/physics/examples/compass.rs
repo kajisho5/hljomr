@@ -10,6 +10,13 @@ fn main() {
     if let Some(flags) = std::env::args().nth(2) {
         assert!(piano.study(flags.parse().unwrap()));
     }
+    if let Some(n) = std::env::args().nth(3) {
+        assert!(piano.horizon(
+            nocturne_physics::live::horizon::ALL,
+            n.parse().unwrap(),
+            true
+        ));
+    }
     let mut frames = vec![[0.; 3]; 2048];
     let mut peak = 0f32;
     let mut quiet = f32::MAX;

@@ -2,7 +2,10 @@
 use super::{J, K, Key, Piano, Voicing, climate::Climate};
 use std::f64::consts::PI;
 
+pub mod horizon;
+mod modes;
 mod scale;
+use horizon::{Course, Field, Flags};
 pub use scale::Scale;
 use scale::{ACTION, BASS, BODY, DUPLEX, FIELD, UNISON};
 const N: usize = K + 2;
@@ -38,6 +41,8 @@ struct Bank {
     contact_time: f64,
     rebound: f64,
     speed_loss: f32,
+    course: Course,
+    fast: bool,
 }
 
 #[inline(always)]
@@ -131,6 +136,11 @@ impl Bank {
         if tick <= s.tick {
             self.landing = s.hit as f32;
             self.last_gap = 0.;
+            self.course.left = false;
+            self.course.touches = 0;
+            self.course.memory = 0.;
+            self.course.relaxation = h / (0.00017 + h);
+            self.course.envelope = (s.hit as f32 * 0.25).powi(2);
             self.contact_time = 0.;
             self.shank = [0.; 2];
             k.speed = s.hit;
@@ -159,7 +169,8 @@ impl Bank {
                 }
             }
         }
-        let weight = 1. - 0.23 * soft;
+        let f = self.course.flags;
+        let weight = (1. - 0.23 * soft) * if f.on(67) { self.course.angle } else { 1. };
         // The hammer must begin outside the moving string at a restrike.
         // Bound the remaining approach to 1 ms even at velocity one.
         if tick <= s.tick {
@@ -172,6 +183,9 @@ impl Bank {
                 gap -= weight * m.strike[i] * m.x[i];
             }
             let force = if t >= s.tick && gap > 0. {
+                if self.last_gap <= 0. {
+                    self.course.touches += 1;
+                }
                 let mut stiffness = s.stiffness * (1. - 0.43 * soft);
                 self.contact_time += h;
                 if self.mechanism {
@@ -179,10 +193,17 @@ impl Bank {
                     let hysteresis = if gap < self.last_gap { 0.84 } else { 1. };
                     stiffness *= (0.74 + 0.66 * compression) * hysteresis;
                 }
+                if f.group(1) {
+                    stiffness *= self.course.felt(gap, self.last_gap, h);
+                }
                 stiffness * gap.powf(2.45)
             } else {
                 0.
             };
+            if gap <= 0. && self.last_gap > 0. {
+                self.course.left = true;
+                self.course.rebound += k.speed as f32 * 0.003;
+            }
             self.last_gap = gap;
             if t >= s.tick {
                 if self.mechanism {
@@ -212,7 +233,22 @@ impl Bank {
             self.delta[j] = x - self.x[j];
             self.x[j] = x;
         }
-        if (tick + u64::from(sub) - s.tick) as f64 * h >= 0.012 {
+        let elapsed = (tick + u64::from(sub) - s.tick) as f64 * h;
+        // Retire only a retreating hammer, behind a conservative estimate
+        // of the next excursion. Free string and bridge motion continues.
+        let clear =
+            if self.fast && k.midi <= 60 && self.course.left && k.speed < 0. && k.pos < -0.00045 {
+                let mut bound = 0.;
+                for i in 0..K {
+                    if m.w2[i] > 0. {
+                        bound += m.strike[i].abs() * (m.x[i].abs() + m.v[i].abs() / m.w2[i].sqrt());
+                    }
+                }
+                -k.pos > 1.5 * bound + 0.00035
+            } else {
+                false
+            };
+        if elapsed >= 0.012 || clear {
             self.rebound = k.speed;
             k.stroke = None;
         }
@@ -312,6 +348,7 @@ pub struct Live {
     upper: Box<[Upper]>,
     extra: Box<[Upper]>,
     body: scale::Body,
+    field: Field,
     study: u16,
     mask: u8,
     environment: (f64, f64, f64, u16),
@@ -351,6 +388,7 @@ impl Live {
                 .collect::<Vec<_>>()
                 .into_boxed_slice(),
             body: scale::Body::new(dt),
+            field: Field::new(dt),
             study: 0,
             mask: 0,
             environment: (20., 50., 0., 440),
@@ -408,6 +446,37 @@ impl Live {
         let (t, h, d, a) = self.environment;
         self.set_environment(t, h, d, a).is_ok()
     }
+    /// Experiments are numbered 53..102, least significant bit first.
+    /// The extra coordinates are allocated at initialization and reset on a preset change.
+    pub fn horizon(&mut self, bits: u64, count: usize, fast: bool) -> bool {
+        if bits > horizon::ALL || count > 36 {
+            return false;
+        }
+        self.field.clear();
+        self.field.flags = Flags(bits);
+        self.field.count = count;
+        self.field.fast = fast;
+        for b in &mut self.banks {
+            b.course.clear();
+            b.fast = fast;
+        }
+        let (t, h, d, a) = self.environment;
+        self.set_environment(t, h, d, a).is_ok()
+    }
+    pub fn hall(&mut self, lid: f32, width: f32, people: f32, floor: f32) -> bool {
+        if !(2.0..=80.).contains(&width)
+            || ![lid, people, floor].iter().all(|x| (0.0..=1.).contains(x))
+        {
+            return false;
+        }
+        self.field.lid = lid;
+        self.field.width = width;
+        self.field.audience = people;
+        self.field.floor = floor;
+        let (t, h, d, _) = self.environment;
+        self.field.tune(t, h, d);
+        true
+    }
     pub fn set_environment(
         &mut self,
         temp: f64,
@@ -422,6 +491,7 @@ impl Live {
         let mut exposure = Climate::default();
         exposure.advance(temp, rh, hours)?;
         self.environment = (temp, rh, hours, pitch);
+        self.field.tune(temp, rh, hours);
         let mut climate = exposure.scales();
         climate.tuning = f64::from(pitch) / 440.;
         let p = &mut self.piano;
@@ -488,6 +558,8 @@ impl Live {
                     s.split[0] *= offset;
                 }
             }
+            b.course
+                .tune(&mut settings, scale, self.field.flags, self.dt);
             if self.mask & 1 != 0 && bass > 0. {
                 let i = usize::from(k.midi - 21);
                 let rigidity = if self.study & BASS != 0 {
@@ -567,6 +639,69 @@ impl Live {
             s.stiffness *= self.felt;
             let b = &mut self.banks[i];
             if velocity != 0 {
+                let f = self.field.flags;
+                let now = self.piano.tick;
+                let age = |then: u64| (now.saturating_sub(then)) as f64 * self.piano.dt;
+                let v = f64::from(velocity) / 127.;
+                if f.on(68) {
+                    // Key lever kinetic energy and increasing action losses.
+                    s.hit *= ((1. - 0.085 * v * v) / (1. + 0.09 * (1. - v))).sqrt();
+                }
+                if f.on(69) {
+                    if let Some(t) = b.released {
+                        let lift = 1. - (-age(t) / 0.006).exp();
+                        s.hit *= 0.72 + 0.28 * (lift / 0.64).min(1.);
+                    }
+                }
+                if f.on(70) {
+                    if let Some(t) = b.last_hit {
+                        s.stiffness *= 1. - 0.14 * (-age(t) / 0.13).exp();
+                    }
+                }
+                if f.on(71) {
+                    s.stiffness *= 0.92 + 0.25 * f64::from(self.wear);
+                }
+                if f.on(72) {
+                    s.stiffness *= self.field.warmth;
+                }
+                if f.on(97) {
+                    s.stiffness *= 1. - 0.22 * self.piano.soft;
+                }
+                if f.on(99) {
+                    if let Some((other, t)) = self.field.last_note {
+                        if (1..=2).contains(&other.abs_diff(key)) && now > t && age(t) < 0.043 {
+                            self.field.gliss += 0.021 * v as f32 * self.mechanical;
+                        }
+                    }
+                    self.field.last_note = Some((key, now));
+                }
+                if f.on(100) {
+                    s.hit *= 1. + 0.06 * (f64::from(b.delta[0]) / self.dt).clamp(-1., 1.);
+                }
+                if f.on(101) {
+                    s.stiffness *= 0.76 + 0.57 * v * v * (3. - 2. * v);
+                }
+                if f.on(97) {
+                    let shift = 0.005 * self.piano.soft;
+                    let geometry = Scale::model(key);
+                    let m = &mut self.piano.keys[i].string;
+                    for j in 0..K {
+                        let n = (j + 1) as f64;
+                        if m.w2[j] == 0. {
+                            continue;
+                        }
+                        let x = PI * n * geometry.width * (1. + 0.4 * f64::from(self.wear))
+                            / (2. * geometry.length);
+                        let band = 1. - ease((m.w2[j].sqrt() / (2. * PI) - 15000.) / 3000.);
+                        m.strike[j] = (PI * n * (geometry.location + shift)).sin() * x.sin() / x
+                            * band
+                            * if f.on(71) {
+                                (-0.0011 * n * n).exp()
+                            } else {
+                                1.
+                            };
+                    }
+                }
                 if self.study & BASS != 0 && key < 49 {
                     b.speed_loss = 0.16 * f32::from(velocity) / 127.;
                 }
@@ -612,6 +747,10 @@ impl Live {
     }
     pub fn silence(&mut self) {
         self.piano.silence_resonance();
+        self.field.clear();
+        for b in &mut self.banks {
+            b.course.clear();
+        }
         self.body.clear();
         for u in &mut self.extra {
             u.clear();
@@ -675,12 +814,19 @@ impl Live {
     fn step(&mut self) -> Radiation {
         let dt = self.dt;
         let p = &mut self.piano;
+        let f = self.field.flags;
+        let mut drive = [0.; 3];
+        let mut edge = 0.;
         let was = p.pedal;
         p.pedal += (p.target - p.pedal).clamp(-dt / p.p[15], dt / p.p[8]);
         if was != p.pedal && p.pedal == p.target && (p.target == 0. || p.target == 1.) {
             self.knocks[2].v += if p.target == 0. { -0.0015 } else { 0.001 };
         }
         let rest = 1. - ((p.pedal - Piano::DAMPER_START) / 0.75).clamp(0., 1.);
+        let closing = (was - p.pedal).max(0.) / dt;
+        if f.on(96) {
+            self.field.tail += (p.pedal as f32 - self.field.tail) * (dt as f32 / 0.033);
+        }
         let mut y = [0f32; 3];
         let mut force = [0f32; J];
         let mut zones = [0.; 2];
@@ -688,16 +834,26 @@ impl Live {
         let satellite = self.study & (UNISON | DUPLEX) != 0;
         let panel = p.panel.map(|r| r.x as f32);
         for (b, k) in self.banks.iter_mut().zip(p.keys.iter_mut()) {
-            let target = if k.held || k.captured || k.midi >= if b.mechanism { 90 } else { 89 } {
+            let mut target = if k.held || k.captured || k.midi >= if b.mechanism { 90 } else { 89 }
+            {
                 0.
             } else {
                 rest
             };
+            if f.on(94) {
+                target += b.course.half * target * (1. - target) * 4.;
+            }
+            if f.on(96) && self.field.tail > p.pedal as f32 {
+                target *= 1. - 0.32 * (f64::from(self.field.tail) - p.pedal);
+            }
+            if f.on(98) && k.captured && !k.held {
+                target = 0.028 * (1. - p.pedal);
+            }
             if target != k.env {
                 let next = k.env
                     + (target - k.env).clamp(
                         -dt / 0.007,
-                        dt * b.release
+                        dt * b.release * if f.on(95) { 1. + 0.018 * closing } else { 1. }
                             / if b.mechanism {
                                 0.022 - 0.00008 * f64::from(k.midi - 21)
                             } else {
@@ -709,9 +865,16 @@ impl Live {
                 }
                 k.env = next;
             }
-            let loss = (50. * k.env * k.env) as f32
+            let mut loss = (50. * k.env * k.env) as f32
                 + b.speed_loss
                 + if p.tick < k.cut_until { 50. } else { 0. };
+            if f.on(95) && closing > 0. {
+                loss *= 1. + 0.012 * closing as f32 * k.env as f32;
+            }
+            if f.on(93) && k.env > 0. {
+                let speed = (b.delta[0] / dt as f32).abs();
+                loss *= 0.87 + 0.32 / (1. + speed * 4.);
+            }
             let mut xb = 0.;
             for j in 0..J {
                 xb += b.projection[j] * panel[j];
@@ -735,6 +898,18 @@ impl Live {
             let base = (b.delta[0] + b.delta[K]) * 0.5;
             b.impulse = 0.;
             if k.stroke.is_none() || !b.contact_step(k, p.tick, p.sub, dt, p.soft, xb, loss) {
+                if !b.course.silent && f.group(0) {
+                    let (bend, drag) = b.course.bend();
+                    for j in [0, K] {
+                        b.delta[j] -= bend * b.spring[j] * b.x[j];
+                    }
+                    if f.on(60) && k.midi >= 31 {
+                        let force = 0.00035 * b.spring[0] * (b.x[0] - b.x[K]);
+                        b.delta[0] -= force;
+                        b.delta[K] += force;
+                    }
+                    loss += drag;
+                }
                 b.advance(xb, loss);
             } else if b.landing > 0. {
                 if b.mechanism {
@@ -760,6 +935,22 @@ impl Live {
                         if b.mechanism { p.soft as f32 } else { 0. },
                         base,
                     );
+            }
+            if f.group(0) {
+                direct += b
+                    .course
+                    .ring(b.impulse, direct, 2. * dt as f32 * loss * b.pad[0]);
+            }
+            if f.0 != 0 {
+                drive[if k.midi < 49 {
+                    0
+                } else if k.midi < 77 {
+                    1
+                } else {
+                    2
+                }] += direct;
+                edge += b.course.rebound;
+                b.course.rebound = 0.;
             }
             if self.study & BODY != 0 {
                 zones[usize::from(k.midi >= 49)] += bridge_sound;
@@ -813,11 +1004,25 @@ impl Live {
         let mount = p.kb * (frame - p.floor.x);
         p.floor.step(mount, dt, 0.);
         for (j, r) in p.panel.iter_mut().enumerate() {
-            r.step(force[j] as f64 - mount * 0.17 * r.c, dt, 0.);
+            let compression = if f.on(102) {
+                1. + 0.012 * (force[j] as f64).abs().min(5.)
+            } else {
+                1.
+            };
+            r.step(force[j] as f64 / compression - mount * 0.17 * r.c, dt, 0.);
             y[2] += (0.128 * r.v * p.readout[j]) as f32;
         }
         for m in &mut self.knocks {
             y[2] += self.mechanical * m.sample();
+        }
+        if f.0 != 0 {
+            self.field.output(
+                &mut y,
+                drive,
+                edge,
+                ((0.5 + 0.04 * (self.environment.0 - 20.)) * 0.606 * 0.32 / (344. * 344. * dt))
+                    as f32,
+            );
         }
         y
     }
@@ -1040,6 +1245,10 @@ mod register_tests {
 impl Live {
     /// Diagnostic coordinates, without writing audio. Pair mean and
     /// difference speeds, H2, H3, bridge velocity proxy and hammer data.
+    pub fn contacts(&self, key: u8) -> u32 {
+        self.banks[usize::from(key - 21)].course.touches
+    }
+
     pub fn observe(&self, key: u8) -> [f64; 8] {
         let i = usize::from(key - 21);
         let b = &self.banks[i];
@@ -1174,5 +1383,97 @@ impl Live {
     }
     pub fn bridge_outputs(&self) -> [f32; 2] {
         self.body.bridges()
+    }
+}
+
+#[cfg(test)]
+mod horizon_tests {
+    use super::{
+        Live,
+        horizon::{ALL, bit},
+    };
+    fn setup(rate: u32) -> Live {
+        let mut p = Live::new(rate, 2., 1.).unwrap();
+        p.registers(7);
+        p.study(511);
+        p.horizon(ALL, 36, true);
+        p
+    }
+    #[test]
+    fn adjacent_chord_is_not_a_glissando() {
+        let mut p = setup(48000);
+        p.action(0., 0., 1.);
+        for k in 21..=108 {
+            p.note_on(k, 127);
+        }
+        let mut out = [[0.; 3]; 576];
+        p.process(&mut out);
+        assert!(out.iter().flatten().all(|x| *x == 0.));
+        p.process(&mut out);
+        assert!(out.iter().flatten().any(|x| x.abs() > 0.001));
+    }
+    #[test]
+    fn recontact_has_a_separate_effect() {
+        let mut p = setup(48000);
+        let mut a = vec![[0.; 3]; 1600];
+        let mut b = a.clone();
+        p.note_on(32, 87);
+        p.process(&mut a);
+        assert!(p.banks[11].course.touches >= 2);
+        p.reset();
+        p.horizon(ALL - bit(66), 36, true);
+        p.note_on(32, 87);
+        p.process(&mut b);
+        assert!(a != b);
+    }
+    #[test]
+    fn preset_validation_and_time_partition() {
+        let mut p = setup(48000);
+        assert!(!p.horizon(ALL + 1, 36, true));
+        assert!(!p.horizon(0, 37, true));
+        assert!(!p.hall(f32::NAN, 16., 0., 1.));
+        for fast in [false, true] {
+            assert!(p.horizon(ALL, 36, fast));
+            assert!(p.hall(0.6, 15., 0.9, 0.7));
+            let mut a = vec![[0.; 3]; 9000];
+            let mut b = a.clone();
+            p.reset();
+            p.note_on(60, 110);
+            p.process(&mut a);
+            p.reset();
+            p.note_on(60, 110);
+            for buf in b.chunks_mut(97) {
+                p.process(buf);
+            }
+            assert!(a == b);
+        }
+    }
+    #[test]
+    fn rates_pedals_and_wake() {
+        for rate in [44100, 48000, 88200, 96000, 176400, 192000] {
+            let mut p = setup(rate);
+            p.set_environment(35., 80., 96., 442).unwrap();
+            p.action(1., 1., 1.);
+            let mut out = vec![[0.; 3]; rate as usize / 24];
+            for i in 0..4 {
+                p.control(64, [0, 59, 120, 0][i]);
+                p.control(67, [0, 0, 127, 0][i]);
+                for key in 21..=108 {
+                    p.note_on(key, 127);
+                }
+                p.process(&mut out);
+                assert!(out.iter().flatten().all(|v| v.abs() < 2.), "{rate} {i}");
+                for k in 21..=108 {
+                    p.release(k, 120);
+                }
+            }
+            p.control(120, 0);
+            p.process(&mut out);
+            assert!(p.banks.iter().all(|b| b.course.silent));
+            assert!(out.iter().flatten().all(|v| *v == 0.));
+            p.note_on(60, 40);
+            p.process(&mut out);
+            assert!(!p.banks[39].course.silent);
+        }
     }
 }

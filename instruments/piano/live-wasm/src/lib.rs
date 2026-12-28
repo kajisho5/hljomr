@@ -77,3 +77,19 @@ pub extern "C" fn registers(mask: u8) -> bool {
 pub extern "C" fn study(flags: u16) -> bool {
     VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|v| v.live.study(flags)))
 }
+
+#[no_mangle]
+pub extern "C" fn horizon(low: u32, high: u32, count: usize, fast: bool) -> bool {
+    let bits = u64::from(low) | (u64::from(high) << 32);
+    VOICE.with_borrow_mut(|slot| {
+        slot.as_mut()
+            .is_some_and(|v| v.live.horizon(bits, count, fast))
+    })
+}
+#[no_mangle]
+pub extern "C" fn hall(lid: f32, width: f32, people: f32, floor: f32) -> bool {
+    VOICE.with_borrow_mut(|slot| {
+        slot.as_mut()
+            .is_some_and(|v| v.live.hall(lid, width, people, floor))
+    })
+}
