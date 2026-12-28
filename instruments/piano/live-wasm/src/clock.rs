@@ -15,6 +15,7 @@ pub(super) struct Clock {
     pending: Box<[Event]>,
     rate: u32,
     lag: usize,
+    realtime: bool,
     input: u64,
     made: u64,
     head: usize,
@@ -28,6 +29,7 @@ impl Clock {
         Self {
             rate,
             lag,
+            realtime: false,
             pcm: vec![[0.; 3]; RING].into_boxed_slice(),
             pending: vec![Event::default(); CAP].into_boxed_slice(),
             input: 0,
@@ -37,6 +39,17 @@ impl Clock {
             striking: None,
             minimum: lag,
         }
+    }
+    // Opt in before the first input. A running stream must never change
+    // its offset because that would repeat or delete samples.
+    pub fn realtime(&mut self) -> usize {
+        if self.input != 0 || self.len != 0 {
+            return 0;
+        }
+        self.realtime = true;
+        self.lag = (self.rate * 6).div_ceil(1000) as usize;
+        self.minimum = self.lag;
+        self.lag
     }
     pub fn reset(&mut self) {
         self.input = 0;
@@ -76,30 +89,38 @@ impl Clock {
         let n = output.len();
         let end = self.input + n as u64;
         let due = end.saturating_sub(self.lag as u64);
-        // Cost in quarter-frame units. Carry spare synthesized frames
-        // through contact, refill gradually during free vibration.
-        let mut budget = 5 * n;
+        // The old policy could request 160 frames in a 128-frame callback.
+        // Limit repayment to 8 extra frames and split at each cost boundary.
+        let fast = self.realtime;
+        let mut budget = if fast { 17 * n } else { 5 * n };
         while self.made < end {
             self.apply(p);
             let mut stop = end;
             if self.len > 0 {
                 stop = stop.min(self.pending[self.head].at);
             }
-            let mut cost = 4;
+            let mut cost = if fast { 16 } else { 4 };
             if let Some(start) = self.striking {
                 if self.made < start {
                     stop = stop.min(start);
                 } else {
                     let age = (self.made - start) * 1000;
                     let rate = self.rate as u64;
-                    if age < 3 * rate {
-                        cost = 10;
+                    let boundary = if age < 3 * rate {
+                        cost = if fast { 30 } else { 10 };
+                        3
                     } else if age < 7 * rate {
-                        cost = 8;
+                        cost = if fast { 25 } else { 8 };
+                        7
                     } else if age < 12 * rate {
-                        cost = 6;
+                        cost = if fast { 21 } else { 6 };
+                        12
                     } else {
                         self.striking = None;
+                        0
+                    };
+                    if fast && boundary != 0 {
+                        stop = stop.min(start + (boundary * rate).div_ceil(1000));
                     }
                 }
             }

@@ -1,0 +1,7 @@
+rate,frames,delay,first,min_frames,old200,live250
+48000,12061,288,868,0,identical,identical
+44100,11082,265,798,0,identical,identical
+88200,22151,530,1597,0,identical,identical
+96000,24109,576,1737,0,identical,identical
+176400,44289,1059,3194,0,identical,identical
+192000,48205,1152,3475,0,identical,identical
