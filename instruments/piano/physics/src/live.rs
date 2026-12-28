@@ -23,6 +23,7 @@ struct Bank {
     release: f64,
     sync: bool,
     landing: f32,
+    impulse: f32,
 }
 
 #[inline(always)]
@@ -162,6 +163,7 @@ impl Bank {
                 k.speed -= h * force / k.hammer_mass;
                 k.pos += h * k.speed;
             }
+            self.impulse += (h * force * weight) as f32;
             m.update(h, loss.into(), force, weight, bridge.into());
         }
         for j in 0..N {
@@ -217,9 +219,65 @@ impl Knock {
         self.v = 0.;
     }
 }
+// EXP51. Extra radiation from partials 15..30 of the wound register.
+// Feed-forward only: these modes do not add a second bridge reaction.
+#[derive(Default)]
+struct Upper {
+    pos: Row,
+    speed: Row,
+    spring: Row,
+    loss: Row,
+    gain: Row,
+    active: bool,
+}
+fn ease(x: f64) -> f64 {
+    let t = x.clamp(0., 1.);
+    t * t * (3. - 2. * t)
+}
+impl Upper {
+    fn tune(&mut self, k: &Key, dt: f64, amount: f64) {
+        let f2 = k.string.w2[0];
+        for i in 0..N {
+            let n = (K + 1 + i) as f64;
+            let w = (f2 * (1. + 0.00018 * n * n) / 1.00018).sqrt() * n;
+            self.spring[i] = (4. * (0.5 * w * dt).sin().powi(2)) as f32;
+            self.loss[i] = (2. * dt * (0.60 + 0.007 * n * n + 0.00005 * w)) as f32;
+            let strike = (PI * n * (0.122 + 0.002 * (f64::from(k.midi) - 48.) / 12.)).sin();
+            let sign = if i % 2 == 0 { 1. } else { -1. };
+            self.gain[i] = (0.00032 * amount * n * sign * strike * (-0.0018 * n * n).exp()
+                / k.string.mass) as f32;
+        }
+    }
+    fn tick(&mut self, impulse: f32, pad: f32, wear: f32, dt: f32) -> f32 {
+        if !self.active && impulse == 0. {
+            return 0.;
+        }
+        let mut out = 0.;
+        let mut activity = 0.;
+        for i in 0..N {
+            let drag = self.loss[i] * (1. + 1.75 * wear) + dt * pad;
+            let a = self.gain[i] * impulse - self.spring[i] * self.pos[i];
+            self.speed[i] += a - drag * (self.speed[i] + 0.5 * a);
+            self.pos[i] += self.speed[i];
+            out += self.speed[i];
+            activity += self.speed[i].abs() + self.pos[i].abs();
+        }
+        self.active = activity > 1e-10;
+        out
+    }
+    fn clear(&mut self) {
+        self.pos.fill(0.);
+        self.speed.fill(0.);
+        self.active = false;
+    }
+}
+
 pub struct Live {
     piano: Piano,
     banks: Box<[Bank]>,
+    upper: Box<[Upper]>,
+    mask: u8,
+    environment: (f64, f64, f64, u16),
     spread: f64,
     coupling: f64,
     dt: f64,
@@ -247,6 +305,12 @@ impl Live {
         Ok(Self {
             piano,
             banks,
+            upper: (21..54)
+                .map(|_| Upper::default())
+                .collect::<Vec<_>>()
+                .into_boxed_slice(),
+            mask: 0,
+            environment: (20., 50., 0., 440),
             spread,
             coupling,
             dt,
@@ -261,6 +325,23 @@ impl Live {
         })
     }
 
+    /// Bit 0 bass, 1 middle, 2 treble. Zero is EXP50.
+    pub fn registers(&mut self, mask: u8) -> bool {
+        if mask > 7 {
+            return false;
+        }
+        if self.mask == mask {
+            return true;
+        }
+        if (self.mask ^ mask) & 1 != 0 {
+            for u in &mut self.upper {
+                u.clear();
+            }
+        }
+        self.mask = mask;
+        let (t, h, d, a) = self.environment;
+        self.set_environment(t, h, d, a).is_ok()
+    }
     pub fn set_environment(
         &mut self,
         temp: f64,
@@ -274,6 +355,7 @@ impl Live {
         // Presets always start at the same 20 C, 50% RH equilibrium.
         let mut exposure = Climate::default();
         exposure.advance(temp, rh, hours)?;
+        self.environment = (temp, rh, hours, pitch);
         let mut climate = exposure.scales();
         climate.tuning = f64::from(pitch) / 440.;
         let p = &mut self.piano;
@@ -284,7 +366,52 @@ impl Live {
             overrides: &[],
         };
         for (k, b) in p.keys.iter_mut().zip(self.banks.iter_mut()) {
-            let settings = Key::new(k.midi, (k.midi as f64 - 48.) / 12., &p.p, p.dt, Some(v));
+            // Crossfade the scale breaks over an octave. Keep mean pitch.
+            let midi = f64::from(k.midi);
+            let bass = 1. - ease((midi - 42.) / 12.);
+            let high = ease((midi - 72.) / 12.);
+            let mid = (1. - bass) * (1. - high);
+            let overrides = [(
+                k.midi,
+                [
+                    self.spread * (1. - 0.34 * mid),
+                    self.spread * (1. - 0.62 * mid),
+                ],
+            )];
+            let voice = if self.mask & 2 != 0 && mid > 0. {
+                Voicing {
+                    overrides: &overrides,
+                    ..v
+                }
+            } else {
+                v
+            };
+            let mut settings = Key::new(k.midi, (midi - 48.) / 12., &p.p, p.dt, Some(voice));
+            if self.mask & 1 != 0 && bass > 0. {
+                self.upper[usize::from(k.midi - 21)].tune(&settings, self.dt, bass);
+            }
+            if self.mask & 4 != 0 && high > 0. {
+                let string = &mut settings.string;
+                let stiffness = 0.00018 + 0.0015 * high * ease((midi - 72.) / 36.);
+                let location = 0.122 + 0.002 * (midi - 48.) / 12. - 0.048 * high;
+                for i in 0..K {
+                    let n = (i + 1) as f64;
+                    let ratio = (1. + stiffness * n * n) / (1. + stiffness) * 1.00018
+                        / (1. + 0.00018 * n * n);
+                    string.w2[i] *= ratio;
+                    if i < 2 {
+                        string.split[i] *= ratio;
+                    }
+                    if string.w2[i] == 0. || string.w2[i].sqrt() > 2. * PI * 18000. {
+                        string.w2[i] = 0.;
+                        string.bridge[i] = 0.;
+                        string.strike[i] = 0.;
+                    } else {
+                        string.strike[i] = (PI * n * location).sin() * (-0.00065 * n * n).exp();
+                        string.damping[i] -= 0.055 * (midi - 84.).max(0.);
+                    }
+                }
+            }
             b.configure(&settings, self.dt);
             k.string = settings.string;
             Self::age(k, b, self.wear, self.dt);
@@ -360,6 +487,9 @@ impl Live {
     }
     pub fn silence(&mut self) {
         self.piano.silence_resonance();
+        for u in &mut self.upper {
+            u.clear();
+        }
         for m in &mut self.knocks {
             m.clear();
         }
@@ -368,6 +498,7 @@ impl Live {
             b.delta.fill(0.);
             b.previous = 0.;
             b.landing = 0.;
+            b.impulse = 0.;
             b.sync = true;
         }
     }
@@ -448,11 +579,28 @@ impl Live {
                 b.delta[0] - 0.35 * b.delta[1]
             };
             y[usize::from(k.midi >= 64)] += b.radiation * v + 0.00032 * b.scale * motion;
+            b.impulse = 0.;
             if k.stroke.is_none() || !b.contact_step(k, p.tick, p.sub, dt, p.soft, xb, loss) {
                 b.advance(xb, loss);
             } else if b.landing > 0. {
                 self.knocks[0].v += b.landing * 0.00026;
                 b.landing = 0.;
+            }
+        }
+        if self.mask & 1 != 0 {
+            for ((u, b), k) in self
+                .upper
+                .iter_mut()
+                .zip(self.banks.iter())
+                .zip(p.keys.iter())
+            {
+                let pad = if p.tick < k.cut_until { 50. } else { 0. };
+                y[0] += u.tick(
+                    b.impulse,
+                    50. * (k.env * k.env) as f32 + pad,
+                    self.wear,
+                    dt as f32,
+                );
             }
         }
         p.tick += u64::from(p.sub);
@@ -629,6 +777,56 @@ mod concert_tests {
                 .unwrap();
             p.process(&mut a[700..2000]);
             assert!(a[..2000].iter().flatten().all(|x| x.abs() < 2.));
+        }
+    }
+}
+
+#[cfg(test)]
+mod register_tests {
+    use super::*;
+
+    #[test]
+    fn regions_are_independent_and_reversible() {
+        let mut piano = Live::new(48000, 2., 1.).unwrap();
+        assert!(!piano.registers(8));
+        for (key, mask) in [(21, 1), (60, 2), (108, 4)] {
+            let mut a = vec![[0.; 3]; 10000];
+            let mut b = a.clone();
+            piano.note_on(key, 87);
+            piano.process(&mut a);
+            piano.reset();
+            assert!(piano.registers(mask));
+            piano.note_on(key, 87);
+            piano.process(&mut b);
+            assert_ne!(a, b);
+            piano.reset();
+            assert!(piano.registers(0));
+            piano.note_on(key, 87);
+            piano.process(&mut b);
+            assert!(a == b, "{key} preset failed to restore");
+            piano.reset();
+        }
+    }
+
+    #[test]
+    fn scale_changes_while_sounding_and_silences() {
+        for rate in [44100, 48000, 96000] {
+            let mut piano = Live::new(rate, 2., 1.).unwrap();
+            let mut out = vec![[0.; 3]; 4000];
+            piano.action(1., 1., 1.);
+            for mask in [7, 2, 1, 4, 0, 7] {
+                piano.registers(mask);
+                for k in 21..=108 {
+                    piano.note_on(k, 127);
+                }
+                piano.process(&mut out[..rate as usize / 70]);
+                piano.set_environment(28., 70., 24., 442).unwrap();
+                piano.process(&mut out[rate as usize / 70..]);
+                assert!(out.iter().flatten().all(|x| x.abs() < 2.));
+            }
+            piano.control(120, 0);
+            piano.process(&mut out);
+            assert!(out.iter().flatten().all(|x| *x == 0.));
         }
     }
 }

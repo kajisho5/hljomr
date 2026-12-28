@@ -10,6 +10,8 @@ const m = new WebAssembly.Instance(moduleWasm).exports;
 const rate = 48000;
 const ptr = m.init(rate, 2, 1);
 assert(ptr);
+const mask = Number(process.argv[3] || 0);
+if (mask) assert(m.registers(mask));
 const out = new Float32Array(m.memory.buffer, ptr, 384);
 
 function block(y, start) {

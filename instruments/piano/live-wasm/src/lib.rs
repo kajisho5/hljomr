@@ -67,3 +67,8 @@ pub extern "C" fn action(hardness: f32, wear: f32, mechanical: f32) -> bool {
             .is_some_and(|v| v.live.action(hardness, wear, mechanical))
     })
 }
+
+#[no_mangle]
+pub extern "C" fn registers(mask: u8) -> bool {
+    VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|v| v.live.registers(mask)))
+}

@@ -7,7 +7,8 @@
 |場所|内容|
 |---|---|
 |[shared/microphones](shared/microphones)|楽器共通の音色・指向性・近接効果・軸外補正・到達時間・Web Audioの直接音処理、スネア上下の配置例|
-|[instruments/piano/live-wasm](instruments/piano/live-wasm)|実験33〜44の88鍵の連成計算、試奏室のリアルタイム演奏、精度と速度の再現手順|
+|[instruments/piano/live-wasm](instruments/piano/live-wasm)|実験33〜51の88鍵の連成計算、試奏室のリアルタイム演奏、精度と速度の再現手順|
+|[音域別の研究](instruments/piano/live-wasm/study/README.md)|88鍵の比較表と実機に近づけるための72項目|
 |[instruments/piano/midi-mixer](instruments/piano/midi-mixer)|試奏室のRust／WebAssemblyによる打鍵の分割合成|
 |[instruments/piano/physics](instruments/piano/physics)|88鍵の物理計算、固定入力、回帰テスト|
 |[instruments/piano/nocturne-lab](instruments/piano/nocturne-lab)|CLAP・VST3の音源、設定、設計|

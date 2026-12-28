@@ -2,6 +2,11 @@
 use nocturne_physics::live::Live;
 fn main() {
     let mut piano = Live::new(48000, 2., 1.).unwrap();
+    let mask = std::env::args()
+        .nth(1)
+        .map(|s| s.parse().unwrap())
+        .unwrap_or(0);
+    assert!(piano.registers(mask));
     let mut frames = vec![[0.; 3]; 2048];
     let mut peak = 0f32;
     let mut quiet = f32::MAX;
