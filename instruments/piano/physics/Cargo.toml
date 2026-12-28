@@ -25,3 +25,7 @@ required-features = ["motion-probe"]
 [[example]]
 name = "live_probe"
 required-features = ["live"]
+
+[[example]]
+name = "compass"
+required-features = ["live"]

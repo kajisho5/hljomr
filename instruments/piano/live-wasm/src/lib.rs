@@ -41,7 +41,7 @@ pub extern "C" fn event(kind: u8, key: u8, value: u8) {
                 1 => {
                     p.live.note_on(key, value);
                 }
-                0 => p.live.note_off(key),
+                0 => p.live.release(key, value),
                 _ => p.live.control(kind, value),
             }
         }
@@ -58,4 +58,12 @@ pub extern "C" fn render(start: usize, end: usize) {
             p.live.process(&mut p.output[start..end]);
         }
     });
+}
+
+#[no_mangle]
+pub extern "C" fn action(hardness: f32, wear: f32, mechanical: f32) -> bool {
+    VOICE.with_borrow_mut(|slot| {
+        slot.as_mut()
+            .is_some_and(|v| v.live.action(hardness, wear, mechanical))
+    })
 }

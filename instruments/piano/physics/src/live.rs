@@ -1,4 +1,4 @@
-//! EXP33–44. Live variant. The reference time stepper remains independent.
+//! EXP45–50. Live variant. The reference time stepper remains independent.
 use super::{J, K, Key, Piano, Voicing, climate::Climate};
 use std::f64::consts::PI;
 
@@ -11,16 +11,18 @@ struct Bank {
     delta: Row,
     spring: Row,
     drag: Row,
+    base_loss: [f64; K],
     pad: Row,
-    drive: Row,
     contact: Row,
     bridge: Row,
-    hammer: Row,
+    previous: f32,
     projection: [f32; J],
     correction: f32,
     radiation: f32,
     scale: f32,
-    effective: f32,
+    release: f64,
+    sync: bool,
+    landing: f32,
 }
 
 #[inline(always)]
@@ -34,6 +36,8 @@ fn dot(a: &Row, b: &Row) -> f32 {
 
 impl Bank {
     fn configure(&mut self, key: &Key, dt: f64) {
+        self.sync = true;
+        self.base_loss = key.string.damping;
         let b = &key.string;
         self.projection = key.contact.map(|x| x as f32);
         self.radiation = (key.radiation_gain / dt) as f32;
@@ -54,8 +58,6 @@ impl Bank {
                 self.x[j] = 0.;
                 self.delta[j] = 0.;
                 self.bridge[j] = 0.;
-                self.hammer[j] = 0.;
-                self.drive[j] = 0.;
                 self.contact[j] = 0.;
                 continue;
             }
@@ -71,73 +73,160 @@ impl Bank {
             self.spring[j] = g as f32;
             self.drag[j] = (2. * b.damping[i] * dt) as f32;
             self.pad[j] = (2. * b.pad[i] * dt) as f32;
-            self.drive[j] = (b.strike[i] * g * compliance) as f32;
+
             self.contact[j] = (b.bridge[i] * g * compliance) as f32;
             self.bridge[j] = (share * b.bridge[i]) as f32;
-            self.hammer[j] = (share * b.strike[i]) as f32;
+
             self.correction += (share * b.bridge[i].powi(2) * compliance) as f32;
         }
-        self.effective = dot(&self.hammer, &self.drive);
+        self.previous = dot(&self.bridge, &self.x);
     }
 
     #[inline(always)]
-    fn advance(&mut self, bridge: f32, hit: f32, loss: f32) {
+    fn advance(&mut self, bridge: f32, loss: f32) {
         // Difference form avoids subtracting nearly equal positions at A0.
         // 2-2cos(w dt) gives the exact undamped free period. Apply viscous
         // loss to the half-step velocity, not to the equilibrium displacement.
         for i in 0..N {
             let d = self.drag[i] + loss * self.pad[i];
-            let acc = self.contact[i] * bridge + self.drive[i] * hit - self.spring[i] * self.x[i];
+            let acc = self.contact[i] * bridge - self.spring[i] * self.x[i];
             self.delta[i] += acc - d * (self.delta[i] + 0.5 * acc);
             self.x[i] += self.delta[i];
         }
     }
 
-    fn strike(&self, k: &mut Key, tick: u64, dt: f64, soft: f64, sub: u32) -> f32 {
-        let Some(s) = k.stroke else { return 0. };
-        if tick < s.tick || s.hit == 0. {
-            return 0.;
+    // Use the original internal clock only on the struck string while the
+    // hammer can be in contact. The driving panel position is held for one frame.
+    fn contact_step(
+        &mut self,
+        k: &mut Key,
+        tick: u64,
+        sub: u32,
+        dt: f64,
+        soft: f64,
+        bridge: f32,
+        loss: f32,
+    ) -> bool {
+        let Some(s) = k.stroke else { return false };
+        if s.hit == 0. || tick + u64::from(sub) <= s.tick {
+            return false;
         }
-        if tick - s.tick < u64::from(sub) {
+        let h = dt / f64::from(sub);
+        let m = &mut k.string;
+        if tick <= s.tick {
+            self.landing = s.hit as f32;
             k.speed = s.hit;
-            k.pos = -0.00035;
         }
-        if (tick - s.tick) as f64 * dt >= 0.012 * sub as f64 {
-            k.stroke = None;
-            return 0.;
-        }
-        let a = 1. - 0.23 * soft;
-        let gap = k.pos + 0.5 * dt * k.speed
-            - a * f64::from(dot(&self.hammer, &self.x) + 0.5 * dot(&self.hammer, &self.delta));
-        let mut force = 0.;
-        if gap > 0. {
-            // Implicit contact at mid-step. The hammer and string move apart
-            // under the SAME force. Bound the root in [0,gap] on hard attacks.
-            let c = 0.25 * (dt * dt / k.hammer_mass + a * a * f64::from(self.effective));
-            let stiffness = s.stiffness * (1. - 0.43 * soft);
-            let mut depth = gap;
-            for _ in 0..5 {
-                let slope = c * stiffness * depth.powf(1.45);
-                depth -= (depth * (1. + slope) - gap) / (1. + 2.45 * slope);
+        if tick <= s.tick || self.sync {
+            self.sync = false;
+            for i in 0..K {
+                // Convert backward differences to the velocity staggered by h/2.
+                let state = |j: usize| {
+                    let x = f64::from(self.x[j]);
+                    let v = (f64::from(self.delta[j])
+                        - 0.5 * f64::from(self.spring[j]) * x * (1. - h / dt))
+                        / dt;
+                    (x, v)
+                };
+                let (x, v) = state(i);
+                if i < 2 && k.midi >= 31 {
+                    let (other, w) = state(K + i);
+                    m.x[i] = 0.5 * (x + other);
+                    m.v[i] = 0.5 * (v + w);
+                    m.dx[i] = 0.5 * (x - other);
+                    m.dv[i] = 0.5 * (v - w);
+                } else {
+                    m.x[i] = x;
+                    m.v[i] = v;
+                }
             }
-            force = (gap - depth).max(0.) / c;
         }
-        let dv = dt * force / k.hammer_mass;
-        k.pos += dt * (k.speed - 0.5 * dv);
-        k.speed -= dv;
-        (force * a) as f32
+        let weight = 1. - 0.23 * soft;
+        // The hammer must begin outside the moving string at a restrike.
+        // Bound the remaining approach to 1 ms even at velocity one.
+        if tick <= s.tick {
+            k.pos = weight * m.strike.iter().zip(m.x).map(|(a, x)| a * x).sum::<f64>()
+                - (s.hit * 0.001).min(0.00035);
+        }
+        for t in tick..tick + u64::from(sub) {
+            let mut gap = k.pos;
+            for i in 0..K {
+                gap -= weight * m.strike[i] * m.x[i];
+            }
+            let force = if t >= s.tick && gap > 0. {
+                s.stiffness * (1. - 0.43 * soft) * gap.powf(2.45)
+            } else {
+                0.
+            };
+            if t >= s.tick {
+                k.speed -= h * force / k.hammer_mass;
+                k.pos += h * k.speed;
+            }
+            m.update(h, loss.into(), force, weight, bridge.into());
+        }
+        for j in 0..N {
+            let i = j % K;
+            let x = (m.x[i]
+                + if i >= 2 {
+                    0.
+                } else if j < K {
+                    m.dx[i]
+                } else {
+                    -m.dx[i]
+                }) as f32;
+            self.delta[j] = x - self.x[j];
+            self.x[j] = x;
+        }
+        if (tick + u64::from(sub) - s.tick) as f64 * h >= 0.012 {
+            k.stroke = None;
+        }
+        true
     }
 }
 
 /// Low strings and bridge, upper strings and bridge, soundboard and support.
 pub type Radiation = [f32; 3];
 
+// Three independent, damped mechanical modes. Excitation is an impulse,
+// not a recorded click. Coefficients are sample-rate compensated.
+struct Knock {
+    x: f32,
+    v: f32,
+    g: f32,
+    drag: f32,
+}
+impl Knock {
+    fn new(dt: f64, hz: f64, decay: f64) -> Self {
+        Self {
+            x: 0.,
+            v: 0.,
+            g: (4. * (PI * hz * dt).sin().powi(2)) as f32,
+            drag: (-2. * dt / decay).exp() as f32,
+        }
+    }
+    fn sample(&mut self) -> f32 {
+        self.v = (self.v - self.g * self.x) * self.drag;
+        self.x += self.v;
+        if self.v.abs() + self.x.abs() < 1e-17 {
+            self.clear();
+        }
+        self.v
+    }
+    fn clear(&mut self) {
+        self.x = 0.;
+        self.v = 0.;
+    }
+}
 pub struct Live {
     piano: Piano,
     banks: Box<[Bank]>,
     spread: f64,
     coupling: f64,
     dt: f64,
+    felt: f64,
+    wear: f32,
+    mechanical: f32,
+    knocks: [Knock; 3],
 }
 
 impl Live {
@@ -150,6 +239,7 @@ impl Live {
             .map(|k| {
                 let mut b = Bank::default();
                 b.configure(k, dt);
+                b.release = 1.;
                 b
             })
             .collect::<Vec<_>>()
@@ -160,6 +250,14 @@ impl Live {
             spread,
             coupling,
             dt,
+            felt: 1.,
+            wear: 0.,
+            mechanical: 0.,
+            knocks: [
+                Knock::new(dt, 840., 0.012),
+                Knock::new(dt, 360., 0.024),
+                Knock::new(dt, 128., 0.05),
+            ],
         })
     }
 
@@ -188,6 +286,8 @@ impl Live {
         for (k, b) in p.keys.iter_mut().zip(self.banks.iter_mut()) {
             let settings = Key::new(k.midi, (k.midi as f64 - 48.) / 12., &p.p, p.dt, Some(v));
             b.configure(&settings, self.dt);
+            k.string = settings.string;
+            Self::age(k, b, self.wear, self.dt);
         }
         for (j, r) in p.panel.iter_mut().enumerate() {
             r.w = 2. * PI * super::PANEL[j] * climate.panel_frequency;
@@ -197,11 +297,79 @@ impl Live {
         Ok(())
     }
 
+    // Wear increases losses towards the top of the string spectrum.
+    // Restore the baseline each time instead of compounding presets.
+    fn age(key: &mut Key, bank: &mut Bank, wear: f32, dt: f64) {
+        for i in 0..K {
+            let base = bank.base_loss[i];
+            let d = base * (1. + f64::from(wear) * (0.25 + 1.5 * i as f64 / 13.));
+            key.string.damping[i] = d;
+            bank.drag[i] = (2. * d * dt) as f32;
+            if i < 2 {
+                bank.drag[K + i] = bank.drag[i];
+            }
+        }
+        key.string.loss_key = None;
+    }
+    /// Felt hardness -1..1, string wear 0..1, mechanism level 0..1.
+    pub fn action(&mut self, hardness: f32, wear: f32, level: f32) -> bool {
+        if !(-1.0..=1.).contains(&hardness)
+            || !(0.0..=1.).contains(&wear)
+            || !(0.0..=1.).contains(&level)
+        {
+            return false;
+        }
+        self.felt = 2f64.powf(f64::from(hardness) * 0.7);
+        self.mechanical = level;
+        if self.wear != wear {
+            self.wear = wear;
+            for (k, b) in self.piano.keys.iter_mut().zip(self.banks.iter_mut()) {
+                Self::age(k, b, wear, self.dt);
+            }
+        }
+        true
+    }
     pub fn note_on(&mut self, key: u8, velocity: u8) -> bool {
-        velocity <= 127 && self.piano.note_on(key, velocity as f64 / 127.)
+        if velocity > 127 || !self.piano.note_on(key, f64::from(velocity) / 127.) {
+            return false;
+        }
+        let i = usize::from(key - 21);
+        if let Some(s) = self.piano.keys[i].stroke.as_mut() {
+            s.stiffness *= self.felt;
+        }
+        self.banks[i].release = 1.;
+        true
     }
     pub fn note_off(&mut self, key: u8) {
+        self.release(key, 64);
+    }
+    pub fn release(&mut self, key: u8, speed: u8) {
+        if (21..=108).contains(&key) && self.piano.keys[usize::from(key - 21)].held {
+            self.banks[usize::from(key - 21)].release = 0.5 + f64::from(speed.min(127)) / 128.;
+        }
         self.piano.note_off(key);
+    }
+    pub fn cut(&mut self, key: u8) {
+        self.piano.cut(key);
+    }
+    pub fn latency(&self) -> usize {
+        self.piano.hammer_latency()
+    }
+    pub fn pending(&self, key: u8) -> bool {
+        self.piano.strike_pending(key)
+    }
+    pub fn silence(&mut self) {
+        self.piano.silence_resonance();
+        for m in &mut self.knocks {
+            m.clear();
+        }
+        for b in &mut self.banks {
+            b.x.fill(0.);
+            b.delta.fill(0.);
+            b.previous = 0.;
+            b.landing = 0.;
+            b.sync = true;
+        }
     }
     pub fn control(&mut self, cc: u8, value: u8) {
         let p = &mut self.piano;
@@ -217,7 +385,7 @@ impl Live {
             }
             123 => {
                 for key in 21..=108 {
-                    p.note_off(key);
+                    self.note_off(key);
                 }
             }
             _ => (),
@@ -225,9 +393,9 @@ impl Live {
     }
     pub fn reset(&mut self) {
         self.piano.reset();
+        self.silence();
         for b in &mut self.banks {
-            b.x.fill(0.);
-            b.delta.fill(0.);
+            b.release = 1.;
         }
     }
     pub fn process(&mut self, frames: &mut [Radiation]) {
@@ -239,7 +407,11 @@ impl Live {
     fn step(&mut self) -> Radiation {
         let dt = self.dt;
         let p = &mut self.piano;
+        let was = p.pedal;
         p.pedal += (p.target - p.pedal).clamp(-dt / p.p[15], dt / p.p[8]);
+        if was != p.pedal && p.pedal == p.target && (p.target == 0. || p.target == 1.) {
+            self.knocks[2].v += if p.target == 0. { -0.0015 } else { 0.001 };
+        }
         let rest = 1. - ((p.pedal - Piano::DAMPER_START) / 0.75).clamp(0., 1.);
         let mut y = [0f32; 3];
         let mut force = [0f32; J];
@@ -250,25 +422,38 @@ impl Live {
             } else {
                 rest
             };
-            k.env += (target - k.env).clamp(-dt / 0.007, dt / 0.018);
-            let loss = (50. * k.env * k.env) as f32;
+            if target != k.env {
+                let next = k.env + (target - k.env).clamp(-dt / 0.007, dt * b.release / 0.018);
+                if k.env < 0.68 && next >= 0.68 {
+                    self.knocks[1].v += 0.00019 * b.release as f32;
+                }
+                k.env = next;
+            }
+            let loss = (50. * k.env * k.env) as f32 + if p.tick < k.cut_until { 50. } else { 0. };
             let mut xb = 0.;
             for j in 0..J {
                 xb += b.projection[j] * panel[j];
             }
-            let hammer = b.strike(k, p.tick, dt, p.soft, p.sub);
-            let reaction = dot(&b.bridge, &b.x) - b.correction * xb;
+            let displacement = dot(&b.bridge, &b.x);
+            let motion = displacement - b.previous;
+            b.previous = displacement;
+            let reaction = displacement - b.correction * xb;
             for j in 0..J {
                 force[j] += b.projection[j] * reaction;
             }
-            b.advance(xb, hammer, loss);
+
             let v = if k.midi >= 31 {
                 0.5 * (b.delta[0] + b.delta[K] - 0.35 * (b.delta[1] + b.delta[K + 1]))
             } else {
                 b.delta[0] - 0.35 * b.delta[1]
             };
-            y[usize::from(k.midi >= 64)] +=
-                b.radiation * v + 0.00032 * b.scale * dot(&b.bridge, &b.delta);
+            y[usize::from(k.midi >= 64)] += b.radiation * v + 0.00032 * b.scale * motion;
+            if k.stroke.is_none() || !b.contact_step(k, p.tick, p.sub, dt, p.soft, xb, loss) {
+                b.advance(xb, loss);
+            } else if b.landing > 0. {
+                self.knocks[0].v += b.landing * 0.00026;
+                b.landing = 0.;
+            }
         }
         p.tick += u64::from(p.sub);
         let frame: f64 = p.panel.iter().map(|r| r.x * r.c * 0.17).sum();
@@ -277,6 +462,9 @@ impl Live {
         for (j, r) in p.panel.iter_mut().enumerate() {
             r.step(force[j] as f64 - mount * 0.17 * r.c, dt, 0.);
             y[2] += (0.128 * r.v * p.readout[j]) as f32;
+        }
+        for m in &mut self.knocks {
+            y[2] += self.mechanical * m.sample();
         }
         y
     }
@@ -377,6 +565,70 @@ mod tests {
                 p.process(block);
             }
             assert_eq!(a[..4097], b);
+        }
+    }
+}
+
+#[cfg(test)]
+mod concert_tests {
+    use super::*;
+    fn performance(h: f32, w: f32, speed: u8, level: f32) -> Vec<Radiation> {
+        let mut p = Live::new(48000, 2., 1.).unwrap();
+        assert!(p.action(h, w, level));
+        let mut out = vec![[0.; 3]; 24000];
+        p.note_on(69, 120);
+        p.process(&mut out[..7200]);
+        p.release(69, speed);
+        p.process(&mut out[7200..12000]);
+        p.note_on(69, 87);
+        p.process(&mut out[12000..]);
+        out
+    }
+    #[test]
+    fn separate_controls_and_release() {
+        let a = performance(0., 0., 0, 0.);
+        let b = performance(0., 0., 127, 0.);
+        assert_eq!(a[..7200], b[..7200]);
+        assert_ne!(a[7300..8000], b[7300..8000]);
+        for (h, w, n) in [(1., 0., 0.), (-1., 0., 0.), (0., 1., 0.), (0., 0., 1.)] {
+            let y = performance(h, w, 0, n);
+            assert_ne!(y[..7200], a[..7200]);
+            assert!(y.iter().flatten().all(|v| v.abs() < 1.));
+        }
+    }
+    #[test]
+    fn mechanism_alone_and_reset() {
+        let mut p = Live::new(44100, 2., 1.).unwrap();
+        assert!(!p.action(0., f32::NAN, 0.5));
+        p.action(0., 0., 1.);
+        p.control(64, 127);
+        let mut a = vec![[0.; 3]; 3000];
+        p.process(&mut a);
+        assert!(a.iter().any(|x| x[2] != 0.));
+        p.control(120, 0);
+        p.process(&mut a);
+        assert!(a.iter().flatten().all(|&x| x == 0.));
+    }
+    #[test]
+    fn bright_strike_and_repeated_extremes() {
+        let mut p = Live::new(48000, 2., 1.).unwrap();
+        let mut a = vec![[0.; 3]; 48000];
+        p.note_on(69, 120);
+        p.process(&mut a);
+        let y: Vec<f32> = a[2400..].iter().map(|s| s.iter().sum()).collect();
+        let d = y.windows(2).map(|x| (x[1] - x[0]).powi(2)).sum::<f32>();
+        let ratio = (d / y.iter().map(|x| x * x).sum::<f32>()).sqrt();
+        assert!((ratio - 0.1397).abs() < 0.01, "{ratio}");
+        for pass in 0..20 {
+            p.action(1., 1., 1.);
+            for k in 21..=108 {
+                p.note_on(k, 127);
+            }
+            p.process(&mut a[..700]);
+            p.set_environment(35., 80., 96., if pass % 2 == 0 { 442 } else { 440 })
+                .unwrap();
+            p.process(&mut a[700..2000]);
+            assert!(a[..2000].iter().flatten().all(|x| x.abs() < 2.));
         }
     }
 }

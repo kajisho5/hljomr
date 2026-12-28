@@ -1,0 +1,55 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const Capture = require("./capture.js");
+const Microphones = require("./microphones.js");
+
+const room = {
+  width:16, depth:22, height:8, lid:1,
+  walls:"stone", floor:"timber", ceiling:"textile",temp:20,rh:50
+};
+const point = { x:0,z:0,h:0.2,model:"omni" };
+function rays(changes={},receiver=point) {
+  const mic=Microphones.capsule(receiver);
+  return Capture.paths({...room,...changes},receiver,mic.pickup);
+}
+test("six image sources and two lid paths have distinct travel times",()=>{
+  const r=rays(), c=Capture.air(20,50).speed;
+  assert.equal(r.length,8);
+  assert.equal(r[0].delay,r[2].delay);
+  assert.equal(r[0].delay,Math.hypot(16,0.2)/c);
+  assert.equal(r[1].delay,Math.hypot(22,0.2)/c);
+  assert.equal(r[4].delay,2.2/c);
+  assert.equal(r[5].delay,13.8/c);
+  assert.equal(r[7].level,0);
+  const closed=rays({lid:0});
+  assert(closed[7].level>0);
+  assert(closed[6].delay<r[6].delay);
+  assert.deepEqual(closed.slice(0,6),r.slice(0,6));
+});
+test("materials alter only their own reflections",()=>{
+  const r=rays();
+  const soft=rays({walls:"textile"});
+  assert(soft[0].hz<r[0].hz && soft[0].level<r[0].level);
+  assert.equal(soft[0].delay,r[0].delay);
+  assert.deepEqual(soft.slice(4),r.slice(4));
+});
+test("warming changes time of flight, humidity affects loss, polar sign survives",()=>{
+  const r=rays();
+  assert(rays({temp:30})[0].delay<r[0].delay);
+  assert(rays({rh:70})[0].hz>r[0].hz);
+  assert.throws(()=>Capture.air(NaN,70));
+  const d=rays({}, {...point,model:"figure8",yaw:90,pitch:0});
+  assert(d[0].level*d[2].level<0);
+});
+test("preamplifier stays monotonic and symmetric with no DC offset",()=>{
+  for(const amount of [0,0.35,1]){
+    const curve=Capture.saturation(amount);
+    assert.equal(curve[1024],0);
+    for(let i=1;i<curve.length;i++){
+      assert(curve[i]>curve[i-1]);
+      assert(curve[i]===-curve[2048-i]);
+    }
+    if(amount)assert(curve.at(-1)<1);
+  }
+});
