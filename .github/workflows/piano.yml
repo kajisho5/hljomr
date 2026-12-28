@@ -1,0 +1,22 @@
+name: Piano
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  physics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: instruments/piano
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo test --locked --all-features --manifest-path physics/Cargo.toml
+      - run: node --test ../../shared/microphones/*.test.js
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo build --locked --release --target wasm32-unknown-unknown --manifest-path live-wasm/Cargo.toml
+        env:
+          RUSTFLAGS: -Ctarget-feature=+simd128
+      - run: node live-wasm/check.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm 7 511 36 1048575

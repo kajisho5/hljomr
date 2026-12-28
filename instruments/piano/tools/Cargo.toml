@@ -1,0 +1,22 @@
+[package]
+name = "nocturne-hosts"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+volund = { path = "../private-core" }
+
+[[bin]]
+name = "check-clap"
+path = "record.rs"
+
+[[bin]]
+name = "check-vst"
+path = "vst.rs"
+
+# The hosts use only the ABI. The plug-in has its own release profile.
+[profile.release.package.volund]
+opt-level = 0

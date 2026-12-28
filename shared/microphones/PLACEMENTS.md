@@ -1,0 +1,66 @@
+# マイクの位置を決めるための54テンプレート
+
+2026年12月28日 JST。楽器・編成・声・アンプなど25対象。1〜4本のカプセル位置を決める出発点。マイクに向かう楽器の正面を手前とする。楽器を回すときは座標と軸の両方を回転する。ステージでの衝突や最大音圧、風圧は実際の機材で確かめる。
+
+- 表は各基準点から **右 / 奥 / 上** の順でcm。負の値は左、手前、下。弦面や打面の法線が上を向く場合は高さで距離を指定する。ピアノは鍵盤側から見て高音が右。試奏室では蓋や外周に応じて移動範囲を制限し、1 cm単位に丸める。
+- [汎用JSON](placements.json)と[配置データ](placements.js)に方位・仰角・回転（度）、指向性、変換方式、左右定位も保存。Placements.get("piano-ortf") は独立した編集用コピー。node shared/microphones/catalog.cjs で出典つきのJSONを標準出力に書き出せる。データの単位はm。方位は奥0°・右90°、仰角は上90°・下270°。
+- 参考にしたのはDPAの各楽器の収音ガイドとステレオ技法、[Neumannの共演時のピアノ収録](https://www.neumann.com/en-us/knowledge-base/neumann-im-homestudio/homestudio-academy/recording-soloist--grand-piano)。いずれも同日閲覧。各行のリンクは関連する収音法。メーカーのプリセット、実機の特性や測定データは使っていない。
+- 資料の数値を手掛かりにしたのはピアノのA/B間隔30 cm、X/Yの開き90°、ORTFの間隔17 cm・開き110°、オーケストラのA/B間隔40〜60 cm、ハープ約2 m、フルート5〜10 cm、クラリネットなど15〜20 cm、金管30〜50 cm、スネアの高さ5 cm・内側3〜5 cm、声の約4・12インチ。**それ以外の座標、機種の代用、角度、パン、4本の組み合わせ、上下配置などは試作値**。特にピアノのA/Bは外側の例を近接用にアレンジした。
+- 最初に1本ずつ聴き、次に全体をモノで確認する。複数マイクでは位相や低域の減りに注意。奏者、楽器本体、スティック、弓、蓋やペダルに干渉する場合は配置を変更する。上下や前後の極性は固定しない。
+
+番号 | 対象 | 配置 | 本数 | 基準点 | 右 / 奥 / 上（cm） | 調整の手掛かり | 資料
+---|---|---|---|---|---|---|---
+1 | グランドピアノ | 低音・高音の弦上 | 2 | 鍵盤側左端・弦面 | 50 / 146 / 23<br>110 / 81 / 19 | 音域ごとの輪郭。中央の音が薄くならないか確認。 | [piano](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-piano/) [stereo](https://www.dpamicrophones.com/mic-university/audio-production/stereo-recording-techniques-and-setups/)
+2 | グランドピアノ | A/B 30 cm・無指向 | 2 | 鍵盤側左端・弦面 | 69 / 91 / 28<br>99 / 91 / 28 | 外側の主マイク案を弦上に移した近接配置。 | [piano](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-piano/) [stereo](https://www.dpamicrophones.com/mic-university/audio-production/stereo-recording-techniques-and-setups/)
+3 | グランドピアノ | X/Y 90°・同一点 | 2 | 鍵盤側左端・弦面 | 87 / 99 / 29<br>87 / 99 / 29 | 左右のカプセルを同一点と近似。実物は上下に重ねる。 | [piano](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-piano/) [stereo](https://www.dpamicrophones.com/mic-university/audio-production/stereo-recording-techniques-and-setups/)
+4 | グランドピアノ | ORTF 17 cm・110° | 2 | 鍵盤側左端・弦面 | 78 / 99 / 29<br>95 / 99 / 29 | カーブの内側。全開から始め、モノでも確認。 | [piano](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-piano/) [stereo](https://www.dpamicrophones.com/mic-university/audio-production/stereo-recording-techniques-and-setups/)
+5 | グランドピアノ | 打弦寄り・近接ペア | 2 | 鍵盤側左端・弦面 | 54 / 70 / 14<br>114 / 70 / 14 | ハンマーと鍵盤の機構音が強すぎたら距離を広げる。 | [piano](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-piano/) [stereo](https://www.dpamicrophones.com/mic-university/audio-production/stereo-recording-techniques-and-setups/)
+6 | グランドピアノ | 響板下・中央 | 1 | 鍵盤側左端・弦面 | 81 / 116 / -27 | 床反射を含む下面の比較用。 | [piano](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-piano/) [stereo](https://www.dpamicrophones.com/mic-university/audio-production/stereo-recording-techniques-and-setups/)
+7 | グランドピアノ | 弦上2本＋響板下2本 | 4 | 鍵盤側左端・弦面 | 50 / 146 / 23<br>110 / 81 / 19<br>53 / 111 / -31<br>95 / 111 / -31 | 上下の極性と時間差をソロと全体で確認する試作配置。 | [piano](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-piano/) [stereo](https://www.dpamicrophones.com/mic-university/audio-production/stereo-recording-techniques-and-setups/)
+8 | バイオリン | 近接 | 1 | 駒と指板の間 | 0 / -12 / 0 | 弓の軌道を避け、低音を増やすならf字孔側へ。 | [violin](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-violin/)
+9 | バイオリン | 全体の響き | 1 | 表板中央 | 0 / -85 / 0 | 距離を広げた比較案。周囲の楽器の被りも確認。 | [violin](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-violin/)
+10 | ビオラ | 近接 | 1 | 弓と駒の間 | 0 / -18 / 0 | 弓の擦過音と胴のバランスを取る。 | [viola](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-viola/)
+11 | ビオラ | 全体の響き | 1 | 表板中央 | 0 / -90 / 0 | 距離を広げた比較案。周囲の楽器の被りも確認。 | [viola](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-viola/)
+12 | チェロ | 近接 | 1 | 駒と指板の間 | 0 / -18 / 0 | 胴の響きを増やす場合はf字孔側へ。 | [cello](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-cello/)
+13 | チェロ | 全体の響き | 1 | 表板中央 | 0 / -110 / 0 | 距離を広げた比較案。周囲の楽器の被りも確認。 | [cello](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-cello/)
+14 | コントラバス | 近接 | 1 | 駒の下・表板側 | 0 / -14 / 0 | ピチカートのアタックと低域を調整。 | [double-bass](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-double-bass/)
+15 | コントラバス | 全体の響き | 1 | 駒中央 | 0 / -125 / 0 | 距離を広げた比較案。周囲の楽器の被りも確認。 | [double-bass](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-double-bass/)
+16 | アコースティックギター | 近接 | 1 | 指板端とサウンドホールの間 | 0 / -25 / 0 | ホールの真正面を避ける。 | [guitar](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-an-acoustic-guitar/)
+17 | アコースティックギター | 全体の響き | 1 | 胴とネックの接合部 | 0 / -70 / 0 | 距離を広げた比較案。周囲の楽器の被りも確認。 | [guitar](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-an-acoustic-guitar/)
+18 | アコースティックギター | ネックと胴 | 2 | 指板端 | -17 / -42 / 0<br>17 / -42 / 0 | 左右をネック方向とブリッジ方向へ。モノ互換性を確認。 | [guitar](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-an-acoustic-guitar/) [stereo](https://www.dpamicrophones.com/mic-university/audio-production/stereo-recording-techniques-and-setups/)
+19 | バンジョー | 近接 | 1 | ネックとヘッドの接合部 | 0 / -22 / 0 | 指とヘッドの割合で狙いを変える。 | [banjo](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-banjo/)
+20 | バンジョー | 全体の響き | 1 | ヘッド中央 | 0 / -55 / 0 | 距離を広げた比較案。周囲の楽器の被りも確認。 | [banjo](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-banjo/)
+21 | ハープ | 全体 A/B | 2 | 響板中央 | -25 / -200 / 0<br>25 / -200 / 0 | フルサイズのペダルハープを想定。 | [harp](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-harp/) [stereo](https://www.dpamicrophones.com/mic-university/audio-production/stereo-recording-techniques-and-setups/)
+22 | ハープ | 近接・高低 | 2 | 響板中央 | 0 / -38 / -39<br>0 / -38 / 39 | 高低の弦群を分ける試作。 | [harp](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-harp/)
+23 | クラリネット | 近接 | 1 | ベルから管長の約1/3にある指孔 | 0 / -18 / 0 | ベルと指孔の両方の放射を含める。 | [clarinet](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-clarinet/)
+24 | クラリネット | 全体の響き | 1 | 管体中央 | 0 / -75 / 0 | 距離を広げた比較案。周囲の楽器の被りも確認。 | [clarinet](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-clarinet/)
+25 | オーボエ | 近接 | 1 | ベルから管長の約1/3にある指孔 | 0 / -18 / 0 | ベルと指孔の両方の放射を含める。 | [oboe](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-an-oboe/)
+26 | オーボエ | 全体の響き | 1 | 管体中央 | 0 / -75 / 0 | 距離を広げた比較案。周囲の楽器の被りも確認。 | [oboe](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-an-oboe/)
+27 | ファゴット | 近接 | 1 | ベルから管長の約1/3にある指孔 | 0 / -18 / 0 | ベルと指孔の両方の放射を含める。 | [bassoon](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-bassoon/)
+28 | ファゴット | 全体の響き | 1 | 管体中央 | 0 / -75 / 0 | 距離を広げた比較案。周囲の楽器の被りも確認。 | [bassoon](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-bassoon/)
+29 | フルート | 近接 | 1 | 歌口と左手の中間 | 0 / -9 / 0 | 息の流れを外す。 | [flute](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-flute-or-recorder/)
+30 | フルート | 全体の響き | 1 | 管体中央 | 0 / -80 / 0 | 距離を広げた比較案。周囲の楽器の被りも確認。 | [flute](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-flute-or-recorder/)
+31 | サクソフォン | 近接 | 1 | ベルの脇・奏者の右側 | 0 / -23 / 0 | ベルの軸から外し、キー側の放射も拾う。 | [sax](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-saxophone/)
+32 | サクソフォン | 全体の響き | 1 | ベルとキーの中間 | 0 / -80 / 0 | 距離を広げた比較案。周囲の楽器の被りも確認。 | [sax](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-saxophone/)
+33 | トランペット | 斜め前方 | 1 | ベル中心 | 13 / -40 / 0 | 軸外で鋭い成分を調整。 | [brass](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-trumpet-and-trombone/)
+34 | トランペット | 離したリボン | 1 | ベル中心 | 32 / -92 / 0 | 吹き出しの風と背面の反射を避ける。 | [brass](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-trumpet-and-trombone/)
+35 | トロンボーン | 斜め前方 | 1 | ベル中心 | 13 / -40 / 0 | 軸外で鋭い成分を調整。 | [brass](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-trumpet-and-trombone/)
+36 | トロンボーン | 離したリボン | 1 | ベル中心 | 32 / -92 / 0 | 吹き出しの風と背面の反射を避ける。 | [brass](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-trumpet-and-trombone/)
+37 | ギターアンプ | グリル近接 | 1 | コーンの中央と縁の中間 | 0 / -4 / 0 | ユニットの位置を確認。 | [cab](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-speaker-cabinets-for-electric-bass-guitar/)
+38 | ギターアンプ | 周辺・斜め | 1 | コーンの縁 | 9 / -14 / 0 | 高域の変化を距離と角度で比較。 | [cab](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-speaker-cabinets-for-electric-bass-guitar/)
+39 | ベースアンプ | グリル近接 | 1 | コーンの中央と縁の中間 | 0 / -4 / 0 | ユニットの位置を確認。 | [cab](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-speaker-cabinets-for-electric-bass-guitar/)
+40 | ベースアンプ | 周辺・斜め | 1 | コーンの縁 | 9 / -14 / 0 | 高域の変化を距離と角度で比較。 | [cab](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-speaker-cabinets-for-electric-bass-guitar/)
+41 | スネア | 打面 | 1 | 打面中心 | 0 / -13.5 / 5 | 14インチ想定。リムから内側約4 cm、上5 cm。 | [snare](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-snare-drum/)
+42 | スネア | 上下 | 2 | 打面中心 | 0 / -13.5 / 5<br>0 / -10 / -20 | 胴深さ15 cmを仮定。下面の極性反転を試してモノで確認。 | [snare](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-snare-drum/)
+43 | キック | 内部 | 1 | フロントのポート | 0 / 19 / 0 | 打面寄り。風圧と機械への干渉に注意。 | [kick](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-kick-drum/)
+44 | キック | 外側 | 1 | フロントのポート | 7 / -14 / 0 | 穴の気流を避けて低域を調整。 | [kick](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-kick-drum/)
+45 | タム | 縁の上 | 1 | 奏者側の縁 | 0 / 3.5 / 8 | スティックとシンバルの可動域を避ける。 | [kit](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-drum-kit/)
+46 | ハイハット | 縁の上 | 1 | 奏者側の縁 | 0 / 3.5 / 15 | スティックとシンバルの可動域を避ける。 | [kit](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-drum-kit/)
+47 | ドラムセット | オーバーヘッド A/B | 2 | スネア打面中央 | -38 / 0 / 105<br>38 / 0 / 105 | スネアまでの距離を左右で揃える。 | [kit](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-drum-kit/)
+48 | ドラムセット | 全体＋キック＋スネア | 4 | スネア打面中央 | -38 / 0 / 105<br>38 / 0 / 105<br>0 / -13.5 / 5<br>34 / 68 / -40 | キック位置は仮定。実際のドラム配置に合わせる。 | [kit](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-drum-kit/) [kick](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-kick-drum/) [snare](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-snare-drum/)
+49 | ボーカル | 近接 | 1 | 口元 | 0 / -10.2 / 0 | ポップガードを置いて息を避ける。 | [voice](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-vocals-in-the-recording-studio/)
+50 | ボーカル | 離して収音 | 1 | 口元 | 0 / -30.5 / 0 | 近接効果と息の量を比較。 | [voice](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-vocals-in-the-recording-studio/)
+51 | 合唱 | メイン A/B | 2 | 前列中央・頭の高さ | -25 / -200 / 130<br>25 / -200 / 130 | 会場と編成に応じて高さ・距離を調整。 | [choir](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-choir/) [stereo](https://www.dpamicrophones.com/mic-university/audio-production/stereo-recording-techniques-and-setups/)
+52 | 合唱 | メイン ORTF | 2 | 前列中央・頭の高さ | -8.5 / -200 / 110<br>8.5 / -200 / 110 | 開き角110°、中央を基準に左右55°。 | [choir](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-choir/) [stereo](https://www.dpamicrophones.com/mic-university/audio-production/stereo-recording-techniques-and-setups/)
+53 | オーケストラ | メイン A/B | 2 | 前列中央・頭の高さ | -25 / -200 / 130<br>25 / -200 / 130 | 会場と編成に応じて高さ・距離を調整。 | [orchestra](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-ab-stereo-mic-an-orchestra/) [stereo](https://www.dpamicrophones.com/mic-university/audio-production/stereo-recording-techniques-and-setups/)
+54 | オーケストラ | メイン ORTF | 2 | 前列中央・頭の高さ | -8.5 / -200 / 110<br>8.5 / -200 / 110 | 開き角110°、中央を基準に左右55°。 | [orchestra](https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-ab-stereo-mic-an-orchestra/) [stereo](https://www.dpamicrophones.com/mic-university/audio-production/stereo-recording-techniques-and-setups/)

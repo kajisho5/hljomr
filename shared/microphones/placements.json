@@ -1,0 +1,1589 @@
+{
+  "version": 1,
+  "units": "m",
+  "axes": {
+    "x": "right",
+    "z": "away",
+    "h": "up"
+  },
+  "angles": "degrees: yaw 0 +z, 90 +x; pitch 90 up, 270 down",
+  "notes": "仮の開始位置。各楽器の基準点と音源の向き、設置可能な範囲を確認して調整する。",
+  "references": {
+    "kick": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-kick-drum/",
+    "kit": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-drum-kit/",
+    "choir": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-choir/",
+    "flute": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-flute-or-recorder/",
+    "piano": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-piano/",
+    "harp": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-harp/",
+    "oboe": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-an-oboe/",
+    "cab": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-speaker-cabinets-for-electric-bass-guitar/",
+    "double-bass": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-double-bass/",
+    "clarinet": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-clarinet/",
+    "snare": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-snare-drum/",
+    "sax": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-saxophone/",
+    "brass": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-trumpet-and-trombone/",
+    "viola": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-viola/",
+    "banjo": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-banjo/",
+    "violin": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-violin/",
+    "cello": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-cello/",
+    "guitar": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-an-acoustic-guitar/",
+    "bassoon": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-a-bassoon/",
+    "orchestra": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-ab-stereo-mic-an-orchestra/",
+    "stereo": "https://www.dpamicrophones.com/mic-university/audio-production/stereo-recording-techniques-and-setups/",
+    "solo": "https://www.neumann.com/en-us/knowledge-base/neumann-im-homestudio/homestudio-academy/recording-soloist--grand-piano",
+    "voice": "https://www.dpamicrophones.com/mic-university/how-to-mic/how-to-mic-vocals-in-the-recording-studio/"
+  },
+  "placements": [
+    {
+      "id": "piano-split",
+      "instrument": "グランドピアノ",
+      "label": "低音・高音の弦上",
+      "origin": "鍵盤側左端・弦面",
+      "source": [
+        "piano",
+        "stereo"
+      ],
+      "channels": [
+        {
+          "x": 0.5,
+          "z": 1.46,
+          "h": 0.23,
+          "yaw": 330,
+          "pitch": 288,
+          "pan": -0.76,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "低音駒",
+          "roll": 0
+        },
+        {
+          "x": 1.1,
+          "z": 0.81,
+          "h": 0.19,
+          "yaw": 145,
+          "pitch": 285,
+          "pan": 0.76,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "高音弦",
+          "roll": 0
+        }
+      ],
+      "note": "音域ごとの輪郭。中央の音が薄くならないか確認。"
+    },
+    {
+      "id": "piano-ab",
+      "instrument": "グランドピアノ",
+      "label": "A/B 30 cm・無指向",
+      "origin": "鍵盤側左端・弦面",
+      "source": [
+        "piano",
+        "stereo"
+      ],
+      "channels": [
+        {
+          "x": 0.69,
+          "z": 0.91,
+          "h": 0.28,
+          "yaw": 0,
+          "pitch": 270,
+          "pan": -0.87,
+          "model": "omni",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        },
+        {
+          "x": 0.99,
+          "z": 0.91,
+          "h": 0.28,
+          "yaw": 0,
+          "pitch": 270,
+          "pan": 0.87,
+          "model": "omni",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "外側の主マイク案を弦上に移した近接配置。"
+    },
+    {
+      "id": "piano-xy",
+      "instrument": "グランドピアノ",
+      "label": "X/Y 90°・同一点",
+      "origin": "鍵盤側左端・弦面",
+      "source": [
+        "piano",
+        "stereo"
+      ],
+      "channels": [
+        {
+          "x": 0.87,
+          "z": 0.99,
+          "h": 0.29,
+          "yaw": 270,
+          "pitch": 315,
+          "pan": -0.85,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        },
+        {
+          "x": 0.87,
+          "z": 0.99,
+          "h": 0.29,
+          "yaw": 90,
+          "pitch": 315,
+          "pan": 0.85,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "左右のカプセルを同一点と近似。実物は上下に重ねる。"
+    },
+    {
+      "id": "piano-ortf",
+      "instrument": "グランドピアノ",
+      "label": "ORTF 17 cm・110°",
+      "origin": "鍵盤側左端・弦面",
+      "source": [
+        "piano",
+        "stereo"
+      ],
+      "channels": [
+        {
+          "x": 0.78,
+          "z": 0.99,
+          "h": 0.29,
+          "yaw": 270,
+          "pitch": 325,
+          "pan": -0.85,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        },
+        {
+          "x": 0.95,
+          "z": 0.99,
+          "h": 0.29,
+          "yaw": 90,
+          "pitch": 325,
+          "pan": 0.85,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "カーブの内側。全開から始め、モノでも確認。"
+    },
+    {
+      "id": "piano-attack",
+      "instrument": "グランドピアノ",
+      "label": "打弦寄り・近接ペア",
+      "origin": "鍵盤側左端・弦面",
+      "source": [
+        "piano",
+        "stereo"
+      ],
+      "channels": [
+        {
+          "x": 0.54,
+          "z": 0.7,
+          "h": 0.14,
+          "yaw": 180,
+          "pitch": 304,
+          "pan": -0.74,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        },
+        {
+          "x": 1.14,
+          "z": 0.7,
+          "h": 0.14,
+          "yaw": 180,
+          "pitch": 304,
+          "pan": 0.74,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "ハンマーと鍵盤の機構音が強すぎたら距離を広げる。"
+    },
+    {
+      "id": "piano-under",
+      "instrument": "グランドピアノ",
+      "label": "響板下・中央",
+      "origin": "鍵盤側左端・弦面",
+      "source": [
+        "piano",
+        "stereo"
+      ],
+      "channels": [
+        {
+          "x": 0.81,
+          "z": 1.16,
+          "h": -0.27,
+          "yaw": 0,
+          "pitch": 90,
+          "pan": 0,
+          "model": "wide",
+          "voicing": "condenser",
+          "target": "響板裏",
+          "roll": 0
+        }
+      ],
+      "note": "床反射を含む下面の比較用。"
+    },
+    {
+      "id": "piano-four",
+      "instrument": "グランドピアノ",
+      "label": "弦上2本＋響板下2本",
+      "origin": "鍵盤側左端・弦面",
+      "source": [
+        "piano",
+        "stereo"
+      ],
+      "channels": [
+        {
+          "x": 0.5,
+          "z": 1.46,
+          "h": 0.23,
+          "yaw": 330,
+          "pitch": 288,
+          "pan": -0.76,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "低音駒",
+          "roll": 0
+        },
+        {
+          "x": 1.1,
+          "z": 0.81,
+          "h": 0.19,
+          "yaw": 145,
+          "pitch": 285,
+          "pan": 0.76,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "高音弦",
+          "roll": 0
+        },
+        {
+          "x": 0.53,
+          "z": 1.11,
+          "h": -0.31,
+          "yaw": 0,
+          "pitch": 90,
+          "pan": -0.55,
+          "model": "omni",
+          "voicing": "flat",
+          "target": "響板裏",
+          "roll": 0
+        },
+        {
+          "x": 0.95,
+          "z": 1.11,
+          "h": -0.31,
+          "yaw": 0,
+          "pitch": 90,
+          "pan": 0.55,
+          "model": "omni",
+          "voicing": "flat",
+          "target": "響板裏",
+          "roll": 0
+        }
+      ],
+      "note": "上下の極性と時間差をソロと全体で確認する試作配置。"
+    },
+    {
+      "id": "violin-spot",
+      "instrument": "バイオリン",
+      "label": "近接",
+      "origin": "駒と指板の間",
+      "source": [
+        "violin"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.12,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "弓の軌道を避け、低音を増やすならf字孔側へ。"
+    },
+    {
+      "id": "violin-blend",
+      "instrument": "バイオリン",
+      "label": "全体の響き",
+      "origin": "表板中央",
+      "source": [
+        "violin"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.85,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "wide",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "距離を広げた比較案。周囲の楽器の被りも確認。"
+    },
+    {
+      "id": "viola-spot",
+      "instrument": "ビオラ",
+      "label": "近接",
+      "origin": "弓と駒の間",
+      "source": [
+        "viola"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.18,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "弓の擦過音と胴のバランスを取る。"
+    },
+    {
+      "id": "viola-blend",
+      "instrument": "ビオラ",
+      "label": "全体の響き",
+      "origin": "表板中央",
+      "source": [
+        "viola"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.9,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "wide",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "距離を広げた比較案。周囲の楽器の被りも確認。"
+    },
+    {
+      "id": "cello-spot",
+      "instrument": "チェロ",
+      "label": "近接",
+      "origin": "駒と指板の間",
+      "source": [
+        "cello"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.18,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "胴の響きを増やす場合はf字孔側へ。"
+    },
+    {
+      "id": "cello-blend",
+      "instrument": "チェロ",
+      "label": "全体の響き",
+      "origin": "表板中央",
+      "source": [
+        "cello"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -1.1,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "wide",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "距離を広げた比較案。周囲の楽器の被りも確認。"
+    },
+    {
+      "id": "bass-spot",
+      "instrument": "コントラバス",
+      "label": "近接",
+      "origin": "駒の下・表板側",
+      "source": [
+        "double-bass"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.14,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "ピチカートのアタックと低域を調整。"
+    },
+    {
+      "id": "bass-blend",
+      "instrument": "コントラバス",
+      "label": "全体の響き",
+      "origin": "駒中央",
+      "source": [
+        "double-bass"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -1.25,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "wide",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "距離を広げた比較案。周囲の楽器の被りも確認。"
+    },
+    {
+      "id": "guitar-spot",
+      "instrument": "アコースティックギター",
+      "label": "近接",
+      "origin": "指板端とサウンドホールの間",
+      "source": [
+        "guitar"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.25,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "ホールの真正面を避ける。"
+    },
+    {
+      "id": "guitar-blend",
+      "instrument": "アコースティックギター",
+      "label": "全体の響き",
+      "origin": "胴とネックの接合部",
+      "source": [
+        "guitar"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.7,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "wide",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "距離を広げた比較案。周囲の楽器の被りも確認。"
+    },
+    {
+      "id": "guitar-ab",
+      "instrument": "アコースティックギター",
+      "label": "ネックと胴",
+      "origin": "指板端",
+      "source": [
+        "guitar",
+        "stereo"
+      ],
+      "channels": [
+        {
+          "x": -0.17,
+          "z": -0.42,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": -0.89,
+          "model": "omni",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        },
+        {
+          "x": 0.17,
+          "z": -0.42,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0.89,
+          "model": "omni",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "左右をネック方向とブリッジ方向へ。モノ互換性を確認。"
+    },
+    {
+      "id": "banjo-spot",
+      "instrument": "バンジョー",
+      "label": "近接",
+      "origin": "ネックとヘッドの接合部",
+      "source": [
+        "banjo"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.22,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "指とヘッドの割合で狙いを変える。"
+    },
+    {
+      "id": "banjo-blend",
+      "instrument": "バンジョー",
+      "label": "全体の響き",
+      "origin": "ヘッド中央",
+      "source": [
+        "banjo"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.55,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "wide",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "距離を広げた比較案。周囲の楽器の被りも確認。"
+    },
+    {
+      "id": "harp-pair",
+      "instrument": "ハープ",
+      "label": "全体 A/B",
+      "origin": "響板中央",
+      "source": [
+        "harp",
+        "stereo"
+      ],
+      "channels": [
+        {
+          "x": -0.25,
+          "z": -2,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": -0.89,
+          "model": "omni",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        },
+        {
+          "x": 0.25,
+          "z": -2,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0.89,
+          "model": "omni",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "フルサイズのペダルハープを想定。"
+    },
+    {
+      "id": "harp-close",
+      "instrument": "ハープ",
+      "label": "近接・高低",
+      "origin": "響板中央",
+      "source": [
+        "harp"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.38,
+          "h": -0.39,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": -0.5,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        },
+        {
+          "x": 0,
+          "z": -0.38,
+          "h": 0.39,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0.5,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "高低の弦群を分ける試作。"
+    },
+    {
+      "id": "clarinet-spot",
+      "instrument": "クラリネット",
+      "label": "近接",
+      "origin": "ベルから管長の約1/3にある指孔",
+      "source": [
+        "clarinet"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.18,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "ベルと指孔の両方の放射を含める。"
+    },
+    {
+      "id": "clarinet-blend",
+      "instrument": "クラリネット",
+      "label": "全体の響き",
+      "origin": "管体中央",
+      "source": [
+        "clarinet"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.75,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "wide",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "距離を広げた比較案。周囲の楽器の被りも確認。"
+    },
+    {
+      "id": "oboe-spot",
+      "instrument": "オーボエ",
+      "label": "近接",
+      "origin": "ベルから管長の約1/3にある指孔",
+      "source": [
+        "oboe"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.18,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "ベルと指孔の両方の放射を含める。"
+    },
+    {
+      "id": "oboe-blend",
+      "instrument": "オーボエ",
+      "label": "全体の響き",
+      "origin": "管体中央",
+      "source": [
+        "oboe"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.75,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "wide",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "距離を広げた比較案。周囲の楽器の被りも確認。"
+    },
+    {
+      "id": "bassoon-spot",
+      "instrument": "ファゴット",
+      "label": "近接",
+      "origin": "ベルから管長の約1/3にある指孔",
+      "source": [
+        "bassoon"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.18,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "ベルと指孔の両方の放射を含める。"
+    },
+    {
+      "id": "bassoon-blend",
+      "instrument": "ファゴット",
+      "label": "全体の響き",
+      "origin": "管体中央",
+      "source": [
+        "bassoon"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.75,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "wide",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "距離を広げた比較案。周囲の楽器の被りも確認。"
+    },
+    {
+      "id": "flute-spot",
+      "instrument": "フルート",
+      "label": "近接",
+      "origin": "歌口と左手の中間",
+      "source": [
+        "flute"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.09,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "息の流れを外す。"
+    },
+    {
+      "id": "flute-blend",
+      "instrument": "フルート",
+      "label": "全体の響き",
+      "origin": "管体中央",
+      "source": [
+        "flute"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.8,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "wide",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "距離を広げた比較案。周囲の楽器の被りも確認。"
+    },
+    {
+      "id": "sax-spot",
+      "instrument": "サクソフォン",
+      "label": "近接",
+      "origin": "ベルの脇・奏者の右側",
+      "source": [
+        "sax"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.23,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "ベルの軸から外し、キー側の放射も拾う。"
+    },
+    {
+      "id": "sax-blend",
+      "instrument": "サクソフォン",
+      "label": "全体の響き",
+      "origin": "ベルとキーの中間",
+      "source": [
+        "sax"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.8,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "wide",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "距離を広げた比較案。周囲の楽器の被りも確認。"
+    },
+    {
+      "id": "trumpet-angle",
+      "instrument": "トランペット",
+      "label": "斜め前方",
+      "origin": "ベル中心",
+      "source": [
+        "brass"
+      ],
+      "channels": [
+        {
+          "x": 0.13,
+          "z": -0.4,
+          "h": 0,
+          "yaw": 341.9958383940866,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "軸外で鋭い成分を調整。"
+    },
+    {
+      "id": "trumpet-warm",
+      "instrument": "トランペット",
+      "label": "離したリボン",
+      "origin": "ベル中心",
+      "source": [
+        "brass"
+      ],
+      "channels": [
+        {
+          "x": 0.32,
+          "z": -0.92,
+          "h": 0,
+          "yaw": 340.82099197418927,
+          "pitch": 0,
+          "pan": 0,
+          "model": "figure8",
+          "voicing": "ribbon",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "吹き出しの風と背面の反射を避ける。"
+    },
+    {
+      "id": "trombone-angle",
+      "instrument": "トロンボーン",
+      "label": "斜め前方",
+      "origin": "ベル中心",
+      "source": [
+        "brass"
+      ],
+      "channels": [
+        {
+          "x": 0.13,
+          "z": -0.4,
+          "h": 0,
+          "yaw": 341.9958383940866,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "軸外で鋭い成分を調整。"
+    },
+    {
+      "id": "trombone-warm",
+      "instrument": "トロンボーン",
+      "label": "離したリボン",
+      "origin": "ベル中心",
+      "source": [
+        "brass"
+      ],
+      "channels": [
+        {
+          "x": 0.32,
+          "z": -0.92,
+          "h": 0,
+          "yaw": 340.82099197418927,
+          "pitch": 0,
+          "pan": 0,
+          "model": "figure8",
+          "voicing": "ribbon",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "吹き出しの風と背面の反射を避ける。"
+    },
+    {
+      "id": "eg-close",
+      "instrument": "ギターアンプ",
+      "label": "グリル近接",
+      "origin": "コーンの中央と縁の中間",
+      "source": [
+        "cab"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.04,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "dynamic",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "ユニットの位置を確認。"
+    },
+    {
+      "id": "eg-edge",
+      "instrument": "ギターアンプ",
+      "label": "周辺・斜め",
+      "origin": "コーンの縁",
+      "source": [
+        "cab"
+      ],
+      "channels": [
+        {
+          "x": 0.09,
+          "z": -0.14,
+          "h": 0,
+          "yaw": 327.2647737278924,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "dynamic",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "高域の変化を距離と角度で比較。"
+    },
+    {
+      "id": "eb-close",
+      "instrument": "ベースアンプ",
+      "label": "グリル近接",
+      "origin": "コーンの中央と縁の中間",
+      "source": [
+        "cab"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.04,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "dynamic",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "ユニットの位置を確認。"
+    },
+    {
+      "id": "eb-edge",
+      "instrument": "ベースアンプ",
+      "label": "周辺・斜め",
+      "origin": "コーンの縁",
+      "source": [
+        "cab"
+      ],
+      "channels": [
+        {
+          "x": 0.09,
+          "z": -0.14,
+          "h": 0,
+          "yaw": 327.2647737278924,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "dynamic",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "高域の変化を距離と角度で比較。"
+    },
+    {
+      "id": "snare-top",
+      "instrument": "スネア",
+      "label": "打面",
+      "origin": "打面中心",
+      "source": [
+        "snare"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.135,
+          "h": 0.05,
+          "yaw": 0,
+          "pitch": 338,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "dynamic",
+          "target": "打面中央",
+          "roll": 0
+        }
+      ],
+      "note": "14インチ想定。リムから内側約4 cm、上5 cm。"
+    },
+    {
+      "id": "snare-dual",
+      "instrument": "スネア",
+      "label": "上下",
+      "origin": "打面中心",
+      "source": [
+        "snare"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.135,
+          "h": 0.05,
+          "yaw": 0,
+          "pitch": 338,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "dynamic",
+          "target": "打面中央",
+          "roll": 0
+        },
+        {
+          "x": 0,
+          "z": -0.1,
+          "h": -0.2,
+          "yaw": 0,
+          "pitch": 27,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "dynamic",
+          "target": "響き線",
+          "roll": 0
+        }
+      ],
+      "note": "胴深さ15 cmを仮定。下面の極性反転を試してモノで確認。"
+    },
+    {
+      "id": "kick-in",
+      "instrument": "キック",
+      "label": "内部",
+      "origin": "フロントのポート",
+      "source": [
+        "kick"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": 0.19,
+          "h": 0,
+          "yaw": 12,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "dynamic",
+          "target": "ビーター",
+          "roll": 0
+        }
+      ],
+      "note": "打面寄り。風圧と機械への干渉に注意。"
+    },
+    {
+      "id": "kick-out",
+      "instrument": "キック",
+      "label": "外側",
+      "origin": "フロントのポート",
+      "source": [
+        "kick"
+      ],
+      "channels": [
+        {
+          "x": 0.07,
+          "z": -0.14,
+          "h": 0,
+          "yaw": 333.434948822922,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "dynamic",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "穴の気流を避けて低域を調整。"
+    },
+    {
+      "id": "tom-rim",
+      "instrument": "タム",
+      "label": "縁の上",
+      "origin": "奏者側の縁",
+      "source": [
+        "kit"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": 0.035,
+          "h": 0.08,
+          "yaw": 0,
+          "pitch": 310,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "dynamic",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "スティックとシンバルの可動域を避ける。"
+    },
+    {
+      "id": "hat-rim",
+      "instrument": "ハイハット",
+      "label": "縁の上",
+      "origin": "奏者側の縁",
+      "source": [
+        "kit"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": 0.035,
+          "h": 0.15,
+          "yaw": 0,
+          "pitch": 310,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "スティックとシンバルの可動域を避ける。"
+    },
+    {
+      "id": "kit-ab",
+      "instrument": "ドラムセット",
+      "label": "オーバーヘッド A/B",
+      "origin": "スネア打面中央",
+      "source": [
+        "kit"
+      ],
+      "channels": [
+        {
+          "x": -0.38,
+          "z": 0,
+          "h": 1.05,
+          "yaw": 0,
+          "pitch": 270,
+          "pan": -0.88,
+          "model": "wide",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        },
+        {
+          "x": 0.38,
+          "z": 0,
+          "h": 1.05,
+          "yaw": 0,
+          "pitch": 270,
+          "pan": 0.88,
+          "model": "wide",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "スネアまでの距離を左右で揃える。"
+    },
+    {
+      "id": "kit-four",
+      "instrument": "ドラムセット",
+      "label": "全体＋キック＋スネア",
+      "origin": "スネア打面中央",
+      "source": [
+        "kit",
+        "kick",
+        "snare"
+      ],
+      "channels": [
+        {
+          "x": -0.38,
+          "z": 0,
+          "h": 1.05,
+          "yaw": 0,
+          "pitch": 270,
+          "pan": -0.88,
+          "model": "wide",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        },
+        {
+          "x": 0.38,
+          "z": 0,
+          "h": 1.05,
+          "yaw": 0,
+          "pitch": 270,
+          "pan": 0.88,
+          "model": "wide",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        },
+        {
+          "x": 0,
+          "z": -0.135,
+          "h": 0.05,
+          "yaw": 0,
+          "pitch": 338,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "dynamic",
+          "target": "打面中央",
+          "roll": 0
+        },
+        {
+          "x": 0.34,
+          "z": 0.68,
+          "h": -0.4,
+          "yaw": 180,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "dynamic",
+          "target": "キック前面",
+          "roll": 0
+        }
+      ],
+      "note": "キック位置は仮定。実際のドラム配置に合わせる。"
+    },
+    {
+      "id": "voice-close",
+      "instrument": "ボーカル",
+      "label": "近接",
+      "origin": "口元",
+      "source": [
+        "voice"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.102,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "ポップガードを置いて息を避ける。"
+    },
+    {
+      "id": "voice-room",
+      "instrument": "ボーカル",
+      "label": "離して収音",
+      "origin": "口元",
+      "source": [
+        "voice"
+      ],
+      "channels": [
+        {
+          "x": 0,
+          "z": -0.305,
+          "h": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "近接効果と息の量を比較。"
+    },
+    {
+      "id": "choir-ab",
+      "instrument": "合唱",
+      "label": "メイン A/B",
+      "origin": "前列中央・頭の高さ",
+      "source": [
+        "choir",
+        "stereo"
+      ],
+      "channels": [
+        {
+          "x": -0.25,
+          "z": -2,
+          "h": 1.3,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": -0.89,
+          "model": "omni",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        },
+        {
+          "x": 0.25,
+          "z": -2,
+          "h": 1.3,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0.89,
+          "model": "omni",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "会場と編成に応じて高さ・距離を調整。"
+    },
+    {
+      "id": "choir-ortf",
+      "instrument": "合唱",
+      "label": "メイン ORTF",
+      "origin": "前列中央・頭の高さ",
+      "source": [
+        "choir",
+        "stereo"
+      ],
+      "channels": [
+        {
+          "x": -0.085,
+          "z": -2,
+          "h": 1.1,
+          "yaw": 305,
+          "pitch": 0,
+          "pan": -0.89,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        },
+        {
+          "x": 0.085,
+          "z": -2,
+          "h": 1.1,
+          "yaw": 55,
+          "pitch": 0,
+          "pan": 0.89,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "開き角110°、中央を基準に左右55°。"
+    },
+    {
+      "id": "orchestra-ab",
+      "instrument": "オーケストラ",
+      "label": "メイン A/B",
+      "origin": "前列中央・頭の高さ",
+      "source": [
+        "orchestra",
+        "stereo"
+      ],
+      "channels": [
+        {
+          "x": -0.25,
+          "z": -2,
+          "h": 1.3,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": -0.89,
+          "model": "omni",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        },
+        {
+          "x": 0.25,
+          "z": -2,
+          "h": 1.3,
+          "yaw": 0,
+          "pitch": 0,
+          "pan": 0.89,
+          "model": "omni",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "会場と編成に応じて高さ・距離を調整。"
+    },
+    {
+      "id": "orchestra-ortf",
+      "instrument": "オーケストラ",
+      "label": "メイン ORTF",
+      "origin": "前列中央・頭の高さ",
+      "source": [
+        "orchestra",
+        "stereo"
+      ],
+      "channels": [
+        {
+          "x": -0.085,
+          "z": -2,
+          "h": 1.1,
+          "yaw": 305,
+          "pitch": 0,
+          "pan": -0.89,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        },
+        {
+          "x": 0.085,
+          "z": -2,
+          "h": 1.1,
+          "yaw": 55,
+          "pitch": 0,
+          "pan": 0.89,
+          "model": "cardioid",
+          "voicing": "condenser",
+          "target": "基準点",
+          "roll": 0
+        }
+      ],
+      "note": "開き角110°、中央を基準に左右55°。"
+    }
+  ]
+}

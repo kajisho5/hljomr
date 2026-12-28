@@ -18,6 +18,7 @@ pub(crate) trait Body: Send {
     fn control(&mut self, cx: &Context);
     fn physical_pedal(&self) -> bool;
     fn damper(&mut self, depth: u8);
+    fn cut(&mut self, channel: Option<u8>, key: Option<u8>);
     fn note(&mut self, cx: &Context, note: &Note);
     fn touch(&mut self, cx: &Context, touch: &Touch);
     fn process(&mut self, b: &mut Block);
@@ -55,6 +56,7 @@ impl<E: Effect> Body for Made<E> {
     }
     fn physical_pedal(&self) -> bool { E::PHYSICAL_PEDAL }
     fn damper(&mut self, depth: u8) { self.effect.damper(depth); }
+    fn cut(&mut self, channel: Option<u8>, key: Option<u8>) { self.effect.cut(channel, key); }
     fn note(&mut self, cx: &Context, note: &Note) {
         self.effect.note(self.board.get(), cx, note);
     }
@@ -189,6 +191,7 @@ impl Core {
     }
     pub(crate) fn physical_pedal(&self) -> bool { self.body.physical_pedal() }
     pub(crate) fn damper(&mut self, depth: u8) { self.body.damper(depth); }
+    pub(crate) fn cut(&mut self, channel: Option<u8>, key: Option<u8>) { self.body.cut(channel, key); }
     pub(crate) fn note(&mut self, note: &Note) {
         self.body.note(&self.cx, note);
     }

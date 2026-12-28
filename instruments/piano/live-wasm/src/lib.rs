@@ -1,0 +1,100 @@
+//! One browser audio processor owns one instance. Allocate only on init.
+use nocturne_physics::live::{Live, Radiation};
+use std::cell::RefCell;
+const BLOCK: usize = 128;
+struct Instrument {
+    live: Live,
+    output: [Radiation; BLOCK],
+}
+thread_local! {
+    static VOICE: RefCell<Option<Instrument>> = const {RefCell::new(None)};
+}
+#[no_mangle]
+pub extern "C" fn init(rate: u32, spread: f64, coupling: f64) -> *const Radiation {
+    let Ok(live) = Live::new(rate, spread, coupling) else {
+        return std::ptr::null();
+    };
+    VOICE.with_borrow_mut(|slot| {
+        slot.insert(Instrument {
+            live,
+            output: [[0.; 3]; BLOCK],
+        })
+        .output
+        .as_ptr()
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn environment(temp: f64, rh: f64, hours: f64, pitch: u16) -> bool {
+    VOICE.with_borrow_mut(|slot| {
+        slot.as_mut()
+            .is_some_and(|p| p.live.set_environment(temp, rh, hours, pitch).is_ok())
+    })
+}
+
+// MIDI note on/off are 1 and 0. CCs use their actual controller number.
+#[no_mangle]
+pub extern "C" fn event(kind: u8, key: u8, value: u8) {
+    VOICE.with_borrow_mut(|slot| {
+        if let Some(p) = slot {
+            match kind {
+                1 => {
+                    p.live.note_on(key, value);
+                }
+                0 => p.live.release(key, value),
+                _ => p.live.control(kind, value),
+            }
+        }
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn render(start: usize, end: usize) {
+    if start >= end || end > BLOCK {
+        return;
+    }
+    VOICE.with_borrow_mut(|slot| {
+        if let Some(p) = slot {
+            p.live.process(&mut p.output[start..end]);
+        }
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn action(hardness: f32, wear: f32, mechanical: f32) -> bool {
+    VOICE.with_borrow_mut(|slot| {
+        slot.as_mut()
+            .is_some_and(|v| v.live.action(hardness, wear, mechanical))
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn registers(mask: u8) -> bool {
+    VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|v| v.live.registers(mask)))
+}
+
+#[no_mangle]
+pub extern "C" fn study(flags: u16) -> bool {
+    VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|v| v.live.study(flags)))
+}
+
+#[no_mangle]
+pub extern "C" fn horizon(low: u32, high: u32, count: usize, fast: bool) -> bool {
+    let bits = u64::from(low) | (u64::from(high) << 32);
+    VOICE.with_borrow_mut(|slot| {
+        slot.as_mut()
+            .is_some_and(|v| v.live.horizon(bits, count, fast))
+    })
+}
+#[no_mangle]
+pub extern "C" fn hall(lid: f32, width: f32, people: f32, floor: f32) -> bool {
+    VOICE.with_borrow_mut(|slot| {
+        slot.as_mut()
+            .is_some_and(|v| v.live.hall(lid, width, people, floor))
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn resonance(mask: u32) -> bool {
+    VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|v| v.live.resonance(mask)))
+}

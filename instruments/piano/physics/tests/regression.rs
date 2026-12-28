@@ -102,3 +102,52 @@ fn whole_keyboard_and_reset() {
         assert!(!audible(&take(&mut p, 1800)));
     }
 }
+
+#[test]
+fn clear_resonance_keeps_clock_pedal_and_pending_hammer() {
+    for rate in [44100, 48000, 88200, 96000, 176400, 192000] {
+        let mut p = Piano::keyboard(rate).unwrap();
+        p.damper(1.);
+        p.note_on(48, 0.7);
+        assert!(audible(&take(&mut p, 5000)));
+        p.note_off(48);
+        p.note_on(67, 0.7);
+        let before = take(&mut p, 80)[79][7];
+        p.silence_resonance();
+        assert_eq!(p.frame(), 5080);
+        let gap = take(&mut p, 200);
+        assert!(gap.iter().all(|f| f[0] == 0.));
+        // At high rates the pedal is still moving after 5080 frames.
+        let step = 1. / (rate as f64 * 0.045);
+        assert!((gap[0][7] - (before + step).min(1.)).abs() < 1e-10);
+        assert!(audible(&take(&mut p, 3000)));
+    }
+}
+
+#[test]
+fn velocity_extremes_and_partitioned_restrike() {
+    for rate in [44100, 48000, 88200, 96000, 176400, 192000] {
+        let mut p = Piano::keyboard(rate).unwrap();
+        let n = rate as usize * 3 / 100;
+        for key in [21, 108] {
+            p.reset();
+            assert!(p.note_on(key, 1. / 127.));
+            let soft = take(&mut p, n);
+            assert!(audible(&soft));
+            assert!(p.note_on(key, 1.));
+            let hard = take(&mut p, n);
+            let energy = |b: &[Frame]| b.iter().map(|f| f[0] * f[0]).sum::<f64>();
+            assert!(energy(&hard) > energy(&soft));
+            // No prior velocity, panel or bridge history may leak through reset.
+            p.reset();
+            p.note_on(key, 1. / 127.);
+            let mut split = take(&mut p, 17);
+            split.extend(take(&mut p, n - 17));
+            assert_eq!(soft, split);
+            p.note_on(key, 1.);
+            let mut split = take(&mut p, n / 2);
+            split.extend(take(&mut p, n - n / 2));
+            assert_eq!(hard, split);
+        }
+    }
+}

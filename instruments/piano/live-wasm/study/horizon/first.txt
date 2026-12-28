@@ -1,0 +1,33 @@
+103, fast contact vs fixed 12 ms, dB -28.5787
+103, key, dB 21 identical
+103, key, dB 45 -63.3798
+103, key, dB 60 -45.2306
+103, key, dB 84 -24.8518
+103, key, dB 96 -17.4897
+103, key, dB 108 -4.6711
+104, below -40 dB, bands x windows 98 625
+105, mode, error dB, median ms per 188 blocks simd identical 177.150
+105, mode, error dB, median ms per 188 blocks scalar identical 308.862
+106, 8 independent strikes sequential / two workers ms 1362.56 897.81
+107, reset / silent second / wake, exact true
+108, modes, mix error dB, board increment error dB 4 -20.1109 -0.0213
+108, modes, mix error dB, board increment error dB 8 -20.1139 -0.0242
+108, modes, mix error dB, board increment error dB 12 -20.0082 0.0814
+108, modes, mix error dB, board increment error dB 16 -26.2414 -6.1518
+108, modes, mix error dB, board increment error dB 24 -28.0364 -7.9468
+108, modes, mix error dB, board increment error dB 32 -32.5387 -12.4491
+108, modes, mix error dB, board increment error dB 36 identical identical
+109, rate, A4 Hz, rms dBFS 44100 440.00 -47.8318
+109, rate, A4 Hz, rms dBFS 48000 440.00 -47.8211
+109, rate, A4 Hz, rms dBFS 88200 440.00 -47.7894
+109, rate, A4 Hz, rms dBFS 96000 440.00 -47.7826
+109, rate, A4 Hz, rms dBFS 176400 440.00 -47.7668
+109, rate, A4 Hz, rms dBFS 192000 440.00 -47.7650
+110, see stress.cjs
+111, 60 s peak, last second peak 0.029198748990893364 0.000006769737865397474
+112, holdout key, velocity, fast/reference error dB 38 57 -39.6317
+112, holdout key, velocity, fast/reference error dB 38 104 -35.6223
+112, holdout key, velocity, fast/reference error dB 63 57 -33.2916
+112, holdout key, velocity, fast/reference error dB 63 104 -32.7484
+112, holdout key, velocity, fast/reference error dB 93 57 -25.6748
+112, holdout key, velocity, fast/reference error dB 93 104 -18.6561

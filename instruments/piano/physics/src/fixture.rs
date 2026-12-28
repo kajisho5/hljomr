@@ -42,6 +42,6 @@ impl Fixture {
         })
     }
     pub fn engine(&self) -> Piano {
-        Piano::prepare(&self.rows, self.params, 48000, 4, true)
+        Piano::prepare(&self.rows, self.params, 48000, 4, None)
     }
 }
