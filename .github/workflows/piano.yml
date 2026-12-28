@@ -16,6 +16,9 @@ jobs:
       - run: cargo test --locked --all-features --manifest-path physics/Cargo.toml
       - run: node --test ../../shared/microphones/*.test.js
       - run: rustup target add wasm32-unknown-unknown
+      - run: cargo test --locked --manifest-path ../../shared/human-acoustics/Cargo.toml
+      - run: cargo build --locked --release --target wasm32-unknown-unknown --manifest-path ../../shared/human-acoustics/Cargo.toml
+      - run: node --test ../../shared/human-acoustics/*.test.js
       - run: cargo build --locked --release --target wasm32-unknown-unknown --manifest-path live-wasm/Cargo.toml
         env:
           RUSTFLAGS: -Ctarget-feature=+simd128
