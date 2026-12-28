@@ -178,14 +178,14 @@ impl Climate {
         }
     }
 
-    fn scales(&self) -> Scales {
+    pub(super) fn scales(&self) -> Scales {
         self.with_material(self.material())
     }
 
     fn with_material(&self, panel: Material) -> Scales {
         let dm = self.moisture - equilibrium(20., 50.);
         Scales {
-            #[cfg(feature = "motion-probe")]
+            #[cfg(any(feature = "motion-probe", feature = "live"))]
             tuning: 1.,
             support: 10.5e-6 * (self.plate - 20.),
             free: 11.5e-6 * (self.wire - 20.),
@@ -242,8 +242,8 @@ impl PanelFactors {
 
 #[derive(Clone, Copy)]
 pub(super) struct Scales {
-    #[cfg(feature = "motion-probe")]
-    tuning: f64,
+    #[cfg(any(feature = "motion-probe", feature = "live"))]
+    pub(super) tuning: f64,
     support: f64,
     free: f64,
     bridge: f64,
@@ -254,7 +254,7 @@ pub(super) struct Scales {
 
 impl Scales {
     pub const REFERENCE: Self = Self {
-        #[cfg(feature = "motion-probe")]
+        #[cfg(any(feature = "motion-probe", feature = "live"))]
         tuning: 1.,
         support: 0.,
         free: 0.,
@@ -271,7 +271,7 @@ impl Scales {
         let strain = self.support + self.bridge * (1. - 0.75 * z * z);
         let length = 1. + strain;
         let tension = 1. + (strain - self.free) / 0.005;
-        #[cfg(feature = "motion-probe")]
+        #[cfg(any(feature = "motion-probe", feature = "live"))]
         let tension = tension * self.tuning.powi(2);
         (length, tension, (tension / length).sqrt())
     }

@@ -4,6 +4,8 @@
 use std::f64::consts::PI;
 pub mod climate;
 mod fixture;
+#[cfg(feature = "live")]
+pub mod live;
 #[cfg(feature = "motion-probe")]
 pub mod motion;
 #[cfg(feature = "motion-probe")]

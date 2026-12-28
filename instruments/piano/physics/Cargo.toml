@@ -12,6 +12,7 @@ opt-level = 2
 
 [features]
 motion-probe = []
+live = []
 
 [[example]]
 name = "motion"
@@ -20,3 +21,7 @@ required-features = ["motion-probe"]
 [[example]]
 name = "climate"
 required-features = ["motion-probe"]
+
+[[example]]
+name = "live_probe"
+required-features = ["live"]
