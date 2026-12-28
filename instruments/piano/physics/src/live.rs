@@ -3,6 +3,7 @@ use super::{J, K, Key, Piano, Voicing, climate::Climate};
 use std::f64::consts::PI;
 
 mod concert;
+mod flight;
 mod grand;
 pub mod horizon;
 mod modes;
@@ -10,6 +11,7 @@ mod radiation;
 mod resonance;
 mod scale;
 mod treble;
+mod voicing;
 use horizon::{Course, Field, Flags};
 pub use scale::Scale;
 use scale::{ACTION, BASS, BODY, DUPLEX, FIELD, UNISON};
@@ -37,6 +39,7 @@ struct Bank {
     second: f32,
     lobe: f32,
     pickup: radiation::Pickup,
+    bloom: voicing::Bloom,
     speed_loss: f32,
     impulse: f32,
     side: scale::Satellites,
@@ -246,6 +249,7 @@ impl Bank {
         let h = dt / f64::from(sub);
         if tick <= s.tick {
             self.landing = s.hit as f32;
+            self.bloom.excite(self.pickup.velocity);
             self.last_gap = 0.;
             self.course.left = false;
             self.course.touches = 0;
@@ -497,6 +501,7 @@ pub struct Live {
     study_mask: u32,
     concert: concert::Voicing,
     radiation: u8,
+    voicing: u8,
     experiment: u8,
     crown: treble::Crown,
     wood: concert::Wood,
@@ -505,6 +510,7 @@ pub struct Live {
     felt_weight: [f64; K],
     piano: Piano,
     banks: Box<[Bank]>,
+    flight: Box<[flight::Group]>,
     upper: Box<[Upper]>,
     extra: Box<[Upper]>,
     body: scale::Body,
@@ -543,6 +549,7 @@ impl Live {
             study_mask: 0,
             concert: Default::default(),
             radiation: 0,
+            voicing: 0,
             experiment: 0,
             crown: treble::Crown::new(dt),
             wood: concert::Wood::new(dt),
@@ -562,6 +569,7 @@ impl Live {
             }),
             piano,
             banks,
+            flight: vec![flight::Group::default(); 88 / 4].into_boxed_slice(),
             upper: (21..54)
                 .map(|_| Upper::default())
                 .collect::<Vec<_>>()
@@ -792,6 +800,7 @@ impl Live {
                 }
             }
             radiation::decay(self.radiation, &mut settings);
+            voicing::damp(self.voicing, &mut settings);
             b.optimized = profile.on(200);
             b.configure(&settings, self.dt);
             b.second = self.concert.participation(k.midi);
@@ -811,7 +820,7 @@ impl Live {
                 side.segments(profile, &settings, self.dt);
                 b.side = side;
             }
-            radiation::observe(self.radiation, b, k.midi);
+            radiation::observe(self.radiation, b, k.midi, self.voicing, self.dt);
             k.hammer_mass = settings.hammer_mass;
             k.string = settings.string;
             Self::age(k, b, self.wear, self.dt);
@@ -1050,6 +1059,7 @@ impl Live {
             b.delta.fill(0.);
             b.previous = 0.;
             b.landing = 0.;
+            b.bloom.clear();
             b.impulse = 0.;
             b.hit.batch = false;
             b.sync = true;
@@ -1088,15 +1098,28 @@ impl Live {
         // sample order of every oscillator and the sum order of each output.
         let mut inputs = [Tail::default(); TILE];
         let mut wound = [[(0., 0.); TILE]; 33];
+        let full = self.field.flags.0 == horizon::ALL && self.study == 511 && self.mask == 7;
+        let free = full
+            && flight::pack(
+                &mut self.flight,
+                &self.banks,
+                &self.piano,
+                frames.len(),
+                self.dt as f32,
+            );
         for chunk in frames.chunks_mut(TILE) {
             let work = &mut inputs[..chunk.len()];
-            if self.field.flags.0 == horizon::ALL && self.study == 511 && self.mask == 7 {
+            if free {
                 for (i, (y, t)) in chunk.iter_mut().zip(&mut *work).enumerate() {
-                    *y = self.step::<true>(t, &mut wound, i);
+                    *y = self.step::<true, true>(t, &mut wound, i);
+                }
+            } else if full {
+                for (i, (y, t)) in chunk.iter_mut().zip(&mut *work).enumerate() {
+                    *y = self.step::<true, false>(t, &mut wound, i);
                 }
             } else {
                 for (i, (y, t)) in chunk.iter_mut().zip(&mut *work).enumerate() {
-                    *y = self.step::<false>(t, &mut wound, i);
+                    *y = self.step::<false, false>(t, &mut wound, i);
                 }
             }
             if self.mask & 1 != 0 {
@@ -1113,9 +1136,14 @@ impl Live {
                 self.finish(y, t);
             }
         }
+        if free {
+            for (group, banks) in self.flight.iter().zip(self.banks.chunks_exact_mut(4)) {
+                group.store(banks);
+            }
+        }
     }
     #[inline(never)]
-    fn step<const FULL: bool>(
+    fn step<const FULL: bool, const FREE: bool>(
         &mut self,
         tail: &mut Tail,
         wound: &mut Wound,
@@ -1150,159 +1178,176 @@ impl Live {
         let mut rail = 0.;
         let satellite = study & (UNISON | DUPLEX) != 0;
         let panel = p.panel.map(|r| r.x as f32);
-        for (b, k) in self.banks.iter_mut().zip(p.keys.iter_mut()) {
-            let mut target = if k.held || k.captured || k.midi >= if b.mechanism { 90 } else { 89 }
-            {
-                0.
-            } else {
-                rest
-            };
-            if f.on(94) {
-                target += b.course.half * target * (1. - target) * 4.;
+        if FREE {
+            for (index, group) in self.flight.iter_mut().enumerate() {
+                group.run(
+                    index * 4 + 21,
+                    &panel,
+                    &mut force,
+                    &mut drive,
+                    &mut zones,
+                    &mut y,
+                    self.voicing & 32 != 0,
+                );
             }
-            if f.on(96) && self.field.tail > p.pedal as f32 {
-                target *= 1. - 0.32 * (f64::from(self.field.tail) - p.pedal);
-            }
-            if f.on(98) && k.captured && !k.held {
-                target = 0.028 * (1. - p.pedal);
-            }
-            if target != k.env {
-                let next = k.env
-                    + (target - k.env).clamp(
-                        -dt / 0.007,
-                        dt * b.release * if f.on(95) { 1. + 0.018 * closing } else { 1. }
-                            / if b.mechanism {
-                                0.022 - 0.00008 * f64::from(k.midi - 21)
-                            } else {
-                                0.018
-                            },
-                    );
-                if k.env < 0.68 && next >= 0.68 {
-                    self.knocks[1].v += 0.00019 * b.release as f32;
-                }
-                k.env = next;
-            }
-            let mut loss = (50. * k.env * k.env) as f32
-                + b.speed_loss
-                + if p.tick < k.cut_until { 50. } else { 0. };
-            if f.on(95) && closing > 0. {
-                loss *= 1. + 0.012 * closing as f32 * k.env as f32;
-            }
-            if f.on(93) && k.env > 0. {
-                let speed = (b.delta[0] / dt as f32).abs();
-                loss *= 0.87 + 0.32 / (1. + speed * 4.);
-            }
-            let xb = project(&b.projection, &panel);
-            let displacement =
-                dot(&b.bridge, &b.x) + if satellite { b.side.reaction() } else { 0. };
-            let motion = displacement - b.previous;
-            b.previous = displacement;
-            let reaction = displacement - b.correction * xb;
-            for j in 0..J {
-                force[j] += b.projection[j] * reaction;
-            }
-
-            let v = if k.midi >= 31 {
-                0.5 * (b.delta[0] + b.delta[K] - b.second * (b.delta[1] + b.delta[K + 1]))
-            } else {
-                b.delta[0] - b.second * b.delta[1]
-            };
-            b.pickup.advance(&mut b.scale);
-            let bridge_sound = 0.00032 * b.scale * motion;
-            let mut direct = b.radiation * v + bridge_sound;
-            if b.lobe != 0. {
-                direct += b.lobe
-                    * (b.delta[2] - 0.84 * b.delta[3] + 0.64 * b.delta[4] - 0.45 * b.delta[5]);
-            }
-            let base = (b.delta[0] + b.delta[K]) * 0.5;
-            b.impulse = 0.;
-            if !k.stroke.is_some_and(|s| s.tick < p.tick + u64::from(p.sub))
-                || !b.contact_step(k, p.tick, p.sub, dt, p.soft, xb, loss)
-            {
-                if !b.course.silent && f.group(0) {
-                    let (bend, drag) = b.course.bend();
-                    for j in [0, K] {
-                        b.delta[j] -= bend * b.spring[j] * b.x[j];
-                    }
-                    if f.on(60) && k.midi >= 31 {
-                        let force = 0.00035 * b.spring[0] * (b.x[0] - b.x[K]);
-                        b.delta[0] -= force;
-                        b.delta[K] += force;
-                    }
-                    // Viscous transfer between the two halves of the second
-                    // partial. Equal and opposite impulses leave the mean alone.
-                    if b.exchange != 0. {
-                        let slip = b.exchange * (b.delta[1] - b.delta[K + 1]);
-                        b.delta[1] -= slip;
-                        b.delta[K + 1] += slip;
-                    }
-                    loss += drag;
-                }
-                b.advance(xb, loss);
-            } else if b.landing > 0. {
-                if b.mechanism {
-                    b.bottom = ((0.006 - 0.0008 * b.landing) / dt as f32) as u32;
-                    b.impact = b.landing * 0.00026;
-                } else {
-                    self.knocks[0].v += b.landing * 0.00026;
-                }
-                b.landing = 0.;
-            }
-            if b.bottom > 0 {
-                b.bottom -= 1;
-                if b.bottom == 0 {
-                    self.knocks[0].v += if self.concert.on(244) && k.held {
-                        0.75 * b.impact
+        } else {
+            for (b, k) in self.banks.iter_mut().zip(p.keys.iter_mut()) {
+                let mut target =
+                    if k.held || k.captured || k.midi >= if b.mechanism { 90 } else { 89 } {
+                        0.
                     } else {
-                        b.impact
+                        rest
                     };
-                    if k.held {
-                        rail += b.impact * 0.18;
+                if f.on(94) {
+                    target += b.course.half * target * (1. - target) * 4.;
+                }
+                if f.on(96) && self.field.tail > p.pedal as f32 {
+                    target *= 1. - 0.32 * (f64::from(self.field.tail) - p.pedal);
+                }
+                if f.on(98) && k.captured && !k.held {
+                    target = 0.028 * (1. - p.pedal);
+                }
+                if target != k.env {
+                    let next = k.env
+                        + (target - k.env).clamp(
+                            -dt / 0.007,
+                            dt * b.release * if f.on(95) { 1. + 0.018 * closing } else { 1. }
+                                / if b.mechanism {
+                                    0.022 - 0.00008 * f64::from(k.midi - 21)
+                                } else {
+                                    0.018
+                                },
+                        );
+                    if k.env < 0.68 && next >= 0.68 {
+                        self.knocks[1].v += 0.00019 * b.release as f32;
+                    }
+                    k.env = next;
+                }
+                let mut loss = (50. * k.env * k.env) as f32
+                    + b.speed_loss
+                    + if p.tick < k.cut_until { 50. } else { 0. };
+                if f.on(95) && closing > 0. {
+                    loss *= 1. + 0.012 * closing as f32 * k.env as f32;
+                }
+                if f.on(93) && k.env > 0. {
+                    let speed = (b.delta[0] / dt as f32).abs();
+                    loss *= 0.87 + 0.32 / (1. + speed * 4.);
+                }
+                let xb = project(&b.projection, &panel);
+                let displacement =
+                    dot(&b.bridge, &b.x) + if satellite { b.side.reaction() } else { 0. };
+                let motion = displacement - b.previous;
+                b.previous = displacement;
+                let reaction = displacement - b.correction * xb;
+                for j in 0..J {
+                    force[j] += b.projection[j] * reaction;
+                }
+
+                let v = if k.midi >= 31 {
+                    0.5 * (b.delta[0] + b.delta[K] - b.second * (b.delta[1] + b.delta[K + 1]))
+                } else {
+                    b.delta[0] - b.second * b.delta[1]
+                };
+                b.pickup.advance(&mut b.scale);
+                let bridge_sound = 0.00032 * b.scale * motion;
+                let mut direct = b.radiation * v + bridge_sound;
+                if b.lobe != 0. {
+                    direct += b.lobe
+                        * (b.delta[2] - 0.84 * b.delta[3] + 0.64 * b.delta[4] - 0.45 * b.delta[5]);
+                }
+                let base = (b.delta[0] + b.delta[K]) * 0.5;
+                b.impulse = 0.;
+                if !k.stroke.is_some_and(|s| s.tick < p.tick + u64::from(p.sub))
+                    || !b.contact_step(k, p.tick, p.sub, dt, p.soft, xb, loss)
+                {
+                    if !b.course.silent && f.group(0) {
+                        let (bend, drag) = b.course.bend();
+                        for j in [0, K] {
+                            b.delta[j] -= bend * b.spring[j] * b.x[j];
+                        }
+                        if f.on(60) && k.midi >= 31 {
+                            let force = 0.00035 * b.spring[0] * (b.x[0] - b.x[K]);
+                            b.delta[0] -= force;
+                            b.delta[K] += force;
+                        }
+                        // Viscous transfer between the two halves of the second
+                        // partial. Equal and opposite impulses leave the mean alone.
+                        if b.exchange != 0. {
+                            let slip = b.exchange * (b.delta[1] - b.delta[K + 1]);
+                            b.delta[1] -= slip;
+                            b.delta[K + 1] += slip;
+                        }
+                        loss += drag;
+                    }
+                    b.advance(xb, loss);
+                } else if b.landing > 0. {
+                    if b.mechanism {
+                        b.bottom = ((0.006 - 0.0008 * b.landing) / dt as f32) as u32;
+                        b.impact = b.landing * 0.00026;
+                    } else {
+                        self.knocks[0].v += b.landing * 0.00026;
+                    }
+                    b.landing = 0.;
+                }
+                if b.bottom > 0 {
+                    b.bottom -= 1;
+                    if b.bottom == 0 {
+                        self.knocks[0].v += if self.concert.on(244) && k.held {
+                            0.75 * b.impact
+                        } else {
+                            b.impact
+                        };
+                        if k.held {
+                            rail += b.impact * 0.18;
+                        }
                     }
                 }
-            }
-            if satellite {
-                direct += b.radiation
-                    * b.side.advance(
-                        xb,
-                        b.impulse,
-                        2. * dt as f32 * loss * b.pad[0],
-                        if b.mechanism { p.soft as f32 } else { 0. },
-                        base,
-                    );
-            }
-            if f.group(0) {
-                direct += b
-                    .course
-                    .ring(b.impulse, direct, 2. * dt as f32 * loss * b.pad[0]);
-            }
-            if f.0 != 0 {
-                drive[if k.midi < 49 {
-                    0
-                } else if k.midi < 77 {
-                    1
+                if satellite {
+                    direct += b.radiation
+                        * b.side.advance(
+                            xb,
+                            b.impulse,
+                            2. * dt as f32 * loss * b.pad[0],
+                            if b.mechanism { p.soft as f32 } else { 0. },
+                            base,
+                        );
+                }
+                if f.group(0) {
+                    direct += b
+                        .course
+                        .ring(b.impulse, direct, 2. * dt as f32 * loss * b.pad[0]);
+                }
+                if self.voicing & 32 != 0 {
+                    direct *= b.bloom.read();
+                }
+                if f.0 != 0 {
+                    drive[if k.midi < 49 {
+                        0
+                    } else if k.midi < 77 {
+                        1
+                    } else {
+                        2
+                    }] += direct;
+                    edge += b.course.rebound;
+                    b.course.rebound = 0.;
+                }
+                if mask & 1 != 0 && k.midi < 54 {
+                    let pad = if p.tick < k.cut_until { 50. } else { 0. };
+                    wound[usize::from(k.midi - 21)][sample] =
+                        (b.impulse, 50. * (k.env * k.env) as f32 + pad);
+                }
+                crown_load += b.crown_gain * b.impulse;
+                if study & BODY != 0 {
+                    zones[usize::from(k.midi >= 49)] += bridge_sound;
+                    impact += b.impulse * b.radiation * dt as f32 * 0.18 / k.string.mass as f32;
+                }
+                if study & FIELD != 0 {
+                    let pan = b.side.pan();
+                    y[0] += direct * (1. - pan);
+                    y[1] += direct * pan;
                 } else {
-                    2
-                }] += direct;
-                edge += b.course.rebound;
-                b.course.rebound = 0.;
-            }
-            if mask & 1 != 0 && k.midi < 54 {
-                let pad = if p.tick < k.cut_until { 50. } else { 0. };
-                wound[usize::from(k.midi - 21)][sample] =
-                    (b.impulse, 50. * (k.env * k.env) as f32 + pad);
-            }
-            crown_load += b.crown_gain * b.impulse;
-            if study & BODY != 0 {
-                zones[usize::from(k.midi >= 49)] += bridge_sound;
-                impact += b.impulse * b.radiation * dt as f32 * 0.18 / k.string.mass as f32;
-            }
-            if study & FIELD != 0 {
-                let pan = b.side.pan();
-                y[0] += direct * (1. - pan);
-                y[1] += direct * pan;
-            } else {
-                y[usize::from(k.midi >= 64)] += direct;
+                    y[usize::from(k.midi >= 64)] += direct;
+                }
             }
         }
         if study & BODY != 0 {

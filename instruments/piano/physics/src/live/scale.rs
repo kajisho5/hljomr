@@ -207,16 +207,16 @@ impl Scale {
 // one-way reductions. Spring constants are prewarped for the output rate.
 #[derive(Default)]
 pub(super) struct Satellites {
-    x: [f32; 4],
-    v: [f32; 4],
-    g: [f32; 4],
-    loss: [f32; 4],
+    pub(super) x: [f32; 4],
+    pub(super) v: [f32; 4],
+    pub(super) g: [f32; 4],
+    pub(super) loss: [f32; 4],
     hit: [f32; 4],
-    load: [f32; 4],
-    return_gain: f32,
-    last: f32,
-    delayed: f32,
-    pan: f32,
+    pub(super) load: [f32; 4],
+    pub(super) return_gain: f32,
+    pub(super) last: f32,
+    pub(super) delayed: f32,
+    pub(super) pan: f32,
 }
 impl Satellites {
     #[cfg(test)]
