@@ -163,17 +163,24 @@ impl Course {
             kick + 0.035 * motion,
         ];
         let mut out = 0.;
-        let mut energy = 0.;
+
         for i in 0..4 {
             let a = self.gain[i] * drive[i] - self.g[i] * self.x[i];
             let d = self.drag[i] + if i == 2 { pad } else { 0. };
             self.v[i] += a - d * (self.v[i] + 0.5 * a);
             self.x[i] += self.v[i];
-            out += self.v[i];
-            energy += self.v[i].abs() + self.x[i].abs();
+        }
+        for v in self.v {
+            out += v;
         }
         self.envelope *= self.decay;
-        if energy < 1e-11 && self.envelope < 1e-8 {
+        if self.envelope < 1e-8 && {
+            let mut energy = 0.;
+            for i in 0..4 {
+                energy += self.v[i].abs() + self.x[i].abs();
+            }
+            energy < 1e-11
+        } {
             self.silent = true;
             self.x = [0.; 4];
             self.v = [0.; 4];

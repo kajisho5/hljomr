@@ -140,3 +140,13 @@ pub extern "C" fn treble(mask: u8) -> bool {
 pub extern "C" fn grand(mask: u32) -> bool {
     VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|v| v.live.grand(mask)))
 }
+
+/// Select the lower-latency scheduler before the first event.
+#[no_mangle]
+pub extern "C" fn realtime() -> usize {
+    VOICE.with_borrow_mut(|slot| slot.as_mut().map_or(0, |p| p.clock.realtime()))
+}
+#[no_mangle]
+pub extern "C" fn concert(mask: u32) -> bool {
+    VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|p| p.live.concert(mask)))
+}

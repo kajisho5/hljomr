@@ -2,6 +2,7 @@
 use super::{J, K, Key, Piano, Voicing, climate::Climate};
 use std::f64::consts::PI;
 
+mod concert;
 mod grand;
 pub mod horizon;
 mod modes;
@@ -32,6 +33,7 @@ struct Bank {
     radiation: f32,
     scale: f32,
     crown_gain: f32,
+    second: f32,
     speed_loss: f32,
     impulse: f32,
     side: scale::Satellites,
@@ -93,6 +95,7 @@ fn project(projection: &[f32; J], panel: &[f32; J]) -> f32 {
 impl Bank {
     fn configure(&mut self, key: &Key, dt: f64) {
         self.sync = true;
+        self.second = 0.35;
         if self.felt_seconds == 0. {
             self.felt_seconds = 0.00017;
             self.unloading = 0.84;
@@ -422,7 +425,7 @@ impl Upper {
             return 0.;
         }
         let mut out = 0.;
-        let mut activity = 0.;
+
         for i in 0..N {
             let drag = self.loss[i] * (1. + 1.75 * wear) + dt * pad;
             let a = self.gain[i] * impulse - self.spring[i] * self.pos[i];
@@ -432,9 +435,16 @@ impl Upper {
         // Keep the recurrence independent of the ordered output sums.
         for i in 0..N {
             out += self.speed[i];
-            activity += self.speed[i].abs() + self.pos[i].abs();
         }
-        self.active = activity > 1e-10;
+        // The activity sum has only nonnegative terms. Its first term
+        // alone can prove the bank must remain active.
+        self.active = self.speed[0].abs() + self.pos[0].abs() > 1e-10 || {
+            let mut activity = 0.;
+            for i in 0..N {
+                activity += self.speed[i].abs() + self.pos[i].abs();
+            }
+            activity > 1e-10
+        };
         out
     }
     fn clear(&mut self) {
@@ -448,11 +458,29 @@ impl Upper {
 struct StrikeTable {
     geometry: Scale,
     band: [f64; K],
+    last_shape: Option<(u8, f64, f32)>,
+}
+#[derive(Clone, Copy)]
+struct Tail {
+    upper: [(f32, f32); 33],
+    drive: [f32; 3],
+    edge: f32,
+}
+impl Default for Tail {
+    fn default() -> Self {
+        Self {
+            upper: [(0., 0.); 33],
+            drive: [0.; 3],
+            edge: 0.,
+        }
+    }
 }
 pub struct Live {
     study_mask: u32,
+    concert: concert::Voicing,
     experiment: u8,
     crown: treble::Crown,
+    wood: concert::Wood,
     burst: Option<(u64, u8)>,
     strikes: Box<[StrikeTable]>,
     felt_weight: [f64; K],
@@ -494,8 +522,10 @@ impl Live {
             .into_boxed_slice();
         Ok(Self {
             study_mask: 0,
+            concert: Default::default(),
             experiment: 0,
             crown: treble::Crown::new(dt),
+            wood: concert::Wood::new(dt),
             burst: None,
             strikes: piano
                 .keys
@@ -503,6 +533,7 @@ impl Live {
                 .map(|k| StrikeTable {
                     geometry: Scale::model(k.midi),
                     band: [0.; K],
+                    last_shape: None,
                 })
                 .collect(),
             felt_weight: std::array::from_fn(|i| {
@@ -723,6 +754,7 @@ impl Live {
             treble::voice(&mut settings, self.experiment);
             let profile = grand::Profile(self.study_mask);
             profile.tune(&mut settings, scale, b);
+            self.concert.tune(&mut settings, scale);
             b.course
                 .tune(&mut settings, scale, self.field.flags, self.dt);
             b.course.wire(profile, k.midi);
@@ -740,8 +772,10 @@ impl Live {
             }
             b.optimized = profile.on(200);
             b.configure(&settings, self.dt);
+            b.second = self.concert.participation(k.midi);
             b.crown_gain =
                 (settings.radiation_gain / settings.string.mass * ease((midi - 76.) / 29.)) as f32;
+            table.last_shape = None;
             table.band = b
                 .frequency
                 .map(|w| 1. - ease((w / (2. * PI) - 15000.) / 3000.));
@@ -867,12 +901,17 @@ impl Live {
                     &mut width,
                     &mut stiffness,
                 );
+                self.concert
+                    .crown(key, v, &mut point, &mut width, &mut stiffness);
+                s.hit *= self.concert.touch(v, b.last_hit.map(age));
                 s.stiffness *= stiffness;
                 if self.experiment & 2 != 0 {
                     let t = ease((f64::from(key) - 76.) / 29.);
                     s.stiffness *= 1. + t * (0.38 * v * v - 0.14);
                 }
-                if f.on(97) {
+                let shape = (velocity, self.piano.soft, self.wear);
+                if f.on(97) && self.strikes[i].last_shape != Some(shape) {
+                    self.strikes[i].last_shape = Some(shape);
                     let shift = 0.005 * self.piano.soft + point;
                     let geometry = self.strikes[i].geometry;
                     let m = &mut self.piano.keys[i].string;
@@ -955,6 +994,7 @@ impl Live {
     }
     pub fn silence(&mut self) {
         self.crown.clear();
+        self.wood.clear();
         self.burst = None;
         self.piano.silence_resonance();
         self.chassis.clear();
@@ -1018,15 +1058,50 @@ impl Live {
         }
     }
     pub fn process(&mut self, frames: &mut [Radiation]) {
-        for frame in frames {
-            *frame = self.step();
+        // The wound overtones and final radiation never feed the bridge.
+        // Only these two stages may be tiled across time. Keep both the
+        // sample order of every oscillator and the sum order of each output.
+        const TILE: usize = 32;
+        let mut inputs = [Tail::default(); TILE];
+        for chunk in frames.chunks_mut(TILE) {
+            let work = &mut inputs[..chunk.len()];
+            if self.field.flags.0 == horizon::ALL && self.study == 511 && self.mask == 7 {
+                for (y, t) in chunk.iter_mut().zip(&mut *work) {
+                    *y = self.step::<true>(t);
+                }
+            } else {
+                for (y, t) in chunk.iter_mut().zip(&mut *work) {
+                    *y = self.step::<false>(t);
+                }
+            }
+            if self.mask & 1 != 0 {
+                for bank in [&mut self.upper, &mut self.extra]
+                    .into_iter()
+                    .take(if self.study & BASS != 0 { 2 } else { 1 })
+                {
+                    for (j, u) in bank.iter_mut().enumerate() {
+                        for (y, t) in chunk.iter_mut().zip(&*work) {
+                            let (force, pad) = t.upper[j];
+                            y[0] += u.tick(force, pad, self.wear, self.dt as f32);
+                        }
+                    }
+                }
+            }
+            for (y, t) in chunk.iter_mut().zip(&*work) {
+                self.finish(y, t);
+            }
         }
     }
-
-    fn step(&mut self) -> Radiation {
+    fn step<const FULL: bool>(&mut self, tail: &mut Tail) -> Radiation {
+        let study = if FULL { 511 } else { self.study };
+        let mask = if FULL { 7 } else { self.mask };
         let dt = self.dt;
         let p = &mut self.piano;
-        let f = self.field.flags;
+        let f = if FULL {
+            Flags(horizon::ALL)
+        } else {
+            self.field.flags
+        };
         let mut drive = [0.; 3];
         let mut edge = 0.;
         let was = p.pedal;
@@ -1044,7 +1119,8 @@ impl Live {
         let mut zones = [0.; 2];
         let mut impact = 0.;
         let mut crown_load = 0.;
-        let satellite = self.study & (UNISON | DUPLEX) != 0;
+        let mut rail = 0.;
+        let satellite = study & (UNISON | DUPLEX) != 0;
         let panel = p.panel.map(|r| r.x as f32);
         for (b, k) in self.banks.iter_mut().zip(p.keys.iter_mut()) {
             let mut target = if k.held || k.captured || k.midi >= if b.mechanism { 90 } else { 89 }
@@ -1099,7 +1175,7 @@ impl Live {
             }
 
             let v = if k.midi >= 31 {
-                0.5 * (b.delta[0] + b.delta[K] - 0.35 * (b.delta[1] + b.delta[K + 1]))
+                0.5 * (b.delta[0] + b.delta[K] - b.second * (b.delta[1] + b.delta[K + 1]))
             } else {
                 b.delta[0] - 0.35 * b.delta[1]
             };
@@ -1107,7 +1183,9 @@ impl Live {
             let mut direct = b.radiation * v + bridge_sound;
             let base = (b.delta[0] + b.delta[K]) * 0.5;
             b.impulse = 0.;
-            if k.stroke.is_none() || !b.contact_step(k, p.tick, p.sub, dt, p.soft, xb, loss) {
+            if !k.stroke.is_some_and(|s| s.tick < p.tick + u64::from(p.sub))
+                || !b.contact_step(k, p.tick, p.sub, dt, p.soft, xb, loss)
+            {
                 if !b.course.silent && f.group(0) {
                     let (bend, drag) = b.course.bend();
                     for j in [0, K] {
@@ -1140,7 +1218,14 @@ impl Live {
             if b.bottom > 0 {
                 b.bottom -= 1;
                 if b.bottom == 0 {
-                    self.knocks[0].v += b.impact;
+                    self.knocks[0].v += if self.concert.on(244) && k.held {
+                        0.75 * b.impact
+                    } else {
+                        b.impact
+                    };
+                    if k.held {
+                        rail += b.impact * 0.18;
+                    }
                 }
             }
             if satellite {
@@ -1169,12 +1254,17 @@ impl Live {
                 edge += b.course.rebound;
                 b.course.rebound = 0.;
             }
+            if mask & 1 != 0 && k.midi < 54 {
+                let pad = if p.tick < k.cut_until { 50. } else { 0. };
+                tail.upper[usize::from(k.midi - 21)] =
+                    (b.impulse, 50. * (k.env * k.env) as f32 + pad);
+            }
             crown_load += b.crown_gain * b.impulse;
-            if self.study & BODY != 0 {
+            if study & BODY != 0 {
                 zones[usize::from(k.midi >= 49)] += bridge_sound;
                 impact += b.impulse * b.radiation * dt as f32 * 0.18 / k.string.mass as f32;
             }
-            if self.study & FIELD != 0 {
+            if study & FIELD != 0 {
                 let pan = b.side.pan();
                 y[0] += direct * (1. - pan);
                 y[1] += direct * pan;
@@ -1182,39 +1272,7 @@ impl Live {
                 y[usize::from(k.midi >= 64)] += direct;
             }
         }
-        if self.mask & 1 != 0 {
-            for ((u, b), k) in self
-                .upper
-                .iter_mut()
-                .zip(self.banks.iter())
-                .zip(p.keys.iter())
-            {
-                let pad = if p.tick < k.cut_until { 50. } else { 0. };
-                y[0] += u.tick(
-                    b.impulse,
-                    50. * (k.env * k.env) as f32 + pad,
-                    self.wear,
-                    dt as f32,
-                );
-            }
-        }
-        if self.study & BASS != 0 && self.mask & 1 != 0 {
-            for ((u, b), k) in self
-                .extra
-                .iter_mut()
-                .zip(self.banks.iter())
-                .zip(p.keys.iter())
-            {
-                let pad = if p.tick < k.cut_until { 50. } else { 0. };
-                y[0] += u.tick(
-                    b.impulse,
-                    50. * (k.env * k.env) as f32 + pad,
-                    self.wear,
-                    dt as f32,
-                );
-            }
-        }
-        if self.study & BODY != 0 {
+        if study & BODY != 0 {
             y[2] += self.body.sample(zones[0], zones[1], impact);
         }
         if self.experiment & 8 != 0 {
@@ -1222,6 +1280,11 @@ impl Live {
                 .crown
                 .radiate(crown_load, grand::Profile(self.study_mask).on(197));
         }
+        if self.concert.on(241) {
+            // The rib pickup and bridge pickup have opposite polarity.
+            y[2] -= 0.062 * zones[1];
+        }
+        y[2] += self.wood.sample(self.concert, crown_load, rail);
         p.tick += u64::from(p.sub);
         let frame: f64 = p.panel.iter().map(|r| r.x * r.c * 0.17).sum();
         let mount = p.kb * (frame - p.floor.x);
@@ -1238,9 +1301,17 @@ impl Live {
         for m in &mut self.knocks {
             y[2] += self.mechanical * m.sample();
         }
-        if f.0 != 0 {
+        tail.drive = drive;
+        tail.edge = edge;
+        y
+    }
+    fn finish(&mut self, y: &mut Radiation, tail: &Tail) {
+        let dt = self.dt;
+        let drive = tail.drive;
+        let edge = tail.edge;
+        if self.field.flags.0 != 0 {
             self.field.output(
-                &mut y,
+                y,
                 drive,
                 edge,
                 ((0.5 + 0.04 * (self.environment.0 - 20.)) * 0.606 * 0.32 / (344. * 344. * dt))
@@ -1248,9 +1319,8 @@ impl Live {
             );
         }
         if self.trials.0 >> 10 != 0 {
-            self.chassis.radiate(drive, &mut y);
+            self.chassis.radiate(drive, y);
         }
-        y
     }
 }
 
