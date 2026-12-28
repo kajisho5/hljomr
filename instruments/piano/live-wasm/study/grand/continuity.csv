@@ -1,0 +1,7 @@
+rate,delay_frames,first_frame,min_reserve,identical_frames,optimizer_error_db
+44100,353,533,22,13021,identical
+48000,384,580,39,14171,identical
+88200,706,1067,89,26030,identical
+96000,768,1161,114,28331,identical
+176400,1412,2135,242,52049,identical
+192000,1536,2323,259,56651,identical

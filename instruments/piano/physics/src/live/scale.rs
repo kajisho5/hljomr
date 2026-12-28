@@ -270,6 +270,37 @@ impl Satellites {
                 (2. * dt * [s.damping[0] * 0.93, s.damping[0] * 0.58, 12., 23.][i]) as f32;
         }
     }
+    // The duplex modes are driven resonators, not copies of the main
+    // strings. Move their pitches partway towards the dispersive partials.
+    pub fn segments(&mut self, p: super::grand::Profile, k: &Key, dt: f64) {
+        let t = super::grand::Profile::high(k.midi);
+        if t == 0. {
+            return;
+        }
+        let s = &k.string;
+        let base = (s.w2[0].powi(2) - s.split[0].powi(2)).sqrt().sqrt();
+        for (j, term, ratio) in [(2, 189, 2.035), (3, 190, 3.107)] {
+            if !p.on(term) || s.w2[j - 1] <= 0. {
+                continue;
+            }
+            let w0 = base * ratio;
+            let w = w0 + 0.72 * t * (s.w2[j - 1].sqrt() - w0);
+            let g = 4. * (w * dt * 0.5).sin().powi(2);
+            let c = (g / self.g[j] as f64 * (w0 / w).powi(2)) as f32;
+            self.g[j] = g as f32;
+            self.hit[j] *= c;
+            self.load[j] *= c;
+            self.loss[j] *= 1. - 0.24 * t as f32;
+        }
+        if p.on(191) {
+            // Slower orthogonal decay and a small transfer into the tail.
+            self.hit[1] *= 1. + 0.65 * t as f32;
+            self.loss[1] *= 1. - 0.21 * t as f32;
+        }
+        if p.on(193) {
+            self.hit[0] *= 1. - 0.12 * t as f32;
+        }
+    }
     #[inline(always)]
     pub fn reaction(&self) -> f32 {
         self.x[0] * self.return_gain

@@ -2,18 +2,18 @@
 use super::{Bank, K, Key, Live, N, Row, dot, ease};
 
 #[derive(Default)]
+#[repr(C, align(16))]
 pub(super) struct Contact {
     spring: Row,
     pos: Row,
     delta: Row,
-    accel: f32,
     link: Row,
     divisor: Row,
-    pub loss: Option<f32>,
-
-    pub batch: bool,
     read: Row,
     push: Row,
+    accel: f32,
+    pub loss: Option<f32>,
+    pub batch: bool,
 }
 impl Contact {
     pub fn configure(&mut self, k: &Key, dt: f64) {
@@ -109,9 +109,13 @@ impl Crown {
             m.clear()
         }
     }
-    pub fn radiate(&mut self, load: f32) -> f32 {
+    pub fn radiate(&mut self, load: f32, rib: bool) -> f32 {
         let mut sound = 0.;
-        for (m, amount) in self.modes.iter_mut().zip([0.017, -0.032, 0.024]) {
+        for (m, amount) in self.modes.iter_mut().zip(if rib {
+            [0.026, -0.044, 0.018]
+        } else {
+            [0.017, -0.032, 0.024]
+        }) {
             m.v += amount * load;
             sound += m.sample();
         }
@@ -155,9 +159,13 @@ impl Bank {
             }
         }
         let drive = b.link.map(|a| a * bridge);
+        // Keep the modal states local across the four hammer ticks. Rounding
+        // and force accumulation stay in the same order as in the reference.
+        let mut pos = b.pos;
+        let mut delta = b.delta;
         for t in tick..tick + u64::from(sub) {
             let b = &self.hit;
-            let gap = k.pos - weight * f64::from(dot(&b.pos, &b.read));
+            let gap = k.pos - weight * f64::from(dot(&pos, &b.read));
             let force = self.impact_force(
                 gap,
                 s.stiffness,
@@ -172,12 +180,14 @@ impl Bank {
             let b = &mut self.hit;
             let load = (force * weight) as f32;
             for i in 0..N {
-                let a = drive[i] + b.push[i] * load - b.spring[i] * b.pos[i];
-                b.delta[i] = (b.delta[i] + a) * b.divisor[i];
-                b.pos[i] += b.delta[i];
+                let a = drive[i] + b.push[i] * load - b.spring[i] * pos[i];
+                delta[i] = (delta[i] + a) * b.divisor[i];
+                pos[i] += delta[i];
             }
         }
         let b = &mut self.hit;
+        b.pos = pos;
+        b.delta = delta;
         for i in 0..N {
             self.delta[i] = b.pos[i] - self.x[i];
         }

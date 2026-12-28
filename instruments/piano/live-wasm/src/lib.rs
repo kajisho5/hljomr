@@ -1,9 +1,11 @@
 //! One browser audio processor owns one instance. Allocate only on init.
 use nocturne_physics::live::{Live, Radiation};
 use std::cell::RefCell;
+mod clock;
 const BLOCK: usize = 128;
 struct Instrument {
     live: Live,
+    clock: clock::Clock,
     output: [Radiation; BLOCK],
 }
 thread_local! {
@@ -17,6 +19,7 @@ pub extern "C" fn init(rate: u32, spread: f64, coupling: f64) -> *const Radiatio
     VOICE.with_borrow_mut(|slot| {
         slot.insert(Instrument {
             live,
+            clock: clock::Clock::new(rate),
             output: [[0.; 3]; BLOCK],
         })
         .output
@@ -37,15 +40,44 @@ pub extern "C" fn environment(temp: f64, rh: f64, hours: f64, pitch: u16) -> boo
 pub extern "C" fn event(kind: u8, key: u8, value: u8) {
     VOICE.with_borrow_mut(|slot| {
         if let Some(p) = slot {
-            match kind {
-                1 => {
-                    p.live.note_on(key, value);
-                }
-                0 => p.live.release(key, value),
-                _ => p.live.control(kind, value),
+            if kind == 120 {
+                p.clock.reset();
             }
+            dispatch(&mut p.live, kind, key, value);
         }
     });
+}
+
+fn dispatch(live: &mut Live, kind: u8, key: u8, value: u8) {
+    match kind {
+        1 => {
+            live.note_on(key, value);
+        }
+        0 => live.release(key, value),
+        _ => live.control(kind, value),
+    }
+}
+
+// These two calls form one independent hand-input protocol. A full event
+// queue is an explicit failure, never an instruction to steal voices.
+#[no_mangle]
+pub extern "C" fn queue_key(kind: u8, key: u8, value: u8) -> bool {
+    VOICE.with_borrow_mut(|slot| {
+        slot.as_mut()
+            .is_some_and(|p| p.clock.push([kind, key, value]))
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn perform(n: usize) -> usize {
+    if n == 0 || n > BLOCK {
+        return 0;
+    }
+    VOICE.with_borrow_mut(|slot| {
+        let Some(p) = slot else { return 0 };
+        p.clock.render(&mut p.live, &mut p.output[..n]);
+        p.clock.minimum
+    })
 }
 
 #[no_mangle]
@@ -102,4 +134,9 @@ pub extern "C" fn resonance(mask: u32) -> bool {
 #[no_mangle]
 pub extern "C" fn treble(mask: u8) -> bool {
     VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|v| v.live.treble(mask)))
+}
+
+#[no_mangle]
+pub extern "C" fn grand(mask: u32) -> bool {
+    VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|v| v.live.grand(mask)))
 }
