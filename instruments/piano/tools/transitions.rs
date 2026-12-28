@@ -144,6 +144,13 @@ pub fn takes() -> Vec<Take> {
         vec![down, on, on2, off, (6007, off2.1), cut2, (16383, cut.1)],
     );
     add("pending_only", vec![down, (ACTION - 171, on.1), cut]);
+    // EXP25. A cancelled secondary hammer has no release tail of its own.
+    let cancel = (ACTION - 30, Midi([0x81, 72, 0]));
+    add("cancel_before_cut", vec![down, on, off, other, cancel, cut]);
+    add(
+        "cancel_after_tail",
+        vec![down, on, bass, bass_off, off, other, cancel, cut, last],
+    );
     all
 }
 

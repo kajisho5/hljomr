@@ -302,6 +302,21 @@ unsafe fn audition(p: &Plugin, mode: &str) {
         std::fs::write(format!("results/{name}.f32"), pcm).unwrap();
     };
     match mode {
+        "--cut-history" => {
+            for (name, start) in [("cancelled", 37500), ("sounding", 11629)] {
+                let mut events = [
+                    (0, Midi([0xb0, 64, 127])),
+                    (257, Midi([0x90, 48, 92])),
+                    (start, Midi([0x91, 67, 90])),
+                    (24137, Midi([0x80, 48, 0])),
+                    (37800, Midi([0x81, 67, 0])),
+                    (38400, Midi([0xb0, 120, 0])),
+                    (81600, Midi([0xb1, 120, 0])),
+                ];
+                events.sort_by_key(|e| e.0);
+                save(name, 115200, &events);
+            }
+        }
         "--listen" => {
             for (name, second) in [("solo", false), ("duet", true)] {
                 let mut events = vec![(0, Midi([0xb0, 64, 127])), (257, Midi([0x90, 48, 92]))];
@@ -371,7 +386,7 @@ unsafe fn audition(p: &Plugin, mode: &str) {
             }
         }
         _ => panic!(
-            "expected --listen, --bass, --keys, --velocity, --layer V, --full-layer V or --register V"
+            "expected --cut-history, --listen, --bass, --keys, --velocity, --layer V, --full-layer V or --register V"
         ),
     }
 }

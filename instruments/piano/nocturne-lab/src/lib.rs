@@ -13,6 +13,7 @@ struct Nocturne {
     owners: [u16; 88],
     // A previous strike still contributes to the panel after another
     // channel takes the same key. Never use held fingers alone for CC120.
+    // Released sound only. Held keys, including pending strikes, are tracked separately.
     sources: u16,
     released: [u64; 16],
     pedal: bool,
@@ -62,10 +63,15 @@ impl Nocturne {
         let held = &mut self.held[index];
         let bit = 1u16 << channel;
         if on {
+            // A real strike can be replaced before the finger is lifted.
+            let replaced = *held & bit != 0 && !piano.strike_pending(key);
             if piano.note_on(key, f64::from(force)) {
                 *held |= bit;
                 self.owners[index] = bit;
-                self.sources |= bit;
+                if replaced {
+                    self.sources |= bit;
+                    self.released[usize::from(channel)] = piano.frame();
+                }
                 // A strike at exactly the cut time takes precedence.
                 if self.remaining == self.fade_frames {
                     self.remaining = 0;
@@ -74,7 +80,12 @@ impl Nocturne {
             }
         } else if *held & bit != 0 {
             *held &= !bit;
-            self.released[usize::from(channel)] = piano.frame();
+            // Do not create or refresh a tail when this release cancels
+            // an unstarted hammer. Earlier releases keep their timestamps.
+            if *held != 0 || self.owners[index] != bit || !piano.strike_pending(key) {
+                self.sources |= bit;
+                self.released[usize::from(channel)] = piano.frame();
+            }
             if *held == 0 {
                 piano.note_off(key);
             }
@@ -92,9 +103,9 @@ impl Effect for Nocturne {
         };
         if key.is_none() {
             self.expire_releases();
-            let active = self.sources & mask;
+            let active = self.held.iter().fold(self.sources, |bits, &key| bits | key);
             self.sources &= !mask;
-            if active != 0 && self.sources == 0 {
+            if active & mask != 0 && active & !mask == 0 {
                 self.remaining = self.fade_frames;
             }
         }
@@ -116,17 +127,18 @@ impl Effect for Nocturne {
         }
     }
     fn damper(&mut self, depth: u8) {
-        if !self.pedal && depth != 0 {
+        let lifting = f64::from(depth) / 127. > Piano::DAMPER_START;
+        if !self.pedal && lifting {
             self.expire_releases();
         }
         if self.pedal
-            && depth == 0
+            && !lifting
             && let Some(p) = &self.piano
         {
             // A sustained release starts its tail at pedal lift.
             self.released.fill(p.frame());
         }
-        self.pedal = depth != 0;
+        self.pedal = lifting;
         if let Some(piano) = self.piano.as_mut() {
             piano.damper(f64::from(depth) / 127.0);
             self.started |= depth != 0;
@@ -196,3 +208,89 @@ impl Effect for Nocturne {
     }
 }
 volund::plugin!(Nocturne);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn instrument() -> Nocturne {
+        Nocturne {
+            piano: Some(Piano::keyboard(48000).unwrap()),
+            fade_frames: 144,
+            ..Nocturne::default()
+        }
+    }
+
+    fn play(p: &mut Nocturne, frames: usize) {
+        let mut buf = [[0.; 8]; 512];
+        let piano = p.piano.as_mut().unwrap();
+        for _ in 0..frames / 512 {
+            piano.process(&mut buf);
+        }
+        piano.process(&mut buf[..frames % 512]);
+    }
+
+    #[test]
+    fn cancelled_other_hammer_cannot_block_last_cut() {
+        let mut p = instrument();
+        p.key(0, 60, true, 0.7);
+        play(&mut p, 1600);
+        p.key(0, 60, false, 0.);
+        p.key(1, 72, true, 0.7);
+        play(&mut p, 575);
+        p.key(1, 72, false, 0.);
+        p.cut(Some(0), None);
+        assert_eq!(p.remaining, p.fade_frames);
+    }
+
+    #[test]
+    fn cancelled_restrike_cannot_erase_earlier_tail() {
+        let mut p = instrument();
+        p.key(1, 72, true, 0.7);
+        play(&mut p, 1600);
+        p.key(1, 72, false, 0.);
+        p.key(0, 60, true, 0.7);
+        play(&mut p, 1600);
+        p.key(0, 60, false, 0.);
+        p.key(1, 72, true, 0.7);
+        play(&mut p, 575);
+        p.key(1, 72, false, 0.);
+        p.cut(Some(0), None);
+        assert_eq!(p.remaining, 0);
+        p.cut(Some(1), None);
+        assert_eq!(p.remaining, p.fade_frames);
+    }
+
+    #[test]
+    fn sub_threshold_pedal_does_not_renew_release_history() {
+        let mut p = instrument();
+        p.key(0, 60, true, 0.7);
+        play(&mut p, 1600);
+        p.key(0, 60, false, 0.);
+        p.damper(15);
+        play(&mut p, 3000);
+        p.damper(0);
+        assert_eq!(p.released[0], 1600);
+    }
+
+    #[test]
+    fn release_history_expires_at_fifteen_seconds_after_repedal() {
+        let mut p = instrument();
+        p.key(1, 60, true, 0.7);
+        play(&mut p, 1600);
+        p.key(1, 60, false, 0.);
+        p.damper(127);
+        play(&mut p, 3000);
+        p.damper(0);
+        play(&mut p, 3000);
+        p.damper(64);
+        play(&mut p, 3000);
+        p.damper(0);
+        play(&mut p, 15 * 48000 - 1);
+        p.expire_releases();
+        assert_eq!(p.sources, 2);
+        play(&mut p, 1);
+        p.expire_releases();
+        assert_eq!(p.sources, 0);
+    }
+}

@@ -11,7 +11,7 @@ NAMES = """cut uncut tail held_cut lift calm up up_lift shared shared_lift
            transfer transfer_control transfer_cut pending pending_control
            other_key other_key_control same_frame same_control
            low low_control high high_control released last dry_last during during_control
-           three overlap pending_only""".split()
+           three overlap pending_only cancel_before_cut cancel_after_tail""".split()
 
 
 FADE = 144  # 3 ms at 48 kHz
@@ -122,3 +122,8 @@ for name in ("reset", "bypass_up", "bypass_down"):
     assert np.any(x[AGAIN:RELEASE]), f"{name}: no sound on next strike"
     np.testing.assert_array_equal(x[AGAIN:], fresh[AGAIN:], err_msg=name)
 print("Reset and both bypass returns match a fresh strike through release")
+
+# EXP25. A pending strike on another pitch cannot reserve the soundboard.
+check_stop(audio["cancel_before_cut"], ACTION)
+check_stop(audio["cancel_after_tail"], 16383)
+assert np.any(audio["cancel_after_tail"][ACTION + FADE:16383])

@@ -491,6 +491,14 @@ impl Piano {
         });
         true
     }
+    /// True only while releasing the final finger would cancel this hammer.
+    pub fn strike_pending(&self, midi: u8) -> bool {
+        !self.scheduled
+            && (21..=108).contains(&midi)
+            && self.keys[(midi - 21) as usize]
+                .stroke
+                .is_some_and(|s| self.tick < s.tick)
+    }
     pub fn note_off(&mut self, midi: u8) {
         if !self.scheduled && (21..=108).contains(&midi) {
             let k = &mut self.keys[(midi - 21) as usize];
@@ -516,6 +524,9 @@ impl Piano {
             k.cut_until = self.tick + (0.120 / self.dt).round() as u64;
         }
     }
+    /// Pedal travel below this point does not raise any damper.
+    pub const DAMPER_START: f64 = 0.12;
+
     pub fn damper(&mut self, v: f64) {
         if !self.scheduled && v.is_finite() {
             self.target = v.clamp(0., 1.);
@@ -593,7 +604,7 @@ impl Piano {
             let lift = if k.held || k.captured || k.midi >= 89 {
                 1.
             } else {
-                ((self.pedal - 0.12) / 0.75).clamp(0., 1.)
+                ((self.pedal - Self::DAMPER_START) / 0.75).clamp(0., 1.)
             };
             k.env += ((1. - lift) - k.env).clamp(-dt / 0.007, dt / 0.018);
             let mut xb = 0.;
