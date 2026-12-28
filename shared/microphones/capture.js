@@ -124,11 +124,11 @@ const Capture = (() => {
           set(c.load.gain,e.voltage);
           for(const [stage,hz] of [[c.coil,e.corner],[c.bias,e.recovery]]){
             stage.type=hz?"highpass":"peaking";
-            set(stage.frequency,hz||1000);set(stage.Q,-3);set(stage.gain,0);
+            set(stage.frequency,hz||1000);stage.Q.value=hz?-3:1;set(stage.gain,0);
           }
         }
         if(c.drive!==m.drive){
-          c.preamp.curve=m.drive?saturation(m.drive):null;
+          if(m.drive||c.drive)c.preamp.curve=m.drive?saturation(m.drive):null;
           c.preamp.oversample=m.drive?"2x":"none";
           c.drive=m.drive;
         }

@@ -71,3 +71,17 @@ test("detail keeps old paths intact, scales axial modes and separates loads",()=
   assert.equal(Capture.circuit("flat",0).recovery,0);
   assert(Capture.circuit("ribbon",1).recovery>0);
 });
+test("bypassing electrical filters leaves finite unity peaking filters",()=>{
+  const param=()=>({value:1,setTargetAtTime(v){this.value=v;}});
+  const node=()=>({gain:param(),Q:param(),frequency:param(),delayTime:param(),pan:param(),connect(){},disconnect(){}});
+  const filters=[];
+  const ac={createBiquadFilter(){const f=node();filters.push(f);return f;},
+    createDelay:node,createStereoPanner:node,createGain:node,createWaveShaper:node};
+  const api={toneStage(){return {input:node(),output:node(),apply(){}};}};
+  const rack=Capture.rack(ac,[],node(),node(),api,true);
+  for (const [voicing,drive] of [["flat",0],["dynamic",1],["condenser",0],["flat",0]]) {
+    rack.apply([{voicing,drive,rays:[],pan:0}],true);
+    assert(filters.filter(f=>f.type==="peaking").every(f=>f.Q.value>0));
+  }
+  rack.dispose();
+});
