@@ -14,6 +14,19 @@ pub(super) struct Design {
 }
 
 impl Live {
+    /// EXP801. Balance the observed partials without modifying the force loop.
+    pub fn balance(&mut self, value: u32) -> bool {
+        if value > 1 {
+            return false;
+        }
+        if self.balance == (value != 0) {
+            return true;
+        }
+        self.balance = value != 0;
+        let (t, h, d, a) = self.environment;
+        self.set_environment(t, h, d, a).is_ok()
+    }
+
     /// Wound radiation, hammer footprint, bridge, decay, plate and case.
     pub fn reduction(&mut self, bits: u32) -> bool {
         if bits > 63 {
@@ -145,6 +158,20 @@ pub(super) fn load(gain: f32, velocity: u8) -> f32 {
     gain * (0.18 + 0.82 * v * v)
 }
 
+// Attenuate only the velocity readout. Do not attenuate the hammer,
+// the bridge, or the force driving the soundboard.
+pub(super) fn balance(b: &mut Bank, key: u8) {
+    let k = f64::from(key);
+    let bass = 1. - ease((k - 25.) / 5.);
+    b.wound_gain *= 1. - 0.40 * bass as f32;
+    b.winding = load(b.wound_gain, b.pickup.velocity);
+    let body = ease((k - 57.) / 10.) * (1. - ease((k - 71.) / 8.));
+    let shoulder = ease((k - 84.) / 6.) * (1. - ease((k - 92.) / 5.));
+    let gain = (1. - 0.40 * body - 0.29 * shoulder) as f32;
+    b.lobe *= gain;
+    b.second *= gain;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -191,5 +218,21 @@ mod tests {
         assert!(p.banks[7].winding > 0.);
         p.control(120, 0);
         assert!(p.banks.iter().all(|b| b.winding == 0.));
+    }
+
+    #[test]
+    fn balance_changes_the_readout_but_keeps_string_motion() {
+        let mut a = piano(63);
+        let mut b = piano(63);
+        assert!(b.balance(1) && !b.balance(2));
+        assert_ne!(chord(&mut a), chord(&mut b));
+        for (x, y) in a.banks.iter().zip(b.banks.iter()) {
+            assert_eq!(x.delta, y.delta);
+            assert_eq!(x.x, y.x);
+        }
+        a.control(120, 0);
+        b.control(120, 0);
+        assert!(b.balance(0));
+        assert_eq!(chord(&mut a), chord(&mut b));
     }
 }

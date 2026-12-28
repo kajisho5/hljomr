@@ -526,6 +526,7 @@ pub struct Live {
     experiment: u8,
     crown: treble::Crown,
     wood: concert::Wood,
+    balance: bool,
     design: reduction::Design,
     projection: projection::Projection,
     rim: afterglow::Rim,
@@ -578,6 +579,7 @@ impl Live {
             experiment: 0,
             crown: treble::Crown::new(dt),
             wood: concert::Wood::new(dt),
+            balance: false,
             design: Default::default(),
             projection: projection::Projection::new(dt),
             rim: afterglow::Rim::new(dt),
@@ -869,6 +871,9 @@ impl Live {
             );
             self.projection.configure(b, midi, self.dt);
             self.design.voice(b, k.midi, scale);
+            if self.balance {
+                reduction::balance(b, k.midi);
+            }
             if self.afterglow & 64 != 0 && self.study != 0 {
                 afterglow::unison(b, k.midi, b.pickup.velocity, self.dt);
             }
