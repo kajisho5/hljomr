@@ -8,6 +8,7 @@ mod flight;
 mod grand;
 pub mod horizon;
 mod modes;
+mod paths;
 mod plate;
 mod projection;
 mod radiation;
@@ -506,18 +507,25 @@ const TILE: usize = 32;
 type Wound = [[(f32, f32); TILE]; 33];
 #[derive(Clone, Copy)]
 struct Tail {
+    #[cfg(feature = "path-probe")]
+    stage: [Radiation; 6],
     drive: [f32; 3],
     edge: f32,
 }
 impl Default for Tail {
     fn default() -> Self {
         Self {
+            #[cfg(feature = "path-probe")]
+            stage: [[0.; 3]; 6],
             drive: [0.; 3],
             edge: 0.,
         }
     }
 }
 pub struct Live {
+    #[cfg(feature = "path-probe")]
+    /// Incremental three-point radiation at the last processed sample.
+    pub last_paths: [Radiation; 11],
     study_mask: u32,
     concert: concert::Voicing,
     radiation: u8,
@@ -526,6 +534,8 @@ pub struct Live {
     experiment: u8,
     crown: treble::Crown,
     wood: concert::Wood,
+    paths_mask: u8,
+    batching: bool,
     balance: bool,
     design: reduction::Design,
     projection: projection::Projection,
@@ -571,6 +581,8 @@ impl Live {
             .collect::<Vec<_>>()
             .into_boxed_slice();
         Ok(Self {
+            #[cfg(feature = "path-probe")]
+            last_paths: [[0.; 3]; 11],
             study_mask: 0,
             concert: Default::default(),
             radiation: 0,
@@ -579,6 +591,8 @@ impl Live {
             experiment: 0,
             crown: treble::Crown::new(dt),
             wood: concert::Wood::new(dt),
+            paths_mask: 0,
+            batching: false,
             balance: false,
             design: Default::default(),
             projection: projection::Projection::new(dt),
@@ -725,6 +739,10 @@ impl Live {
         hours: f64,
         pitch: u16,
     ) -> Result<(), &'static str> {
+        if self.batching {
+            // Only fixed, validated preset setters call this during setup.
+            return Ok(());
+        }
         if !matches!(pitch, 440 | 442) {
             return Err("expected 440 or 442 Hz");
         }
@@ -732,6 +750,7 @@ impl Live {
         let mut exposure = Climate::default();
         exposure.advance(temp, rh, hours)?;
         self.environment = (temp, rh, hours, pitch);
+        self.chassis.loss = (self.projection.mask & 3) | ((self.paths_mask & 32) >> 3);
         self.field.extended = self.design.mask & 16 != 0
             && self.field.flags.0 == horizon::ALL
             && self.field.count == 36;
@@ -841,6 +860,7 @@ impl Live {
             b.optimized = profile.on(200);
             self.design.bridge(&mut settings, scale, self.coupling);
             self.design.decay(&mut settings);
+            paths::tune(self.paths_mask, &mut settings);
             b.configure(&settings, self.dt);
             b.second = self.concert.participation(k.midi);
             b.crown_gain =
@@ -874,8 +894,12 @@ impl Live {
             if self.balance {
                 reduction::balance(b, k.midi);
             }
+            if self.paths_mask != 0 {
+                paths::project(self.paths_mask, b, midi, self.dt);
+            }
             if self.afterglow & 64 != 0 && self.study != 0 {
                 afterglow::unison(b, k.midi, b.pickup.velocity, self.dt);
+                paths::soft(self.paths_mask, b, k.midi);
             }
             k.hammer_mass = settings.hammer_mass;
             k.string = settings.string;
@@ -950,6 +974,7 @@ impl Live {
             }
             if changed && self.afterglow & 64 != 0 && self.study != 0 {
                 afterglow::unison(b, key, velocity, self.dt);
+                paths::soft(self.paths_mask, b, key);
             }
         }
         if let Some(s) = self.piano.keys[i].stroke.as_mut() {
@@ -1461,6 +1486,10 @@ impl Live {
                 }
             }
         }
+        #[cfg(feature = "path-probe")]
+        {
+            tail.stage[0] = y;
+        }
         if study & BODY != 0 {
             y[2] += self.body.sample(zones[0], zones[1], impact);
         }
@@ -1474,8 +1503,16 @@ impl Live {
             y[2] -= 0.062 * zones[1];
         }
         y[2] += self.wood.sample(self.concert, crown_load, rail);
+        #[cfg(feature = "path-probe")]
+        {
+            tail.stage[1] = y;
+        }
         if self.afterglow & 32 != 0 {
             y[2] += self.rim.read(rim_load);
+        }
+        #[cfg(feature = "path-probe")]
+        {
+            tail.stage[2] = y;
         }
         p.tick += u64::from(p.sub);
         let frame: f64 = p.panel.iter().map(|r| r.x * r.c * 0.17).sum();
@@ -1490,11 +1527,23 @@ impl Live {
             r.step(force[j] as f64 / compression - mount * 0.17 * r.c, dt, 0.);
             y[2] += (0.128 * r.v * p.readout[j]) as f32;
         }
+        #[cfg(feature = "path-probe")]
+        {
+            tail.stage[3] = y;
+        }
         for m in &mut self.knocks {
             y[2] += self.mechanical * m.sample();
         }
+        #[cfg(feature = "path-probe")]
+        {
+            tail.stage[4] = y;
+        }
         if self.projection.mask != 0 {
             self.projection.emit(&mut y, rail_load, case_load);
+        }
+        #[cfg(feature = "path-probe")]
+        {
+            tail.stage[5] = y;
         }
         tail.drive = drive;
         tail.edge = edge;
@@ -1502,6 +1551,11 @@ impl Live {
     }
     fn finish(&mut self, y: &mut Radiation, tail: &Tail) {
         let dt = self.dt;
+        #[cfg(feature = "path-probe")]
+        {
+            self.last_paths[..6].copy_from_slice(&tail.stage);
+            self.last_paths[6] = *y;
+        }
         let drive = tail.drive;
         let edge = tail.edge;
         if self.field.flags.0 != 0 {
@@ -1513,8 +1567,28 @@ impl Live {
                     as f32,
             );
         }
+        #[cfg(feature = "path-probe")]
+        {
+            if self.field.flags.0 != 0 {
+                self.last_paths[7] = self.field.plate_out;
+                self.last_paths[8] = self.field.case_out;
+            } else {
+                self.last_paths[7] = *y;
+                self.last_paths[8] = *y;
+            }
+            self.last_paths[9] = *y;
+        }
         if self.trials.0 >> 10 != 0 {
             self.chassis.radiate(drive, y);
+        }
+        #[cfg(feature = "path-probe")]
+        {
+            self.last_paths[10] = *y;
+            for i in (1..11).rev() {
+                for j in 0..3 {
+                    self.last_paths[i][j] -= self.last_paths[i - 1][j];
+                }
+            }
         }
     }
 }
