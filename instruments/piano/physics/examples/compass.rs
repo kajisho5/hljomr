@@ -7,6 +7,9 @@ fn main() {
         .map(|s| s.parse().unwrap())
         .unwrap_or(0);
     assert!(piano.registers(mask));
+    if let Some(flags) = std::env::args().nth(2) {
+        assert!(piano.study(flags.parse().unwrap()));
+    }
     let mut frames = vec![[0.; 3]; 2048];
     let mut peak = 0f32;
     let mut quiet = f32::MAX;

@@ -8,6 +8,21 @@ const Capture = (() => {
   const surfaces = {
     timber: [0.78, 5600], stone: [0.91, 10000], textile: [0.43, 2100],
   };
+  // Proposed pressure reflection coefficients, bass/mid/treble.
+  const bands = { timber:[0.86,0.78,0.63], stone:[0.95,0.91,0.87], textile:[0.79,0.43,0.2] };
+  function axial(room) {
+    const c=air(room.temp,room.rh).speed;
+    return [room.width,room.depth,room.height].map(length=>c/(2*length));
+  }
+  // Velocity pickups have a differentiating zero below the load corner.
+  // AC coupling also returns the saturated output to its resting bias.
+  function circuit(kind,drive) {
+    const [ohms,corner,body,db] = ({
+      condenser:[50,8,11800,1.1], dynamic:[280,64,5600,1.7],
+      ribbon:[190,42,3800,-1.2], flat:[0,0,1000,0]
+    })[kind];
+    return {voltage:2000/(2000+ohms),corner,body,db,recovery:drive?6+drive*12:0};
+  }
   function air(temp, rh) {
     if (!(temp >= 10 && temp <= 35 && rh >= 25 && rh <= 80))
       throw new RangeError("air");
@@ -25,7 +40,7 @@ const Capture = (() => {
     const result=[];
     function route(point, material, factor) {
       const p=pickup(point), [r,hz]=surfaces[material];
-      result.push({delay:p.distance/gas.speed,
+      result.push({...(room.detail?{bands:bands[material]}:{}),delay:p.distance/gas.speed,
         level:factor*r*p.amplitude, hz:hz*10**(-p.distance*gas.attenuation/20)});
     }
     for(const side of [-1,1]){
@@ -51,7 +66,7 @@ const Capture = (() => {
       return x/Math.sqrt(1+k*k*x*x);
     });
   }
-  function rack(ac,points,mono,bus,api){
+  function rack(ac,points,mono,bus,api,detail=false){
     const channels=[];
     function channel(){
       const tone=api.toneStage(ac);
@@ -60,12 +75,22 @@ const Capture = (() => {
         gain.gain.value=0;
         filter.type="lowpass";filter.Q.value=-3;
         source.connect(delay);delay.connect(filter);filter.connect(gain);gain.connect(tone.input);
-        return {source,delay,filter,gain};
+        if(!detail)return {source,delay,filter,gain};
+        const low=ac.createBiquadFilter(),high=ac.createBiquadFilter();
+        low.type="lowshelf";low.frequency.value=400;
+        high.type="highshelf";high.frequency.value=3700;
+        filter.disconnect();filter.connect(low);low.connect(high);high.connect(gain);
+        return {source,delay,filter,gain,low,high};
       }
       const rays=[...points.map(path),...Array.from({length:8},()=>path(mono))];
       const membrane=ac.createBiquadFilter(), preamp=ac.createWaveShaper(), pan=ac.createStereoPanner();
       tone.output.connect(membrane);membrane.connect(preamp);preamp.connect(pan);pan.connect(bus);
-      return {rays,tone,membrane,preamp,pan};
+      if(!detail)return {rays,tone,membrane,preamp,pan};
+      const body=ac.createBiquadFilter(),coil=ac.createBiquadFilter(),load=ac.createGain(),bias=ac.createBiquadFilter();
+      body.type="peaking";body.Q.value=0.9;
+      membrane.disconnect();membrane.connect(body);body.connect(coil);coil.connect(load);load.connect(preamp);
+      preamp.disconnect();preamp.connect(bias);bias.connect(pan);
+      return {rays,tone,membrane,preamp,pan,body,coil,load,bias};
     }
     function apply(settings,enabled){
       const previous=channels.length;
@@ -73,9 +98,14 @@ const Capture = (() => {
       channels.forEach((c,i)=>{
         const set=(param,v)=>{if(i>=previous)param.value=v;else param.setTargetAtTime(v,ac.currentTime,0.025);};
         const m=settings[i];
-        c.rays.forEach(({delay,filter,gain},j)=>{
+        c.rays.forEach(({delay,filter,gain,low,high},j)=>{
           const ray=m?.rays[j];
           if(ray){
+            if(detail){
+              const [a,b,c]=ray.bands||[1,1,1];
+              set(low.gain,20*Math.log10(a/b));
+              set(high.gain,20*Math.log10(c/b)+(ray.tilt||0));
+            }
             set(delay.delayTime,ray.delay);
             set(filter.frequency,Math.min(ray.hz,ac.sampleRate*0.48));
           }
@@ -88,6 +118,15 @@ const Capture = (() => {
         c.membrane.type=spec?"lowpass":"peaking";
         set(c.membrane.frequency,spec?.[0]??1000);
         set(c.membrane.Q,spec?20*Math.log10(spec[1]):1);
+        if(detail){
+          const e=circuit(m.voicing,m.drive);
+          set(c.body.frequency,e.body);set(c.body.gain,e.db);
+          set(c.load.gain,e.voltage);
+          for(const [stage,hz] of [[c.coil,e.corner],[c.bias,e.recovery]]){
+            stage.type=hz?"highpass":"peaking";
+            set(stage.frequency,hz||1000);set(stage.Q,-3);set(stage.gain,0);
+          }
+        }
         if(c.drive!==m.drive){
           c.preamp.curve=m.drive?saturation(m.drive):null;
           c.preamp.oversample=m.drive?"2x":"none";
@@ -105,6 +144,6 @@ const Capture = (() => {
     }
     return {apply,dispose};
   }
-  return {air,paths,saturation,capsules,surfaces,rack};
+  return {air,paths,saturation,capsules,surfaces,rack,axial,circuit,bands};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=Capture;

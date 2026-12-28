@@ -12,6 +12,7 @@ const ptr = m.init(rate, 2, 1);
 assert(ptr);
 const mask = Number(process.argv[3] || 0);
 if (mask) assert(m.registers(mask));
+if (process.argv[4]) assert(m.study(Number(process.argv[4])));
 const out = new Float32Array(m.memory.buffer, ptr, 384);
 
 function block(y, start) {

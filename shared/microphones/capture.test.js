@@ -61,3 +61,13 @@ test("preamplifier stays monotonic and symmetric with no DC offset", () => {
     if (amount) assert(curve.at(-1) < 1);
   }
 });
+test("detail keeps old paths intact, scales axial modes and separates loads",()=>{
+  const old=rays(), current=rays({detail:true});
+  assert(!old[0].bands);
+  assert.deepEqual(current[0].bands,Capture.bands.stone);
+  assert.deepEqual(current[5].bands,Capture.bands.textile);
+  assert.equal(Capture.axial(room)[0],2*Capture.axial({...room,width:32})[0]);
+  assert(Capture.circuit("dynamic",1).voltage<Capture.circuit("condenser",1).voltage);
+  assert.equal(Capture.circuit("flat",0).recovery,0);
+  assert(Capture.circuit("ribbon",1).recovery>0);
+});
