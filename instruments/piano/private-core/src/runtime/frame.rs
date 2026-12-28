@@ -317,7 +317,10 @@ impl Frame {
     /// The start of a cell. Call it after the knobs have moved on
     pub(crate) fn grid(&mut self) {
         let bypass = self.bypassed();
-        if !bypass && self.warm > 0 {
+        // The final warm-up grid still holds the dry signal. Schedule the next
+        // grid to begin fading back even if no further parameter changes arrive.
+        let warming = !bypass && self.warm > 0;
+        if warming {
             self.warm -= 1; // a product with latency lets the dry sound out until its inside is filled
             self.bypass_fade.hold(1.0);
         } else {
@@ -349,7 +352,7 @@ impl Frame {
             && (!has_delta || self.delta_fade.is(0.0))
             && (!has_mix || (p.mix.flat() && p.mix.now() == 100.0))
             && (!has_output || (p.output.flat() && p.output.now() == 0.0));
-        self.busy = has_auto || self.warm > 0 || !self.bypass_fade.is_still() || (has_delta && !self.delta_fade.is_still());
+        self.busy = has_auto || warming || !self.bypass_fade.is_still() || (has_delta && !self.delta_fade.is_still());
     }
 
     fn update_auto_gain(&mut self) {

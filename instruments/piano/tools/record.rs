@@ -4,6 +4,14 @@
 #[path = "../private-core/src/formats/clap/abi.rs"]
 mod abi;
 use abi::*;
+mod transitions;
+use transitions::{ACTION, BLOCKS, BYPASS_ID, FRAMES, InputEvent};
+
+enum Incoming {
+    Midi(MidiEvent),
+    Param(ParamValue),
+}
+
 use std::ffi::{CStr, CString, c_char, c_void};
 use std::io::Write;
 use std::ptr::{null, null_mut};
@@ -16,12 +24,15 @@ unsafe extern "C" {
 }
 unsafe extern "C" fn count(events: *const InputEvents) -> u32 {
     // SAFETY: ctx points to the vector created for this synchronous call.
-    unsafe { (*(*events).ctx.cast::<Vec<MidiEvent>>()).len() as u32 }
+    unsafe { (*(*events).ctx.cast::<Vec<Incoming>>()).len() as u32 }
 }
 unsafe extern "C" fn get(events: *const InputEvents, i: u32) -> *const Header {
     // SAFETY: the vector and its elements live until process returns.
-    let list = unsafe { &*(*events).ctx.cast::<Vec<MidiEvent>>() };
-    list.get(i as usize).map_or(null(), |m| &m.header)
+    let list = unsafe { &*(*events).ctx.cast::<Vec<Incoming>>() };
+    list.get(i as usize).map_or(null(), |m| match m {
+        Incoming::Midi(v) => &v.header,
+        Incoming::Param(v) => &v.header,
+    })
 }
 unsafe extern "C" fn push(_: *const OutputEvents, _: *const Header) -> bool {
     true
@@ -98,7 +109,6 @@ fn main() {
                 &[-1, 127]
             };
             for &depth in trials {
-                let mut samples = Vec::new();
                 let short = depth < 0;
                 let end = if short {
                     rate / 16
@@ -127,70 +137,11 @@ fn main() {
                         (69913, [0xb1, 121, 0]),
                     ]
                 };
-                let mut offset = 0;
-                for size in [31, 1, 127, 257, 17, 64].into_iter().cycle() {
-                    if offset == end + 512 {
-                        break;
-                    }
-                    if offset == end {
-                        (p.reset)(p);
-                    }
-                    let n = size.min(if offset < end {
-                        end - offset
-                    } else {
-                        end + 512 - offset
-                    });
-                    let mut list: Vec<MidiEvent> = sound
-                        .iter()
-                        .filter(|(time, _)| (offset..offset + n).contains(time))
-                        .map(|&(t, data)| MidiEvent {
-                            header: Header {
-                                size: std::mem::size_of::<MidiEvent>() as u32,
-                                time: (t - offset) as u32,
-                                space: 0,
-                                kind: MIDI,
-                                flags: 0,
-                            },
-                            port: 0,
-                            data,
-                        })
-                        .collect();
-                    let events = InputEvents {
-                        ctx: (&raw mut list).cast(),
-                        size: Some(count),
-                        get: Some(get),
-                    };
-                    let output = OutputEvents {
-                        ctx: null_mut(),
-                        try_push: Some(push),
-                    };
-                    let mut left = [f32::NAN; 257];
-                    let mut right = [f32::NAN; 257];
-                    let mut data = [left.as_mut_ptr(), right.as_mut_ptr()];
-                    let mut buffer = AudioBuffer {
-                        data32: data.as_mut_ptr(),
-                        data64: null_mut(),
-                        channels: 2,
-                        latency: 0,
-                        constant_mask: 0,
-                    };
-                    let block = Process {
-                        steady_time: offset as i64,
-                        frames: n as u32,
-                        transport: null(),
-                        inputs: null(),
-                        outputs: &mut buffer,
-                        input_count: 0,
-                        output_count: 1,
-                        in_events: &events,
-                        out_events: &output,
-                    };
-                    assert_ne!((p.process)(p, &block), PROCESS_ERROR);
-                    assert!(left[..n].iter().all(|x| x.is_finite()));
-                    assert_eq!(left[..n], right[..n]);
-                    samples.extend_from_slice(&left[..n]);
-                    offset += n;
-                }
+                let sound: Vec<_> = sound
+                    .into_iter()
+                    .map(|(t, m)| (t, InputEvent::Midi(m)))
+                    .collect();
+                let samples = render(p, &sound, &[31, 1, 127, 257, 17, 64], end + 512, Some(end));
                 if short {
                     assert!(
                         samples.iter().all(|&x| x == 0.),
@@ -217,6 +168,21 @@ fn main() {
                     }
                 }
             }
+            if rate == 48000 {
+                for take in transitions::takes() {
+                    for size in BLOCKS {
+                        (p.reset)(p);
+                        let samples = render(
+                            p,
+                            &take.events,
+                            &[size],
+                            FRAMES,
+                            take.reset.then_some(ACTION),
+                        );
+                        transitions::save("clap", take.name, size, &samples);
+                    }
+                }
+            }
             (p.stop_processing)(p);
             (p.deactivate)(p);
         }
@@ -224,4 +190,92 @@ fn main() {
         (entry.deinit)();
         assert_eq!(dlclose(h), 0);
     }
+}
+
+// SAFETY: p must be active and processing, with max_frames >= all requested sizes.
+unsafe fn render(
+    p: &Plugin,
+    sound: &[(usize, InputEvent)],
+    sizes: &[usize],
+    end: usize,
+    reset: Option<usize>,
+) -> Vec<f32> {
+    let mut samples = Vec::with_capacity(end);
+    let mut offset = 0;
+    for &size in sizes.iter().cycle() {
+        if offset == end {
+            break;
+        }
+        if reset == Some(offset) {
+            unsafe { (p.reset)(p) };
+        }
+        let n = size.min(reset.filter(|&t| t > offset).unwrap_or(end) - offset);
+        let mut list: Vec<Incoming> = sound
+            .iter()
+            .filter(|(t, _)| (offset..offset + n).contains(t))
+            .map(|&(t, event)| {
+                let header = |kind, size: usize| Header {
+                    size: size as u32,
+                    time: (t - offset) as u32,
+                    space: CORE_SPACE,
+                    kind,
+                    flags: 0,
+                };
+                match event {
+                    InputEvent::Midi(data) => Incoming::Midi(MidiEvent {
+                        header: header(MIDI, size_of::<MidiEvent>()),
+                        port: 0,
+                        data,
+                    }),
+                    InputEvent::Bypass(on) => Incoming::Param(ParamValue {
+                        header: header(PARAM_VALUE, size_of::<ParamValue>()),
+                        param: BYPASS_ID,
+                        cookie: null_mut(),
+                        note: -1,
+                        port: -1,
+                        channel: -1,
+                        key: -1,
+                        value: f64::from(on),
+                    }),
+                }
+            })
+            .collect();
+        let events = InputEvents {
+            ctx: (&raw mut list).cast(),
+            size: Some(count),
+            get: Some(get),
+        };
+        let output = OutputEvents {
+            ctx: null_mut(),
+            try_push: Some(push),
+        };
+        let mut left = [f32::NAN; 257];
+        let mut right = [f32::NAN; 257];
+        let mut data = [left.as_mut_ptr(), right.as_mut_ptr()];
+        let mut buffer = AudioBuffer {
+            data32: data.as_mut_ptr(),
+            data64: null_mut(),
+            channels: 2,
+            latency: 0,
+            constant_mask: 0,
+        };
+        let block = Process {
+            steady_time: offset as i64,
+            frames: n as u32,
+            transport: null(),
+            inputs: null(),
+            outputs: &mut buffer,
+            input_count: 0,
+            output_count: 1,
+            in_events: &events,
+            out_events: &output,
+        };
+        assert_ne!(unsafe { (p.process)(p, &block) }, PROCESS_ERROR);
+        assert!(left[..n].iter().all(|x| x.is_finite()));
+        assert_eq!(left[..n], right[..n]);
+        samples.extend_from_slice(&left[..n]);
+        offset += n;
+    }
+
+    samples
 }

@@ -1,6 +1,6 @@
 # HLJOMR ｜ ヒョームル
 
-楽器の物理モデリングを研究する非公開プロジェクト。仮称は古ノルド語の [hljómr](https://oldnorsedictionary.com/home/word/hljomr)（音・旋律）に由来する。初めの音源はグランドピアノの **Nocturne Lab**。実装言語はRust。プラグインの構築と検査には [VOLUND](https://github.com/kajisho5/volund) を用いる。
+楽器の物理モデリングを研究するプロジェクト。仮称は古ノルド語の [hljómr](https://oldnorsedictionary.com/home/word/hljomr)（音・旋律）に由来する。初めの音源はグランドピアノの **Nocturne Lab**。実装言語はRust。プラグインの構築と検査には [VOLUND](https://github.com/kajisho5/volund) を用いる。
 
 **再開する人は [AGENTS.md](AGENTS.md) と [docs/HANDOFF.md](docs/HANDOFF.md) を読む。** 最新の作業、再現手順、根拠、未検証項目、次の検査を引き継ぎ文書にまとめた。
 
@@ -16,14 +16,25 @@
 
 ### iPhoneから次の作業を依頼する
 
-> HLJOMRのAGENTS.mdとdocs/HANDOFF.mdを読み、最新の履歴と進行中のPRを照合してください。I-018で未確認のCC120とバイパス復帰を、まず実プラグインで再現検査してください。変更した場合は理由、結果、未確認点を記録し、VOLUNDに共通の不足があれば公開可能な最小例だけをIssue化してください。
+> HLJOMRのAGENTS.mdとdocs/HANDOFF.mdを読み、最新の履歴と進行中のPRを照合してください。I-018の実験09を起点に、CC120の対象範囲と他チャンネルの保持を検討してください。変更した場合は理由、結果、未確認点を記録し、VOLUNDに共通の不足があれば公開可能な最小例だけをIssue化してください。
 
 ### 物理モデルの確認
 
 リポジトリ直下で実行する。VOLUNDのインストールはこの検査には不要。
 
 ```sh
-cargo test --locked --offline --release --manifest-path instruments/piano/physics/Cargo.toml --lib --test regression --test response
+RUSTC_WRAPPER=sccache cargo test --locked --offline --release --manifest-path instruments/piano/physics/Cargo.toml --lib --test regression --test response
 ```
 
-この研究は非公開。個々の第三者コードに適用される許諾と、独自の研究成果の取り扱いを区別する。製品配布・公開・特許出願の判断は未実施。
+### Linux の実プラグイン検査
+
+Rust 1.101.0、sccache、[固定版の VOLUND](https://github.com/kajisho5/volund/tree/afdc4ca5699f507e753d9b36fca50eb5db9c49af)、Python 3 と NumPy を用意する。
+
+```sh
+cd instruments/piano
+sh tools/verify.sh
+```
+
+音源と検査ホストのビルドに Cargo と sccache を使用。変更のない成果物は Cargo が再利用し、対象のライブラリは sccache がローカルで再利用する。コンパイラ本体は内部で rustc を使う。結果は results/ に出力。Drive の資料はアクセス制限付き。
+
+個々の第三者コードに適用される許諾と、独自の研究成果の取り扱いを区別する。製品の配布条件と特許出願の判断は未確定。
