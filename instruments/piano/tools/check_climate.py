@@ -39,7 +39,7 @@ def vibration(name, time):
     return dict(phase=round(float(phase), 2), contact_rms=float(np.sqrt(np.mean(contact**2))))
 
 
-def pack(name, tag, x, gain):
+def pack(name, tag, x, gain, dest=DEST):
     from scipy.signal import resample_poly
     from pack_unison import compress_pcm
 
@@ -48,7 +48,7 @@ def pack(name, tag, x, gain):
     y[-960:] *= np.linspace(1, 0, 960)
     assert np.max(abs(y)) < .95
     pcm = np.rint(y * 32767).astype("<i2")
-    (DEST / f"{name}-{tag}.bin").write_bytes(compress_pcm(pcm))
+    (dest / f"{name}-{tag}.bin").write_bytes(compress_pcm(pcm))
 
 
 def controls(name, reference_hz):

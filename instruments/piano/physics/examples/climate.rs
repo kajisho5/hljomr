@@ -1,5 +1,8 @@
-//! EXP-PNO-20. Run from instruments/piano. No wall clock or random offsets.
-use nocturne_physics::{Piano, climate::Climate};
+//! EXP-PNO-20 and 21. Run from instruments/piano. No wall clock or random offsets.
+use nocturne_physics::{
+    Piano,
+    climate::{Climate, PanelCoordinate, PanelFactors},
+};
 use std::io::{BufWriter, Write};
 
 const RATE: u32 = 48000;
@@ -65,19 +68,72 @@ fn render(name: &str, c: Climate) {
 // Counterfactuals: change either the speaking length and tension, or the panel
 // modes. The open/damped difference always uses the standard 2-cent pair.
 fn controls(name: &str, strings: Climate, panel: Climate) {
-    let mut p = strings.probe_with_panel(RATE, &panel, &[]).unwrap();
+    measure(name, |overrides| {
+        strings.probe_with_panel(RATE, &panel, overrides).unwrap()
+    });
+}
+
+fn measure(name: &str, prepare: impl Fn(&[(u8, [f64; 2])]) -> Piano) {
+    let mut p = prepare(&[]);
     record(&mut p, name, "lift", 60, Some(72), 350);
     record(&mut p, name, "damped", 60, None, 350);
-    let mut tuned = strings
-        .probe_with_panel(RATE, &panel, &[(72, [1.54; 2])])
-        .unwrap();
+    let mut tuned = prepare(&[(72, [1.54; 2])]);
     record(&mut tuned, name, "c5", 72, None, 800);
     eprintln!("{name}");
+}
+
+fn panel_sweep() {
+    std::fs::create_dir_all("results/climate/panel").unwrap();
+    let mut jobs = vec![(50, 0)];
+    for rh in [30, 70] {
+        jobs.extend((1..8).map(|mask| (rh, mask)));
+    }
+    parallel(&jobs, |(rh, mask)| {
+        let reference = Climate::default();
+        let mut target = reference;
+        target.advance(20., f64::from(rh), 96.).unwrap();
+        let factors = PanelFactors {
+            mass: mask & 1 != 0,
+            stiffness: mask & 2 != 0,
+            loss: mask & 4 != 0,
+        };
+        measure(&format!("panel/{rh}-{mask}"), |overrides| {
+            reference
+                .probe_factors(RATE, &target, factors, overrides)
+                .unwrap()
+        });
+    });
+}
+
+fn matched_sweep() {
+    std::fs::create_dir_all("results/climate/panel").unwrap();
+    let jobs = [30, 70].map(|rh| {
+        [
+            (rh, "freq", PanelCoordinate::Frequency),
+            (rh, "mass", PanelCoordinate::Mass),
+        ]
+    });
+    parallel(jobs.as_flattened(), |(rh, label, coordinate)| {
+        let reference = Climate::default();
+        let mut target = reference;
+        target.advance(20., f64::from(rh), 96.).unwrap();
+        measure(&format!("panel/{rh}-{label}"), |overrides| {
+            reference
+                .probe_coordinate(RATE, &target, coordinate, overrides)
+                .unwrap()
+        });
+    });
 }
 
 fn main() {
     std::fs::create_dir_all("results/climate").unwrap();
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if args == ["--matched"] {
+        return matched_sweep();
+    }
+    if args == ["--panel"] {
+        return panel_sweep();
+    }
     assert!(args.is_empty() || args == ["--controls"]);
     if !args.is_empty() {
         std::thread::scope(|s| {
@@ -129,6 +185,11 @@ fn main() {
         .unwrap();
         jobs.push((name, c));
     }
+    parallel(&jobs, |(name, c)| render(name, c));
+}
+
+fn parallel<T: Copy + Sync>(jobs: &[T], run: impl Fn(T) + Sync) {
+    let run = &run;
     let workers = std::thread::available_parallelism()
         .map_or(1, usize::from)
         .min(4);
@@ -136,8 +197,8 @@ fn main() {
         for k in 0..workers {
             let batch = jobs.iter().skip(k).step_by(workers);
             s.spawn(move || {
-                for &(name, c) in batch {
-                    render(name, c);
+                for &job in batch {
+                    run(job);
                 }
             });
         }

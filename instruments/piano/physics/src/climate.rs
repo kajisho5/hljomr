@@ -79,29 +79,76 @@ impl Climate {
         panel: &Self,
         overrides: &[(u8, [f64; PAIRED])],
     ) -> Result<Piano, &'static str> {
-        let board = panel.scales();
-        let mixed = Scales {
-            panel_mass: board.panel_mass,
-            panel_frequency: board.panel_frequency,
-            panel_loss: board.panel_loss,
-            ..self.scales()
-        };
-        Piano::prepare_keyboard(rate, 2., 1., overrides, mixed)
+        self.probe_factors(rate, panel, PanelFactors::ALL, overrides)
     }
 
-    fn scales(&self) -> Scales {
+    /// EXP-PNO-21. Only the selected panel coefficients come from the
+    /// alternate exposure. String and bridge parameters always come from self.
+    #[cfg(feature = "motion-probe")]
+    pub fn probe_factors(
+        &self,
+        rate: u32,
+        panel: &Self,
+        factors: PanelFactors,
+        overrides: &[(u8, [f64; PAIRED])],
+    ) -> Result<Piano, &'static str> {
+        let mut base = self.material();
+        let other = panel.material();
+        if factors.mass {
+            base.mass = other.mass;
+        }
+        if factors.stiffness {
+            base.stiffness = other.stiffness;
+        }
+        if factors.loss {
+            base.loss = other.loss;
+        }
+        Piano::prepare_keyboard(rate, 2., 1., overrides, self.with_material(base))
+    }
+
+    /// EXP-PNO-21 follow-up. Hold damping ratio and the other modal
+    /// coordinate fixed, compensating stiffness as needed.
+    #[cfg(feature = "motion-probe")]
+    pub fn probe_coordinate(
+        &self,
+        rate: u32,
+        panel: &Self,
+        coordinate: PanelCoordinate,
+        overrides: &[(u8, [f64; PAIRED])],
+    ) -> Result<Piano, &'static str> {
+        let mut base = self.scales();
+        let other = panel.scales();
+        match coordinate {
+            PanelCoordinate::Frequency => base.panel_frequency = other.panel_frequency,
+            PanelCoordinate::Mass => base.panel_mass = other.panel_mass,
+        }
+        Piano::prepare_keyboard(rate, 2., 1., overrides, base)
+    }
+
+    fn material(&self) -> Material {
         let baseline = equilibrium(20., 50.);
         let dm = self.moisture - baseline;
         let dt = self.board - 20.;
-        let panel_mass = (100. + self.moisture) / (100. + baseline);
-        let stiffness = 1. - 0.012 * dm - 0.0015 * dt;
+        Material {
+            mass: (100. + self.moisture) / (100. + baseline),
+            stiffness: 1. - 0.012 * dm - 0.0015 * dt,
+            loss: 1. + 0.035 * dm,
+        }
+    }
+
+    fn scales(&self) -> Scales {
+        self.with_material(self.material())
+    }
+
+    fn with_material(&self, panel: Material) -> Scales {
+        let dm = self.moisture - equilibrium(20., 50.);
         Scales {
             support: 10.5e-6 * (self.plate - 20.),
             free: 11.5e-6 * (self.wire - 20.),
             bridge: 16e-6 * dm,
-            panel_mass,
-            panel_frequency: (stiffness / panel_mass).sqrt(),
-            panel_loss: 1. + 0.035 * dm,
+            panel_mass: panel.mass,
+            panel_frequency: (panel.stiffness / panel.mass).sqrt(),
+            panel_loss: panel.loss,
         }
     }
 
@@ -116,6 +163,37 @@ impl Climate {
     pub fn panel_frequency_ratio(&self) -> f64 {
         self.scales().panel_frequency
     }
+}
+
+struct Material {
+    mass: f64,
+    stiffness: f64,
+    loss: f64,
+}
+
+#[cfg(feature = "motion-probe")]
+#[derive(Clone, Copy)]
+pub enum PanelCoordinate {
+    Frequency,
+    Mass,
+}
+
+/// Independent selectors for modal mass, stiffness and damping ratio.
+#[cfg(feature = "motion-probe")]
+#[derive(Clone, Copy, Default)]
+pub struct PanelFactors {
+    pub mass: bool,
+    pub stiffness: bool,
+    pub loss: bool,
+}
+
+#[cfg(feature = "motion-probe")]
+impl PanelFactors {
+    pub const ALL: Self = Self {
+        mass: true,
+        stiffness: true,
+        loss: true,
+    };
 }
 
 #[derive(Clone, Copy)]
@@ -231,6 +309,90 @@ mod tests {
             let spread = 600. * ((s.w2[0] + s.split[0]) / (s.w2[0] - s.split[0])).log2();
             assert!((spread - 2.).abs() < 1e-9);
         }
+    }
+
+    #[cfg(feature = "motion-probe")]
+    #[test]
+    fn selecting_material_preserves_string_bank_and_independent_ratios() {
+        let mut source = Climate::default();
+        source.advance(28., 70., 24.).unwrap();
+        let mut target = Climate::default();
+        target.advance(20., 30., 96.).unwrap();
+        let reference = source.keyboard(48000, 2., 1., &[]).unwrap();
+        let changed = target.keyboard(48000, 2., 1., &[]).unwrap();
+        for mask in 0..8 {
+            let f = PanelFactors {
+                mass: mask & 1 != 0,
+                stiffness: mask & 2 != 0,
+                loss: mask & 4 != 0,
+            };
+            let mixed = source.probe_factors(48000, &target, f, &[]).unwrap();
+            for (a, b) in mixed.keys.iter().zip(&reference.keys) {
+                assert_eq!(a.string.w2, b.string.w2);
+                assert_eq!(a.string.split, b.string.split);
+                assert_eq!(a.string.bridge, b.string.bridge);
+            }
+            for (j, m) in mixed.panel.iter().enumerate() {
+                let pick = |on: bool| {
+                    if on {
+                        &changed.panel[j]
+                    } else {
+                        &reference.panel[j]
+                    }
+                };
+                assert_eq!(m.m, pick(f.mass).m);
+                let k = pick(f.stiffness);
+                let z = pick(f.loss);
+                assert!((m.m * m.w.powi(2) / (k.m * k.w.powi(2)) - 1.).abs() < 1e-12);
+                assert!((m.d / m.w - z.d / z.w).abs() < 1e-12);
+            }
+        }
+    }
+
+    #[cfg(feature = "motion-probe")]
+    #[test]
+    fn compensated_panel_moves_only_the_selected_coordinate() {
+        let r = Climate::default();
+        let mut c = r;
+        c.advance(20., 70., 96.).unwrap();
+        let base = r.keyboard(48000, 2., 1., &[]).unwrap();
+        let all = c.keyboard(48000, 2., 1., &[]).unwrap();
+        let mass = r
+            .probe_coordinate(48000, &c, PanelCoordinate::Mass, &[])
+            .unwrap();
+        let frequency = r
+            .probe_coordinate(48000, &c, PanelCoordinate::Frequency, &[])
+            .unwrap();
+        for i in 0..base.panel.len() {
+            assert_eq!(mass.panel[i].w, base.panel[i].w);
+            assert_eq!(mass.panel[i].m, all.panel[i].m);
+            assert_eq!(mass.panel[i].d, base.panel[i].d);
+            assert_eq!(frequency.panel[i].w, all.panel[i].w);
+            assert_eq!(frequency.panel[i].m, base.panel[i].m);
+            assert!((frequency.panel[i].d / frequency.panel[i].w - 0.068).abs() < 1e-12);
+        }
+    }
+
+    #[cfg(feature = "motion-probe")]
+    #[test]
+    fn panel_endpoints_match_climate_and_standard() {
+        let mut c = Climate::default();
+        c.advance(20., 70., 96.).unwrap();
+        let mut full = c.keyboard(48000, 2., 1., &[]).unwrap();
+        let mut mixed = c.probe_with_panel(48000, &c, &[]).unwrap();
+        let mut neutral = Climate::default()
+            .probe_factors(48000, &c, PanelFactors::default(), &[])
+            .unwrap();
+        let mut standard = Piano::keyboard(48000).unwrap();
+        let strike = |p: &mut Piano| {
+            p.note_on(72, 0.);
+            p.note_on(60, 0.9);
+            let mut x = vec![[0.; 8]; 2400];
+            p.process(&mut x);
+            x
+        };
+        assert_eq!(strike(&mut full), strike(&mut mixed));
+        assert_eq!(strike(&mut neutral), strike(&mut standard));
     }
 
     #[test]
