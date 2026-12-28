@@ -7,14 +7,14 @@ mkdir -p results
     cd nocturne-lab
     volund check --lang ja
     volund forge --no-window --lang ja
-    volund temper --quick --lang ja --json > ../results/quick.json || {
-        cat ../results/quick.json
-        exit 1
-    }
-    cat ../results/quick.json
 )
+# A validator timeout must not hide the independent host results, or vice versa.
+status=0
+(cd nocturne-lab && volund temper --quick --lang ja --json) > results/quick.json || status=$?
+cat results/quick.json
 sh tools/build-hosts.sh
 tools/target/release/check-clap
 tools/target/release/check-vst
 python3 tools/analyze.py
 python3 tools/check_transitions.py
+exit "$status"
