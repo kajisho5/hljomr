@@ -4,10 +4,10 @@ fn band(m: f64, a: f64, b: f64, c: f64, d: f64) -> f64 {
     ease((m - a) / (b - a)) * (1. - ease((m - c) / (d - c)))
 }
 impl Live {
-    /// Set up a new 801/900 instance. Rebuild all coefficients once, after
+    /// Set up a new 801/900/1000 instance. Rebuild all coefficients once, after
     /// the individual switches have cleared their own transient state.
     pub fn prepare_profile(&mut self, model: u32) -> bool {
-        if !matches!(model, 801 | 900) {
+        if !matches!(model, 801 | 900 | 1000) {
             return false;
         }
         self.batching = true;
@@ -24,7 +24,8 @@ impl Live {
             && self.projection(255)
             && self.reduction(63)
             && self.balance(1)
-            && self.paths(if model == 900 { 63 } else { 0 });
+            && self.paths(if model >= 900 { 63 } else { 0 })
+            && self.decay(if model == 1000 { 3 } else { 0 });
         self.batching = false;
         let (t, h, d, a) = self.environment;
         self.set_environment(t, h, d, a).is_ok() && valid
@@ -189,6 +190,7 @@ impl Live {
     pub fn winding_probe(&mut self, held: u8, factor: f32) -> f64 {
         assert!((21..=36).contains(&held));
         let i = usize::from(held - 21);
+        self.packed = false;
         self.banks[i].wound_gain *= factor;
         self.banks[i].winding *= factor;
         self.banks

@@ -190,3 +190,17 @@ pub extern "C" fn paths(mask: u32) -> bool {
 pub extern "C" fn prepare_profile(model: u32) -> bool {
     VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|v| v.live.prepare_profile(model)))
 }
+
+#[cfg(feature = "decay-probe")]
+#[no_mangle]
+pub extern "C" fn decay_probe(loss: f64, spread: f64, gain: f64) -> bool {
+    VOICE.with_borrow_mut(|slot| {
+        slot.as_mut()
+            .is_some_and(|v| v.live.decay_probe(loss, spread, gain))
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn decay(mask: u32) -> bool {
+    VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|v| v.live.decay(mask)))
+}

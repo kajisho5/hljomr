@@ -1,0 +1,2 @@
+model,notes,velocity,chunks,seconds,peak,first_s,max_gap_frames,tap_frames,longest_silent_frames
+1000,23760,120,72,36.00075,0.97000003,1.892088196,2.611244553918368e-10,1727802,0

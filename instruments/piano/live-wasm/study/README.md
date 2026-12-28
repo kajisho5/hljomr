@@ -1,11 +1,12 @@
 # ピアノ研究の実験一覧
 
-[プロジェクト](../../../../README.md) ｜ [試奏室900](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=900) ｜ [変更履歴](../../../../docs/HANDOFF.md)
+[プロジェクト](../../../../README.md) ｜ [試奏室1000](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1000) ｜ [変更履歴](../../../../docs/HANDOFF.md)
 
 実験番号は測定条件を含む。試奏室では比較用にまとめたモデルを選べる。過去の録音比較のうち、801以降は欠測と保留を合わせた9条件を評価対象から外している。
 
 |実験|主題と測定記録|
 |---|---|
+|907〜1000|[G6とG♯6の減衰、高域の倍音、自由振動の連続処理](decay/README.md) ｜ [全94件](decay/index.csv) ｜ [全鍵の比較](decay/keys.csv)|
 |901〜906|[低域の再検査、弱打の雑音、マイク配置、初期化と連打](paths/REVIEW.md)|
 |802〜900|[11経路の重なりと余韻](paths/README.md) ｜ [全99件](paths/index.csv) ｜ [全鍵の差](paths/keys.csv)|
 |801|[録音の監査、欠測の推定と直接放射](reduction/BALANCE.md)|

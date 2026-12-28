@@ -1,8 +1,21 @@
 # HLJOMR 引き継ぎ
 
-2026年12月29日 JST ｜ CHG-135〜140 ｜ I-026〜027 ｜ EXP-PNO-802〜906
+2026年12月29日 JST ｜ CHG-141〜144 ｜ I-028 ｜ EXP-PNO-907〜1000
 
 ## ここから再開
+
+[試奏室1000](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1000) は本人限定の第37版1036cfb。900との比較、MIDI、[連打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1000&listen=duet&live=burst)を使用できる。前回はmainの9bdf42b。今回は [PR #35](https://github.com/kajisho5/hljomr/pull/35)。プラグイン化は保留。
+
+[測定結果と手順](../instruments/piano/live-wasm/study/decay/README.md) · [94件の索引](../instruments/piano/live-wasm/study/decay/index.csv) · [全鍵](../instruments/piano/live-wasm/study/decay/keys.csv) · [高速化](PERFORMANCE.md)
+
+- CHG-141　G6・G♯6は400 msの離鍵で差がほぼ出ない。複弦の分離幅と基音損失の36条件を試した。初案ではG6が2秒後に残りすぎ、基音と第3弦の減衰を修正。19窓×6条件の基音誤差5.88→3.87 dB。強打の約1秒後は録音と同じ順に戻った。弱いG6の後半と強いG♯6の2秒以降は要検証。
+- CHG-142　4音域で6段階の放射を試し、読み出しを鍵と強度で調整。高域95条件の倍音比誤差6.40→5.90 dB。うち32条件で悪化。単一個体で調整と評価を行った。
+- CHG-143　4鍵ごとの自由振動の状態を連続ブロックで再利用。交互6組と追加25条件で同じ音色の高速化前後の全出力が一致。平均処理時間の中央値は短縮したが超過の総数は増えた。打鍵直後に負荷が残る。
+- CHG-144　試奏室と[日本語](../README.md)・[英語](../README.en.md)の概要を更新。Rust物理65+6+2、JS37、6レート、25演奏、初期化12条件、手弾き、A/B、消音と試験MIDI終端を確認。仮想出力の連弾2・4マイクは各23,760打で補間と途中無音0。プレビュー中継の4173が時間切れ。実ブラウザ、実機、聴取者の判断は未確認。
+
+次は1001から。打鍵直後の処理と長い停止を実機で分け、弱打の背景と後半の複弦の谷を別個体でも調べる。戻すには試奏室を第36版1b6bd8aへ、音源はPR #35を取り消し9bdf42b相当へ。比較のみなら900を選ぶ。
+
+## 実験906終了時点
 
 [試奏室900](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=900) は第36版1b6bd8a、本人限定1名。801と同じ奏者、マイク、打鍵で比較できる。通常入口は14。前回の801はmainのd755903。今回の変更は [PR #34](https://github.com/kajisho5/hljomr/pull/34)。プラグイン化は保留。
 

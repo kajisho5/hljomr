@@ -74,7 +74,14 @@ pub(super) struct Group {
     dt: Q,
 }
 
-pub(super) fn pack(groups: &mut [Group], banks: &[Bank], p: &Piano, n: usize, dt: f32) -> bool {
+pub(super) fn pack(
+    groups: &mut [Group],
+    banks: &[Bank],
+    p: &Piano,
+    n: usize,
+    dt: f32,
+    packed: bool,
+) -> bool {
     if !(32..=256).contains(&n) || banks.len() != 4 * groups.len() {
         return false;
     }
@@ -95,6 +102,11 @@ pub(super) fn pack(groups: &mut [Group], banks: &[Bank], p: &Piano, n: usize, dt
             && b.side.delayed == 0.
     }) {
         return false;
+    }
+    // Free blocks store the final state back into both layouts. Reuse the
+    // transposed copy only after checking eligibility for this entire block.
+    if packed {
+        return true;
     }
     for (g, r) in groups.iter_mut().zip(banks.chunks_exact(4)) {
         macro_rules! row {($($f:ident).+)=>{from_fn(|j|Q(from_fn(|i|r[i].$($f).+[j]))) }}
@@ -328,7 +340,7 @@ mod tests {
     }
 
     fn eligible(p: &mut Live, n: usize) -> bool {
-        pack(&mut p.flight, &p.banks, &p.piano, n, p.dt as f32)
+        pack(&mut p.flight, &p.banks, &p.piano, n, p.dt as f32, false)
     }
     fn compare(p: &mut Live, r: &mut Live, n: usize) {
         let mut a = vec![[0.; 3]; n];
@@ -348,6 +360,46 @@ mod tests {
                 i % 3
             );
         }
+    }
+    #[test]
+    fn reuse_across_blocks_and_invalidate_on_changes() {
+        let (mut a, mut b) = (player(48000, 63), player(48000, 63));
+        for p in [&mut a, &mut b] {
+            assert!(p.prepare_profile(1000));
+            p.control(64, 127);
+            for k in 21..=108 {
+                assert!(p.note_on(k, 120));
+            }
+        }
+        compare(&mut a, &mut b, 2400);
+        for n in [128, 32, 97, 128, 256] {
+            compare(&mut a, &mut b, n);
+            assert!(a.packed);
+        }
+        for p in [&mut a, &mut b] {
+            assert!(p.action(0., 0.5, 0.25));
+        }
+        assert!(!a.packed);
+        compare(&mut a, &mut b, 128);
+        assert!(a.packed);
+        for p in [&mut a, &mut b] {
+            p.set_environment(23., 65., 4., 442).unwrap();
+        }
+        assert!(!a.packed);
+        compare(&mut a, &mut b, 128);
+        compare(&mut a, &mut b, 23);
+        assert!(!a.packed);
+        compare(&mut a, &mut b, 128);
+        for p in [&mut a, &mut b] {
+            p.release(91, 64);
+            assert!(p.note_on(91, 38));
+        }
+        assert!(!a.packed);
+        compare(&mut a, &mut b, 2400);
+        for p in [&mut a, &mut b] {
+            p.control(120, 0);
+        }
+        compare(&mut a, &mut b, 128);
     }
     #[test]
     fn grouped_motion_matches_contact_release_and_restrike() {
