@@ -38,6 +38,7 @@ struct Stroke {
     start: f64,
     end: f64,
     hit: f64,
+    stiffness: f64,
     tick: u64,
 }
 impl Stroke {
@@ -46,6 +47,7 @@ impl Stroke {
             start,
             end,
             hit,
+            stiffness: 1.6e9,
             tick: (start / dt).round() as u64,
         }
     }
@@ -103,6 +105,8 @@ struct Key {
     string: PartialBank,
     contact: [f64; J],
     correction: f64,
+    bridge_scale: f64,
+    treble_gain: f64,
     pos: f64,
     speed: f64,
     env: f64,
@@ -130,6 +134,11 @@ impl Key {
                 break;
             }
             r.d = 0.60 + 0.007 * j * j + 0.00005 * r.w;
+            // Undamped treble strings otherwise ring through the new readout
+            // long after pedal release. Taper intrinsic loss from C6 upward.
+            if expanded {
+                r.d += 0.17 * (a - 84.).max(0.);
+            }
             r.h = (PI * j * (0.122 + 0.002 * offset)).sin() * (-0.00065 * j * j).exp();
             r.c = p[7] * tension * PI * j / length * if i % 2 == 0 { 1. } else { -1. };
             r.b = (PI * j * p[9]).sin().powi(2);
@@ -145,6 +154,8 @@ impl Key {
             string: PartialBank::from_modes(&string, count),
             contact,
             correction,
+            bridge_scale: length / (tension * PI),
+            treble_gain: 0.0014 * ((a - 60.) / 12.).clamp(0., 2.),
             pos: 0.,
             speed: 0.,
             env: 1.,
@@ -184,6 +195,7 @@ pub struct Piano {
     sost: bool,
     soft: f64,
     scheduled: bool,
+    bridge_prev: f64,
 }
 impl Piano {
     fn prepare(rows: &[[f64; 5]], p: [f64; 33], rate: u32, sub: u32, scheduled: bool) -> Self {
@@ -233,6 +245,7 @@ impl Piano {
             sost: false,
             soft: p[29],
             scheduled,
+            bridge_prev: 0.,
         }
     }
     /// Experimental 88-key bank. The fixed hammer travel is 12 ms after a press.
@@ -293,6 +306,7 @@ impl Piano {
             mode.clear();
         }
         self.floor.clear();
+        self.bridge_prev = 0.;
     }
 
     pub fn reset(&mut self) {
@@ -311,6 +325,7 @@ impl Piano {
             m.clear();
         }
         self.floor.clear();
+        self.bridge_prev = 0.;
     }
     /// A force of zero lifts the damper silently, for sympathetic resonance tests.
     pub fn note_on(&mut self, midi: u8, force: f64) -> bool {
@@ -325,6 +340,10 @@ impl Piano {
             start: start as f64 * self.dt,
             end: f64::INFINITY,
             hit: force * 4.,
+            // Effective felt stiffness rises with compression. The treble
+            // taper represents shorter, harder hammers. Both are provisional.
+            stiffness: (1.8e8 + 1.9e9 * force * force)
+                * (1. + 0.09 * f64::from(midi.saturating_sub(60).min(36))),
             tick: start,
         });
         true
@@ -412,6 +431,8 @@ impl Piano {
                     0.
                 });
         let mut reaction = [0.; J];
+        let mut bridge = 0.;
+        let mut treble = 0.;
         let mut out = [0.; 8];
         let soft = self.soft;
         for (a, k) in self.keys.iter_mut().enumerate() {
@@ -451,7 +472,7 @@ impl Piano {
                     force = if p[28] != 0. {
                         s.hit * 18. * (PI * (u / 0.0016).clamp(0., 1.)).sin().powi(2)
                     } else {
-                        1.6e9 * (1. - 0.43 * soft) * (k.pos - xh).max(0.).powf(2.45)
+                        s.stiffness * (1. - 0.43 * soft) * (k.pos - xh).max(0.).powf(2.45)
                     };
                     k.speed -= dt * force / 0.009;
                     k.pos += dt * k.speed;
@@ -466,6 +487,11 @@ impl Piano {
                 loss += p[30];
             }
             k.string.update(dt, loss, force, 1. - 0.23 * soft, xb);
+            // fb already contains the signed modal sum, scaled by T*pi/L.
+            bridge += fb * k.bridge_scale;
+            // Reinforce pitch in the treble, where the low panel modes can
+            // mask the fundamental. Adjacent modes have opposite bridge slopes.
+            treble += k.treble_gain * (k.string.v[0] - 0.16 * k.string.v[1]);
             fb -= k.correction * xb;
             if a < 2 {
                 for m in 0..K {
@@ -486,6 +512,13 @@ impl Piano {
         for (j, r) in self.panel.iter_mut().enumerate() {
             r.step(reaction[j] - mount * 0.17 * r.c, dt, 0.);
             out[0] += r.v * self.readout[j];
+        }
+        if !self.scheduled {
+            // Approximate the missing high-frequency radiation without adding
+            // panel modes. This observation does not feed back into the strings.
+            let motion = (bridge - self.bridge_prev) / dt;
+            self.bridge_prev = bridge;
+            out[0] = 0.8 * (out[0] + 0.00032 * motion) + treble;
         }
         out[5] = self.floor.v;
         out[6] = mech;

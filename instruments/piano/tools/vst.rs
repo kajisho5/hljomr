@@ -97,8 +97,7 @@ const CHANGES_IN: Changes = Changes {
 macro_rules! call{($p:ident,$($m:ident).+($($arg:expr),*))=>{((*(*$p).table).$($m).+)($p.cast(),$($arg),*)}}
 macro_rules! ok{($($a:tt)*)=>{assert_eq!(call!($($a)*),Answer::OK)}}
 fn main() {
-    let expected = std::fs::read("results/host.f32").unwrap();
-    assert_eq!(expected.len(), 3 * 115200 * 4);
+    let mode = std::env::args().nth(1);
     // SAFETY: open only our known local binary. The ABI source is the same one
     // used for the build. Release each acquired interface before unloading.
     unsafe {
@@ -144,72 +143,96 @@ fn main() {
         ok!(p, setup_processing(&mut setup));
         ok!(c, set_active(1));
         assert_eq!(call!(p, latency()), 576);
-        for (trial, depth) in [0u8, 64, 127].into_iter().enumerate() {
-            let mut events = vec![];
-            for (at, key, velocity) in [
-                (13, 48, 83),
-                (1619, 55, 72),
-                (2917, 64, 75),
-                (18713, 48, 0),
-                (18903, 55, 0),
-                (19113, 64, 0),
-            ] {
-                events.push((
-                    at,
-                    Event::key(velocity != 0, 0, key, velocity as f32 / 127.),
-                ));
+        if let Some(mode) = mode {
+            assert_eq!(mode, "--velocity");
+            let mut pedal = 0;
+            ok!(m, assignment(0, 0, 64, &mut pedal));
+            for key in (36..=84).step_by(12) {
+                for velocity in transitions::VELOCITIES {
+                    let on = Event::key(true, 0, key, f32::from(velocity) / 127.);
+                    let samples = render(
+                        p,
+                        &[(0, on)],
+                        &[(0, pedal, 1.)],
+                        97,
+                        transitions::PROBE_FRAMES,
+                        false,
+                    );
+                    let data: Vec<_> = samples.iter().flat_map(|x| x.to_le_bytes()).collect();
+                    std::fs::write(format!("results/vst-probe-{key}-{velocity}.f32"), data)
+                        .unwrap();
+                }
             }
-            let mut controls = vec![];
-            for (at, ch, cc, v) in [
-                (5773, 0, 64, depth),
-                (24589, 1, 64, depth),
-                (26927, 0, 64, 0),
-                (69913, 1, 121, 0),
-            ] {
-                let mut id = 0;
-                ok!(m, assignment(0, ch, cc, &mut id));
-                controls.push((at, id, f64::from(v) / 127.));
+        } else {
+            let expected = std::fs::read("results/host.f32").unwrap();
+            assert_eq!(expected.len(), 3 * 115200 * 4);
+            for (trial, depth) in [0u8, 64, 127].into_iter().enumerate() {
+                let mut events = vec![];
+                for (at, key, velocity) in [
+                    (13, 48, 83),
+                    (1619, 55, 72),
+                    (2917, 64, 75),
+                    (18713, 48, 0),
+                    (18903, 55, 0),
+                    (19113, 64, 0),
+                ] {
+                    events.push((
+                        at,
+                        Event::key(velocity != 0, 0, key, velocity as f32 / 127.),
+                    ));
+                }
+                let mut controls = vec![];
+                for (at, ch, cc, v) in [
+                    (5773, 0, 64, depth),
+                    (24589, 1, 64, depth),
+                    (26927, 0, 64, 0),
+                    (69913, 1, 121, 0),
+                ] {
+                    let mut id = 0;
+                    ok!(m, assignment(0, ch, cc, &mut id));
+                    controls.push((at, id, f64::from(v) / 127.));
+                }
+                assert_eq!(events.len() + controls.len(), 10);
+                let samples = render(p, &events, &controls, 97, 115200, false);
+                let mut max_diff = 0f32;
+                for (i, &x) in samples.iter().enumerate() {
+                    let pos = 4 * (trial * 115200 + i);
+                    let y = f32::from_le_bytes(expected[pos..pos + 4].try_into().unwrap());
+                    assert!(y.is_finite());
+                    max_diff = max_diff.max((x - y).abs());
+                }
+                println!(
+                    "48 kHz, CC64={depth}, 115200 frames, max absolute deviation from CLAP {max_diff:.9e}"
+                );
+                assert!(max_diff < 1e-6);
             }
-            assert_eq!(events.len() + controls.len(), 10);
-            let samples = render(p, &events, &controls, 97, 115200, false);
-            let mut max_diff = 0f32;
-            for (i, &x) in samples.iter().enumerate() {
-                let pos = 4 * (trial * 115200 + i);
-                let y = f32::from_le_bytes(expected[pos..pos + 4].try_into().unwrap());
-                assert!(y.is_finite());
-                max_diff = max_diff.max((x - y).abs());
-            }
-            println!(
-                "48 kHz, CC64={depth}, 115200 frames, max absolute deviation from CLAP {max_diff:.9e}"
-            );
-            assert!(max_diff < 1e-6);
-        }
-        for take in transitions::takes() {
-            let mut events = Vec::new();
-            let mut controls = Vec::new();
-            for (time, event) in take.events {
-                match event {
-                    InputEvent::Bypass(on) => controls.push((time, BYPASS_ID, f64::from(on))),
-                    InputEvent::Midi([status, key, v]) => {
-                        let channel = status & 15;
-                        match status >> 4 {
-                            8 | 9 => events.push((
-                                time,
-                                Event::key(status >> 4 == 9, channel, key, f32::from(v) / 127.),
-                            )),
-                            11 => {
-                                let mut id = 0;
-                                ok!(m, assignment(0, channel.into(), key.into(), &mut id));
-                                controls.push((time, id, f64::from(v) / 127.));
+            for take in transitions::takes() {
+                let mut events = Vec::new();
+                let mut controls = Vec::new();
+                for (time, event) in take.events {
+                    match event {
+                        InputEvent::Bypass(on) => controls.push((time, BYPASS_ID, f64::from(on))),
+                        InputEvent::Midi([status, key, v]) => {
+                            let channel = status & 15;
+                            match status >> 4 {
+                                8 | 9 => events.push((
+                                    time,
+                                    Event::key(status >> 4 == 9, channel, key, f32::from(v) / 127.),
+                                )),
+                                11 => {
+                                    let mut id = 0;
+                                    ok!(m, assignment(0, channel.into(), key.into(), &mut id));
+                                    controls.push((time, id, f64::from(v) / 127.));
+                                }
+                                _ => unreachable!(),
                             }
-                            _ => unreachable!(),
                         }
                     }
                 }
-            }
-            for size in BLOCKS {
-                let samples = render(p, &events, &controls, size, FRAMES, take.reset);
-                transitions::save("vst", take.name, size, &samples);
+                for size in BLOCKS {
+                    let samples = render(p, &events, &controls, size, FRAMES, take.reset);
+                    transitions::save("vst", take.name, size, &samples);
+                }
             }
         }
         ok!(c, set_active(0));

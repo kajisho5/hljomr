@@ -123,3 +123,31 @@ fn clear_resonance_keeps_clock_pedal_and_pending_hammer() {
         assert!(audible(&take(&mut p, 3000)));
     }
 }
+
+#[test]
+fn velocity_extremes_and_partitioned_restrike() {
+    for rate in [44100, 48000, 88200, 96000, 176400, 192000] {
+        let mut p = Piano::keyboard(rate).unwrap();
+        let n = rate as usize * 3 / 100;
+        for key in [21, 108] {
+            p.reset();
+            assert!(p.note_on(key, 1. / 127.));
+            let soft = take(&mut p, n);
+            assert!(audible(&soft));
+            assert!(p.note_on(key, 1.));
+            let hard = take(&mut p, n);
+            let energy = |b: &[Frame]| b.iter().map(|f| f[0] * f[0]).sum::<f64>();
+            assert!(energy(&hard) > energy(&soft));
+            // No prior velocity, panel or bridge history may leak through reset.
+            p.reset();
+            p.note_on(key, 1. / 127.);
+            let mut split = take(&mut p, 17);
+            split.extend(take(&mut p, n - 17));
+            assert_eq!(soft, split);
+            p.note_on(key, 1.);
+            let mut split = take(&mut p, n / 2);
+            split.extend(take(&mut p, n - n / 2));
+            assert_eq!(hard, split);
+        }
+    }
+}

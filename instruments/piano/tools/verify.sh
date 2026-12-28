@@ -19,4 +19,7 @@ python3 tools/analyze.py
 python3 tools/check_transitions.py
 tools/target/release/check-clap --listen
 python3 tools/check_listening.py
+tools/target/release/check-clap --velocity
+tools/target/release/check-vst --velocity
+python3 tools/check_velocity.py
 exit "$status"

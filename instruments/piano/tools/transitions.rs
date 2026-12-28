@@ -7,6 +7,8 @@ pub enum InputEvent {
 use InputEvent::*;
 pub const BYPASS_ID: u32 = 1; // nocturne-lab/volund.lock
 pub const FRAMES: usize = 32768;
+pub const PROBE_FRAMES: usize = 8192;
+pub const VELOCITIES: [u8; 4] = [24, 52, 87, 120];
 pub const ACTION: usize = 8192;
 pub const BLOCKS: [usize; 2] = [64, 97]; // action on a boundary and inside a block
 

@@ -295,9 +295,9 @@ unsafe fn render(
 // SAFETY: the caller activated this offline CLAP instance at 48 kHz.
 unsafe fn audition(p: &Plugin, mode: &str) {
     use InputEvent::Midi;
-    let save = |name: &str, events: &[(usize, InputEvent)]| {
+    let save = |name: &str, frames, events: &[(usize, InputEvent)]| {
         unsafe { (p.reset)(p) };
-        let samples = unsafe { render(p, events, &[257], 115200, None) };
+        let samples = unsafe { render(p, events, &[257], frames, None) };
         let pcm: Vec<_> = samples.iter().flat_map(|x| x.to_le_bytes()).collect();
         std::fs::write(format!("results/{name}.f32"), pcm).unwrap();
     };
@@ -314,7 +314,7 @@ unsafe fn audition(p: &Plugin, mode: &str) {
                 if second {
                     events.push((81600, Midi([0xb1, 120, 0])));
                 }
-                save(name, &events);
+                save(name, 115200, &events);
             }
         }
         "--keys" | "--bass" => {
@@ -322,10 +322,38 @@ unsafe fn audition(p: &Plugin, mode: &str) {
             for key in range {
                 save(
                     &format!("key-{key}"),
+                    115200,
                     &[(0, Midi([0xb0, 64, 127])), (0, Midi([0x90, key, 87]))],
                 );
             }
         }
-        _ => panic!("expected --listen, --bass or --keys"),
+        "--velocity" | "--layer" => {
+            let probe = mode == "--velocity";
+            let velocities = if probe {
+                transitions::VELOCITIES.to_vec()
+            } else {
+                let v: u8 = std::env::args().nth(2).expect("velocity").parse().unwrap();
+                assert!((1..=127).contains(&v));
+                vec![v]
+            };
+            for v in velocities {
+                for key in 36..=84 {
+                    if probe && key % 12 != 0 {
+                        continue;
+                    }
+                    let events = [(0, Midi([0xb0, 64, 127])), (0, Midi([0x90, key, v]))];
+                    if probe {
+                        save(
+                            &format!("probe-{key}-{v}"),
+                            transitions::PROBE_FRAMES,
+                            &events,
+                        );
+                    } else {
+                        save(&format!("layer-{key}-{v}"), 115200, &events);
+                    }
+                }
+            }
+        }
+        _ => panic!("expected --listen, --bass, --keys, --velocity or --layer V"),
     }
 }
