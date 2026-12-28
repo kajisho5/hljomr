@@ -7,6 +7,13 @@ pub use fixture::Fixture;
 const K: usize = 14;
 const J: usize = 9;
 const PAIRED: usize = 2;
+
+#[derive(Clone, Copy)]
+struct Voicing {
+    cents: f64,
+    coupling: f64,
+}
+
 const PANEL: [f64; J] = [108., 181., 242., 288., 371., 481., 565., 765., 1140.];
 pub type Frame = [f64; 8];
 
@@ -142,7 +149,12 @@ struct Key {
     cut_until: u64,
 }
 impl Key {
-    fn new(midi: u8, offset: f64, p: &[f64; 33], dt: f64, expanded: bool) -> Self {
+    fn new(midi: u8, offset: f64, p: &[f64; 33], dt: f64, voicing: Option<Voicing>) -> Self {
+        let expanded = voicing.is_some();
+        let Voicing { cents, coupling } = voicing.unwrap_or(Voicing {
+            cents: 0.,
+            coupling: 1.,
+        });
         let a = midi as f64;
         let f = 440. * 2f64.powf((a - 69.) / 12.);
         let length = 0.68 * (261.6256 / f).powf(0.73);
@@ -153,7 +165,7 @@ impl Key {
         // The geometric centre stays at the original tuning. Limit the
         // beat rate in the treble. The squared frequency ratios are reciprocal.
         let ratio = if expanded && midi >= 31 {
-            2f64.powf((2. / 1200_f64).min(1. / (f * std::f64::consts::LN_2)))
+            2f64.powf((cents / 1200.).min(1. / (f * std::f64::consts::LN_2)))
         } else {
             1.
         };
@@ -189,7 +201,11 @@ impl Key {
             bank.split[i] = bank.w2[i] * (ratio - 1. / ratio) * 0.5;
             bank.w2[i] *= mean;
         }
-        let contact = std::array::from_fn(|j| (0.58 + j as f64 * (1.12 + 0.002 * (a - 48.))).cos());
+        // The same contact projects panel displacement and returns bridge
+        // force. This also scales the static correction by coupling squared.
+        let contact = std::array::from_fn(|j| {
+            coupling * (0.58 + j as f64 * (1.12 + 0.002 * (a - 48.))).cos()
+        });
         Self {
             midi,
             string: bank,
@@ -246,7 +262,14 @@ pub struct Piano {
     bridge_prev: f64,
 }
 impl Piano {
-    fn prepare(rows: &[[f64; 5]], p: [f64; 33], rate: u32, sub: u32, scheduled: bool) -> Self {
+    fn prepare(
+        rows: &[[f64; 5]],
+        p: [f64; 33],
+        rate: u32,
+        sub: u32,
+        voicing: Option<Voicing>,
+    ) -> Self {
+        let scheduled = voicing.is_none();
         let dt = 1. / (rate * sub) as f64;
         let panel = std::array::from_fn(|j| {
             let w = 2. * PI * PANEL[j];
@@ -269,7 +292,7 @@ impl Piano {
         let keys = rows
             .iter()
             .map(|r| {
-                let mut k = Key::new(r[0] as u8, r[4], &p, dt, !scheduled);
+                let mut k = Key::new(r[0] as u8, r[4], &p, dt, voicing);
                 if scheduled {
                     k.stroke = Some(Stroke::new(r[1], r[2], r[3], dt));
                 }
@@ -298,6 +321,15 @@ impl Piano {
     }
     /// Experimental 88-key bank. The fixed hammer travel is 12 ms after a press.
     pub fn keyboard(rate: u32) -> Result<Self, &'static str> {
+        Self::voiced_keyboard(rate, 2., 1.)
+    }
+    /// Prepare a keyboard for a controlled comparison. The two lowest partials
+    /// share this spread in cents (subject to the treble cap). Coupling scales
+    /// the reciprocal contact with the panel, not the output level.
+    pub fn voiced_keyboard(rate: u32, cents: f64, coupling: f64) -> Result<Self, &'static str> {
+        if !(0.0..=3.0).contains(&cents) || !(0.0..=1.0).contains(&coupling) {
+            return Err("invalid unison spread or bridge coupling");
+        }
         if !matches!(rate, 44100 | 48000 | 88200 | 96000 | 176400 | 192000) {
             return Err("unsupported sample rate");
         }
@@ -315,7 +347,7 @@ impl Piano {
             p,
             rate,
             176400u32.div_ceil(rate),
-            false,
+            Some(Voicing { cents, coupling }),
         ))
     }
     /// Fixed travel in the high-rate simulation, shared by scheduling and the host.
@@ -695,6 +727,51 @@ fn cut_reduces_string_motion_under_full_pedal() {
 #[cfg(test)]
 mod coupled_tests {
     use super::*;
+
+    #[test]
+    fn voicing_rejects_unsupported_parameters() {
+        for (cents, coupling) in [
+            (-0.1, 1.),
+            (3.1, 1.),
+            (f64::NAN, 0.),
+            (2., -0.1),
+            (2., 1.01),
+            (0., f64::INFINITY),
+            (2., f64::NAN),
+        ] {
+            assert!(Piano::voiced_keyboard(48000, cents, coupling).is_err());
+        }
+        assert!(Piano::voiced_keyboard(24000, 2., 1.).is_err());
+    }
+
+    #[test]
+    fn coupling_preserves_tuning_and_lowers_both_contact_terms() {
+        let standard = Piano::keyboard(48000).unwrap();
+        let half = Piano::voiced_keyboard(48000, 2., 0.5).unwrap();
+        let tuned = Piano::voiced_keyboard(48000, 0., 1.).unwrap();
+        for ((a, b), c) in standard.keys.iter().zip(&half.keys).zip(&tuned.keys) {
+            assert_eq!(a.string.w2, b.string.w2);
+            assert_eq!(a.string.split, b.string.split);
+            assert_eq!(a.string.bridge, b.string.bridge);
+            assert_eq!(a.correction, b.correction);
+            assert_eq!(a.contact.map(|x| x * 0.5), b.contact);
+            assert_eq!(a.contact, c.contact);
+            assert_eq!(c.string.split, [0.; PAIRED]);
+        }
+    }
+
+    #[test]
+    fn uncoupled_keyboard_keeps_the_strike_but_not_the_octave_response() {
+        let mut p = Piano::voiced_keyboard(48000, 3., 0.).unwrap();
+        let mut frames = vec![[0.; 8]; 4800];
+        p.note_on(72, 0.);
+        p.note_on(60, 112. / 127.);
+        p.process(&mut frames);
+        assert!(frames.iter().any(|x| x[0].abs() > 1e-5));
+        assert_eq!(p.keys[72 - 21].string.x, [0.; K]);
+        assert_eq!(p.keys[72 - 21].string.dv, [0.; PAIRED]);
+        assert!(p.keys[60 - 21].string.dv[0].abs() > 0.);
+    }
 
     #[test]
     fn paired_modes_follow_two_independent_half_strings() {

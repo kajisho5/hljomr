@@ -15,9 +15,21 @@ from scipy.signal import resample_poly
 ROOT = Path("results")
 
 
-def pack_bank(source, variable):
+def compress_pcm(pcm):
     # A third difference modulo 2^16 is invertible by three running sums.
     # Separate low and high bytes to improve Deflate compression.
+    delta = np.diff(pcm, n=3, prepend=np.zeros(3, dtype="<i2"))
+    planes = delta.astype("<i2").view("u1").reshape(-1, 2).T.tobytes()
+    packed = zlib.compress(planes, 5)
+    restored = np.frombuffer(zlib.decompress(packed), "u1").reshape(2, -1)
+    samples = restored.T.copy().view("<i2").ravel()
+    for _ in range(3):
+        samples = samples.cumsum(dtype="<i2")
+    np.testing.assert_array_equal(samples, pcm)
+    return packed
+
+
+def pack_bank(source, variable):
     dest = ROOT / "listening" / variable.lower()
     dest.mkdir(parents=True, exist_ok=True)
     text = (source / "index.js").read_text().split(" = ", 1)[1]
@@ -29,15 +41,7 @@ def pack_bank(source, variable):
             name = f"{g}-{v}.bin"
             pcm = np.fromfile(source / name, "<i2")
             assert pcm.size == count
-            delta = np.diff(pcm, n=3, prepend=np.zeros(3, dtype="<i2"))
-            planes = delta.astype("<i2").view("u1").reshape(-1, 2).T.tobytes()
-            packed = zlib.compress(planes, 5)
-            restored = np.frombuffer(zlib.decompress(packed), "u1").reshape(2, -1)
-            samples = restored.T.copy().view("<i2").ravel()
-            for _ in range(3):
-                samples = samples.cumsum(dtype="<i2")
-            np.testing.assert_array_equal(samples, pcm)
-            (dest / name).write_bytes(packed)
+            (dest / name).write_bytes(compress_pcm(pcm))
     (dest / "index.js").write_text(f"const {variable} = " + json.dumps(info) + ";\n")
 
 

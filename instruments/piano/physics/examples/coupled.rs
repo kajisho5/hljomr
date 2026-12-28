@@ -23,25 +23,46 @@ fn take(p: &mut Piano, name: &str, lead: usize, end: usize) {
     out.flush().unwrap();
 }
 
-fn main() {
-    let mut p = Piano::keyboard(RATE).unwrap();
+fn probes(mut p: Piano, prefix: &str) {
     let force = |v: u8| f64::from(f32::from(v) / 127.);
     for key in [60, 69] {
         p.reset();
         p.damper(1.);
         p.note_on(key, force(87));
-        take(&mut p, &format!("beat-{key}"), 0, 216000);
+        take(&mut p, &format!("{prefix}beat-{key}"), 0, 216000);
     }
     for (name, receiver) in [
         ("damped", None),
         ("octave", Some(72)),
         ("neighbor", Some(73)),
     ] {
+        if !prefix.is_empty() && name == "neighbor" {
+            continue;
+        }
         p.reset();
         if let Some(key) = receiver {
             p.note_on(key, 0.);
         }
         p.note_on(60, force(112));
-        take(&mut p, name, 9600, 144000);
+        take(&mut p, &format!("{prefix}{name}"), 9600, 144000);
+    }
+}
+
+fn main() {
+    std::fs::create_dir_all("results").unwrap();
+    match std::env::args().skip(1).collect::<Vec<_>>().as_slice() {
+        [] => probes(Piano::keyboard(RATE).unwrap(), ""),
+        [flag] if flag == "--sweep" => {
+            std::fs::create_dir_all("results/coupling").unwrap();
+            for cents in [2, 0, 1, 3] {
+                for scale in [100, 0, 50] {
+                    let p =
+                        Piano::voiced_keyboard(RATE, cents as f64, scale as f64 / 100.).unwrap();
+                    probes(p, &format!("coupling/{cents}-{scale}-"));
+                    eprintln!("{cents} cents, {scale}% coupling");
+                }
+            }
+        }
+        _ => panic!("expected no arguments or --sweep"),
     }
 }
