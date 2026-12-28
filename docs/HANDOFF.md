@@ -1,12 +1,22 @@
 # HLJOMR 引き継ぎ
 
-2026年12月28日 JST ｜ CHG-033 ｜ I-018 ｜ EXP-PNO-10 v1.0
+2026年12月28日 JST ｜ CHG-034 ｜ I-018 ｜ EXP-PNO-11 v1.0
 
 ## ここから再開
 
-**次はCC120で共有響板の残響をどこまで消すかの比較**。実験09の [PR #1](https://github.com/kajisho5/hljomr/pull/1) の先端354f2e4から研究ブランチ `research/i018-channel-cut` を分けた。試作84a012f。mainへの統合は未実施。GitHubの kajisho5/hljomr は所有者による変更後にPublicを確認。Driveの共有設定は維持。
+**次は消音の対象に数える履歴の検証**。実験10の [PR #2](https://github.com/kajisho5/hljomr/pull/2) 先端407b82aから `research/i018-soundboard` を分けた。試作80e542d、[PR #3](https://github.com/kajisho5/hljomr/pull/3) はDraft。main未統合。GitHubは公開、Driveと試奏版は限定のまま。
 
 最初にHEAD・差分・PRとDriveの [現在地](https://docs.google.com/document/d/1NBMi1phdTZTxZNqJPDoxw7yEQ5WUJgySgnHsZq7FHww)・[変更履歴](https://docs.google.com/document/d/1HphEm7K1fZt75qIizybrdJ4W9kxv0w9ldIb_xPNdqUw) の末尾を照合し、次の実験番号を確認する。[設計書](../instruments/piano/nocturne-lab/DESIGN.md) と [入力](../instruments/piano/tools/transitions.rs) を参照。パスは原則 instruments/piano/ から。VOLUND [#94](https://github.com/kajisho5/volund/issues/94)・[#95](https://github.com/kajisho5/volund/issues/95)・[#96](https://github.com/kajisho5/volund/issues/96)・[#97](https://github.com/kajisho5/volund/issues/97) は確認時Open。公開版に移行するときは離鍵とCC120が二重処理されないようにする。
+
+## 実験11の結果
+
+- 実験10の単独CC120は共有響板が鳴り続け、追加した無音検査に失敗。指の数だけでは別チャンネルの離鍵後を保護できない。実験11では16ビットの打鍵履歴と離鍵時刻を固定領域に保持。ペダルを踏む直前と全鍵範囲の停止時だけ古い履歴を整理する。ペダル中は保持し、完全に戻してから時間を数え直す。
+- 他に履歴があれば従来の弦ごとの減衰。最後の演奏元を止めるときは3 msの三次曲線で出力をゼロにし、弦・響板・支持系の振動を消去。時刻、ペダル、消音中の新規打撃予約を維持。同時刻の再打鍵を優先。鍵指定の停止では全体処理をしない。全状態の初期化は次の打鍵を失うため避けた。
+- Linux x86_64、48 kHz、実CLAPとVST3、64・97フレーム分割、43条件で形式間・分割間が一致。旧35条件で変化したのは cut、held_cut、high、low、repeat_cut、tail、transfer_cut の7件。既存和音345,600フレームは不変。2・3チャンネル、同鍵の重複、離鍵済みの別チャンネル、消音途中・打撃待ちを検査した。
+- 48 kHz、257フレーム分割のCLAPで2.4秒を録音。実験10は独奏と2チャンネルとも115199で非ゼロ。11は独奏で38400、2チャンネルで81600のCC120直前までそれぞれ10と同じで、38543、81743から末尾までゼロ（先頭0）。2チャンネルの最初の指示は38400。響板で混じった個別寄与の分離は未達。
+- 物理系10件合格。最初の追加検査は176.4 kHzの5080フレーム時点で45 msのペダル移動を完了扱いしたため失敗。実際の移動量と時刻の連続性、無音、後続打撃を6レートで検証。設定5合格・0不合格・2未実施。簡易検査は11合格・1不合格・11未実施。S16は両形式とも600秒で時間切れ（VOLUND #95）。R01は両形式とも確保0回。画面無効時の既存警告3件。検査基準の緩和なし。
+- 暫定の15秒境界、発音前の離鍵や浅いペダルのため履歴を余分に保護する場合、全88鍵・全深さ、市販DAW、実機、聴感は未検証。次は15秒の前後、発音前に離した別チャンネル、ペダルを再度踏む場合を独奏と比較する。戻す場合は別ツリーで407b82aを展開。
+- [実験11の原本](https://drive.google.com/file/d/17bu-uzUcNc3ZOKlWGwZ_io8o-ZGUmpx0/view?usp=drivesdk) の CC120.wav は独奏10→11、2チャンネル10→11の順。実験01〜11を比較する試奏版は音源と別管理。旧Nocturne 88はそのまま。全踏み49鍵の録音は03と04、08〜11が各群内で一致したので共用。鍵盤は単音の重ね合わせ、下段は比較用の実プラグイン録音。操作ロジックの検査は実施、ブラウザでの実操作は環境の起動エラーで未確認。
 
 ## 実験10の結果
 
@@ -60,9 +70,9 @@ cd ..
 sh tools/verify.sh
 ```
 
-スクリプトは設定、構築、簡易検査、ホスト構築、CLAP、VST3、既存分析と実験09・10の順。簡易検査の失敗は最後に終了コードで返す。フォルダを跨ぐキャッシュ再利用の確認には sccache --show-stats を使う。
+スクリプトは設定、構築、簡易検査、ホスト構築、CLAP、VST3、既存分析、実験09〜11の遷移検査、試聴用の独奏と2チャンネルの録音・検査の順。簡易検査の失敗は最後に終了コードで返す。フォルダを跨ぐキャッシュ再利用の確認には sccache --show-stats を使う。
 
-VST3ホストはCLAP録音の results/host.f32 を読むので順番を守る。試聴は results/Pedal.wav。出力はGitの管理外。結果を残すときは新しい実験番号と版でDriveに保存する。
+VST3ホストはCLAP録音の results/host.f32 を読むので順番を守る。試聴は results/Pedal.wav、solo.wav、duet.wav。鍵盤の単音は tools/target/release/check-clap --keys（48〜84）と --bass（36〜47）で別に出力できる。出力はGitの管理外。結果を残すときは新しい実験番号と版でDriveに保存する。
 
 ## 研究の原本と戻し方
 
