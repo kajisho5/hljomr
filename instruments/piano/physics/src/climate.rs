@@ -125,6 +125,48 @@ impl Climate {
         Piano::prepare_keyboard(rate, 2., 1., overrides, base)
     }
 
+    /// Frequencies before exposure. Selection is by index in this array.
+    #[cfg(feature = "motion-probe")]
+    pub const PANEL_HZ: [f64; super::J] = super::PANEL;
+
+    /// EXP-PNO-22. Keep every mode coupled. Only the selected frequencies
+    /// follow the target, with the same damping ratio as the source.
+    #[cfg(feature = "motion-probe")]
+    pub fn probe_modes(
+        &self,
+        rate: u32,
+        panel: &Self,
+        selected: [bool; super::J],
+        overrides: &[(u8, [f64; PAIRED])],
+    ) -> Result<Piano, &'static str> {
+        let mut piano = self.keyboard(rate, 2., 1., overrides)?;
+        let target = self.probe_coordinate(rate, panel, PanelCoordinate::Frequency, overrides)?;
+        for ((mode, other), enabled) in piano.panel.iter_mut().zip(target.panel).zip(selected) {
+            if enabled {
+                *mode = other;
+            }
+        }
+        Ok(piano)
+    }
+
+    /// EXP-PNO-26. Shift the entire string scale, leaving the panel alone.
+    #[cfg(feature = "motion-probe")]
+    pub fn probe_pitch(
+        &self,
+        rate: u32,
+        panel: &Self,
+        a4: u16,
+        overrides: &[(u8, [f64; PAIRED])],
+    ) -> Result<Piano, &'static str> {
+        if !matches!(a4, 440 | 442) {
+            return Err("expected A4 at 440 or 442 Hz");
+        }
+        let mut base = self.scales();
+        base.panel_frequency = panel.panel_frequency_ratio();
+        base.tuning = f64::from(a4) / 440.;
+        Piano::prepare_keyboard(rate, 2., 1., overrides, base)
+    }
+
     fn material(&self) -> Material {
         let baseline = equilibrium(20., 50.);
         let dm = self.moisture - baseline;
@@ -143,6 +185,8 @@ impl Climate {
     fn with_material(&self, panel: Material) -> Scales {
         let dm = self.moisture - equilibrium(20., 50.);
         Scales {
+            #[cfg(feature = "motion-probe")]
+            tuning: 1.,
             support: 10.5e-6 * (self.plate - 20.),
             free: 11.5e-6 * (self.wire - 20.),
             bridge: 16e-6 * dm,
@@ -198,6 +242,8 @@ impl PanelFactors {
 
 #[derive(Clone, Copy)]
 pub(super) struct Scales {
+    #[cfg(feature = "motion-probe")]
+    tuning: f64,
     support: f64,
     free: f64,
     bridge: f64,
@@ -208,6 +254,8 @@ pub(super) struct Scales {
 
 impl Scales {
     pub const REFERENCE: Self = Self {
+        #[cfg(feature = "motion-probe")]
+        tuning: 1.,
         support: 0.,
         free: 0.,
         bridge: 0.,
@@ -223,6 +271,8 @@ impl Scales {
         let strain = self.support + self.bridge * (1. - 0.75 * z * z);
         let length = 1. + strain;
         let tension = 1. + (strain - self.free) / 0.005;
+        #[cfg(feature = "motion-probe")]
+        let tension = tension * self.tuning.powi(2);
         (length, tension, (tension / length).sqrt())
     }
 }
@@ -393,6 +443,58 @@ mod tests {
         };
         assert_eq!(strike(&mut full), strike(&mut mixed));
         assert_eq!(strike(&mut neutral), strike(&mut standard));
+    }
+
+    #[cfg(feature = "motion-probe")]
+    #[test]
+    fn each_mode_is_selectable_without_moving_the_strings() {
+        let c = Climate::default();
+        let mut wet = c;
+        wet.advance(20., 70., 96.).unwrap();
+        let r = c.keyboard(48000, 2., 1., &[]).unwrap();
+        let full = c
+            .probe_coordinate(48000, &wet, PanelCoordinate::Frequency, &[])
+            .unwrap();
+        for i in 0..super::super::J {
+            for keep in [false, true] {
+                let mask = std::array::from_fn(|j| (i == j) != keep);
+                let p = c.probe_modes(48000, &wet, mask, &[]).unwrap();
+                for (j, m) in p.panel.iter().enumerate() {
+                    let expected = if mask[j] { &full.panel[j] } else { &r.panel[j] };
+                    assert_eq!((m.w, m.d), (expected.w, expected.d));
+                    assert_eq!(m.m, r.panel[j].m);
+                    assert_eq!(m.w != r.panel[j].w, mask[j]);
+                }
+                for (a, b) in p.keys.iter().zip(&r.keys) {
+                    assert_eq!(a.string.w2, b.string.w2);
+                    assert_eq!(a.string.bridge, b.string.bridge);
+                }
+            }
+        }
+    }
+
+    #[cfg(feature = "motion-probe")]
+    #[test]
+    fn concert_pitch_preserves_all_nine_panel_frequencies() {
+        let c = Climate::default();
+        let p = c.probe_pitch(48000, &c, 442, &[]).unwrap();
+        let q = c.probe_pitch(48000, &c, 440, &[]).unwrap();
+        assert!(c.probe_pitch(48000, &c, 481, &[]).is_err());
+        for (a, b) in p.panel.iter().zip(q.panel.iter()) {
+            assert_eq!(a.w, b.w);
+        }
+        // w2 is the arithmetic mean of the two squared frequencies.
+        // The treble beat cap acts on the split, so recover their geometric centre.
+        let center = |key: &super::super::Key| {
+            let mean = key.string.w2[0];
+            let diff = key.string.split[0];
+            ((mean + diff) * (mean - diff)).sqrt().sqrt() / std::f64::consts::TAU
+        };
+        for (a, b) in p.keys.iter().zip(&q.keys) {
+            assert!((center(a) / center(b) - 442. / 440.).abs() < 1e-12);
+        }
+        assert!((center(&p.keys[48]) - 442.).abs() < 1e-10);
+        assert!((center(&q.keys[48]) - 440.).abs() < 1e-10);
     }
 
     #[test]

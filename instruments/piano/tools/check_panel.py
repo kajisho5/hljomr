@@ -7,7 +7,7 @@ import numpy as np
 
 from check_climate import pack, peak
 from check_coupled import RATE, read
-from check_tuning import TIMES, describe, levels
+from check_tuning import TIMES, describe, levels, frequency
 
 ROOT = Path("results/climate/panel")
 DEST = Path("results/listening/panel")
@@ -25,7 +25,14 @@ def measure(name, verify, export):
             np.testing.assert_array_equal(x, read(f"climate/{old[name]}-{before}", len(x)))
     ring = clips["lift"] - clips["damped"]
     c5 = clips["c5"]
-    level = levels(c5, 72, 0)
+    if export and name != BASE:
+        pack(name, "ring", ring[24000:], 96, DEST)
+        pack(name, "c5", c5, 8, DEST)
+    return metrics(ring, c5, 72)
+
+
+def metrics(ring, held, key):
+    level = levels(held, key, 0)
     tail = describe(level)
     events = [e for e in tail["events"] if e["db"] >= -40]
     # The same two instants for all takes, independent of threshold crossings.
@@ -36,10 +43,7 @@ def measure(name, verify, export):
         assert power > 0
         return float(10 * np.log10(power))
 
-    if export and name != BASE:
-        pack(name, "ring", ring[24000:], 96, DEST)
-        pack(name, "c5", c5, 8, DEST)
-    return dict(early=rms(24000), late=rms(72000), fixed=fixed, hz=peak(c5, 523.25113),
+    return dict(early=rms(24000), late=rms(72000), fixed=fixed, hz=peak(held, frequency(key)),
                 dip=events[0]["dip"] if events else None, gain=events[0]["gain"] if events else None,
                 meets=tail["meets"], counts=tail["counts"], events=tail["events"])
 

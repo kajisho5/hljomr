@@ -1,4 +1,4 @@
-//! EXP-PNO-20 and 21. Run from instruments/piano. No wall clock or random offsets.
+//! EXP-PNO-20 through 24 and 26. Run from instruments/piano. No wall clock or random offsets.
 use nocturne_physics::{
     Piano,
     climate::{Climate, PanelCoordinate, PanelFactors},
@@ -14,6 +14,20 @@ fn record(p: &mut Piano, name: &str, tag: &str, key: u8, lift: Option<u8>, block
     }
     let velocity = if key == 60 { 112f32 } else { 87f32 };
     assert!(p.note_on(key, f64::from(velocity / 127.)));
+    write_take(p, name, tag, blocks, |p, i| {
+        if key == 60 && i == 20 {
+            p.note_off(60);
+        }
+    });
+}
+
+fn write_take(
+    p: &mut Piano,
+    name: &str,
+    tag: &str,
+    blocks: usize,
+    event: impl Fn(&mut Piano, usize),
+) {
     let file = |suffix: &str| {
         BufWriter::new(
             std::fs::File::create(format!("results/climate/{name}-{suffix}.f32")).unwrap(),
@@ -23,9 +37,7 @@ fn record(p: &mut Piano, name: &str, tag: &str, key: u8, lift: Option<u8>, block
     let mut motion = (tag == "open").then(|| file("motion"));
     let mut frames = [[0.; 8]; 480];
     for i in 0..blocks {
-        if key == 60 && i == 20 {
-            p.note_off(60);
-        }
+        event(p, i);
         if let Some(m) = motion.as_mut() {
             for one in frames.chunks_mut(1) {
                 p.process(one);
@@ -125,9 +137,160 @@ fn matched_sweep() {
     });
 }
 
+fn modes_sweep() {
+    std::fs::create_dir_all("results/climate/modes").unwrap();
+    let mut jobs = vec![("50-base".to_string(), 50, [false; 9])];
+    for rh in [30, 70] {
+        jobs.push((format!("{rh}-all"), rh, [true; 9]));
+        for (kind, invert) in [("one", false), ("keep", true)] {
+            let pair = Climate::PANEL_HZ.map(|hz| matches!(hz, 481. | 565.) != invert);
+            jobs.push((format!("{rh}-{kind}-pair"), rh, pair));
+            for (i, hz) in Climate::PANEL_HZ.into_iter().enumerate() {
+                let mut selected = [invert; 9];
+                selected[i] = !invert;
+                jobs.push((format!("{rh}-{kind}-{hz}"), rh, selected));
+            }
+        }
+    }
+    let refs: Vec<_> = jobs.iter().collect();
+    parallel(&refs, |(name, rh, selected)| {
+        let reference = Climate::default();
+        let mut target = reference;
+        target.advance(20., f64::from(*rh), 96.).unwrap();
+        measure(&format!("modes/{name}"), |overrides| {
+            reference
+                .probe_modes(RATE, &target, *selected, overrides)
+                .unwrap()
+        });
+    });
+}
+
+fn register_sweep() {
+    std::fs::create_dir_all("results/climate/register").unwrap();
+    let mut jobs = Vec::new();
+    for note in [60u8, 69, 71, 73, 84] {
+        for (rh, mode) in [(50, 0), (30, 0), (70, 0), (70, 481), (70, 565)] {
+            jobs.push((note, rh, mode));
+        }
+    }
+    parallel(&jobs, |(note, rh, mode)| {
+        let name = format!("register/{note}-{rh}-{mode}");
+        let reference = Climate::default();
+        let mut target = reference;
+        target.advance(20., f64::from(rh), 96.).unwrap();
+        let selected = Climate::PANEL_HZ.map(|hz| mode == 0 || hz == f64::from(mode));
+        let mut p = reference.probe_modes(RATE, &target, selected, &[]).unwrap();
+        for tag in ["damped", "lift"] {
+            p.reset();
+            if tag == "lift" {
+                assert!(p.note_on(note, 0.));
+            }
+            assert!(p.note_on(note - 12, f64::from(112f32 / 127.)));
+            write_take(&mut p, &name, tag, 350, |p, i| {
+                if i == 20 {
+                    p.note_off(note - 12)
+                }
+            });
+        }
+        let mut tuned = reference
+            .probe_modes(RATE, &target, selected, &[(note, [1.54; 2])])
+            .unwrap();
+        assert!(tuned.note_on(note, f64::from(87f32 / 127.)));
+        write_take(&mut tuned, &name, "held", 800, |_, _| {});
+        eprintln!("{name}");
+    });
+}
+
+fn release_sweep() {
+    std::fs::create_dir_all("results/climate/release").unwrap();
+    let mut jobs = Vec::new();
+    for rh in [50, 30, 70] {
+        for (tag, lift, depth) in [
+            ("short", 20, 0),
+            ("dip", 275, 0),
+            ("peak", 310, 0),
+            ("shallow", 20, 12),
+            ("half", 20, 64),
+            ("pedal", 20, 127),
+            ("repeat", 20, 0),
+        ] {
+            jobs.push((rh, tag, lift, depth));
+        }
+    }
+    parallel(&jobs, |(rh, tag, lift, depth)| {
+        let reference = Climate::default();
+        let mut target = reference;
+        target.advance(20., f64::from(rh), 96.).unwrap();
+        let mut p = reference
+            .probe_modes(RATE, &target, [true; 9], &[(72, [1.54; 2])])
+            .unwrap();
+        let force = f64::from(87f32 / 127.);
+        assert!(p.note_on(72, force));
+        write_take(&mut p, &format!("release/{rh}"), tag, 400, |p, i| {
+            if i == lift {
+                p.note_off(72);
+            }
+            if depth > 0 && i == 10 {
+                p.damper(f64::from(depth) / 127.);
+            }
+            if depth > 0 && i == 310 {
+                p.damper(0.);
+            }
+            if tag == "repeat" {
+                if i == 32 {
+                    assert!(p.note_on(72, force));
+                }
+                if i == 52 {
+                    p.note_off(72);
+                }
+            }
+        });
+        eprintln!("release/{rh}-{tag}");
+    });
+}
+
+fn pitch_sweep() {
+    std::fs::create_dir_all("results/climate/pitch").unwrap();
+    parallel(
+        &[
+            (440, 50),
+            (442, 50),
+            (440, 30),
+            (442, 30),
+            (440, 70),
+            (442, 70),
+        ],
+        |(a4, rh)| {
+            let r = Climate::default();
+            let mut target = r;
+            target.advance(20., f64::from(rh), 96.).unwrap();
+            let name = format!("pitch/{a4}-{rh}");
+            let mut p = r.probe_pitch(RATE, &target, a4, &[]).unwrap();
+            record(&mut p, &name, "a4", 69, None, 400);
+            if a4 == 442 {
+                measure(&name, |overrides| {
+                    r.probe_pitch(RATE, &target, a4, overrides).unwrap()
+                });
+            }
+        },
+    );
+}
+
 fn main() {
     std::fs::create_dir_all("results/climate").unwrap();
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if args == ["--pitch"] {
+        return pitch_sweep();
+    }
+    if args == ["--register"] {
+        return register_sweep();
+    }
+    if args == ["--release"] {
+        return release_sweep();
+    }
+    if args == ["--modes"] {
+        return modes_sweep();
+    }
     if args == ["--matched"] {
         return matched_sweep();
     }
