@@ -19,4 +19,5 @@ jobs:
       - run: cargo build --locked --release --target wasm32-unknown-unknown --manifest-path live-wasm/Cargo.toml
         env:
           RUSTFLAGS: -Ctarget-feature=+simd128
-      - run: node live-wasm/check.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm 7 511 36 1048575
+      - run: node live-wasm/check.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm 7 511 36 1048575 15
+      - run: node live-wasm/study/treble/strike.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm

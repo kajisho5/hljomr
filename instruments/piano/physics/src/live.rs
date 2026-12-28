@@ -6,6 +6,7 @@ pub mod horizon;
 mod modes;
 mod resonance;
 mod scale;
+mod treble;
 use horizon::{Course, Field, Flags};
 pub use scale::Scale;
 use scale::{ACTION, BASS, BODY, DUPLEX, FIELD, UNISON};
@@ -14,6 +15,8 @@ type Row = [f32; N];
 
 #[derive(Default)]
 struct Bank {
+    hit: treble::Contact,
+    crown_gain: f32,
     x: Row,
     delta: Row,
     spring: Row,
@@ -96,6 +99,7 @@ impl Bank {
                 self.delta[j] = 0.;
                 self.bridge[j] = 0.;
                 self.contact[j] = 0.;
+
                 continue;
             }
             let share = if i < 2 && key.midi >= 31 {
@@ -116,6 +120,7 @@ impl Bank {
 
             self.correction += (share * b.bridge[i].powi(2) * compliance) as f32;
         }
+        self.hit.configure(key, dt);
         self.previous = dot(&self.bridge, &self.x);
     }
 
@@ -130,6 +135,59 @@ impl Bank {
             self.delta[i] += acc - d * (self.delta[i] + 0.5 * acc);
             self.x[i] += self.delta[i];
         }
+    }
+
+    // Both string representations use this same nonlinear hammer and shank.
+    #[inline(always)]
+    fn impact_force(
+        &mut self,
+        gap: f64,
+        stiffness: f64,
+        active: bool,
+        h: f64,
+        soft: f64,
+        weight: f64,
+        mass: f64,
+        speed: &mut f64,
+        pos: &mut f64,
+    ) -> f64 {
+        let force = if active && gap > 0. {
+            if self.last_gap <= 0. {
+                self.course.touches += 1;
+            }
+            let mut stiffness = stiffness * (1. - 0.43 * soft);
+            self.contact_time += h;
+            if self.mechanism {
+                let compression = gap / (gap + 0.00035);
+                let hysteresis = if gap < self.last_gap { 0.84 } else { 1. };
+                stiffness *= (0.74 + 0.66 * compression) * hysteresis;
+            }
+            if self.course.flags.group(1) {
+                stiffness *= self.course.felt(gap, self.last_gap, h);
+            }
+            stiffness * gap.powf(2.45)
+        } else {
+            0.
+        };
+        if gap <= 0. && self.last_gap > 0. {
+            self.course.left = true;
+            self.course.rebound += *speed as f32 * 0.003;
+        }
+        self.last_gap = gap;
+        if active {
+            if self.mechanism {
+                // Flexural and torsional shank velocities, damped towards
+                // the hammer. Each pole receives a fraction of the impulse.
+                for (v, rate) in self.shank.iter_mut().zip([1450., 3850.]) {
+                    *v += h * (0.04 * force / mass - rate * *v);
+                    *speed += h * rate * *v;
+                }
+            }
+            *speed -= h * force / mass;
+            *pos += h * *speed;
+        }
+        self.impulse += (h * force * weight) as f32;
+        force
     }
 
     // Use the original internal clock only on the struck string while the
@@ -150,7 +208,6 @@ impl Bank {
             return false;
         }
         let h = dt / f64::from(sub);
-        let m = &mut k.string;
         if tick <= s.tick {
             self.landing = s.hit as f32;
             self.last_gap = 0.;
@@ -163,6 +220,10 @@ impl Bank {
             self.shank = [0.; 2];
             k.speed = s.hit;
         }
+        if self.hit.batch {
+            return self.batch_step(k, tick, sub, dt, soft, bridge, loss);
+        }
+        let m = &mut k.string;
         if tick <= s.tick || self.sync {
             self.sync = false;
             for i in 0..K {
@@ -205,42 +266,17 @@ impl Bank {
             for i in 0..K {
                 gap -= weight * m.strike[i] * m.x[i];
             }
-            let force = if t >= s.tick && gap > 0. {
-                if self.last_gap <= 0. {
-                    self.course.touches += 1;
-                }
-                let mut stiffness = s.stiffness * (1. - 0.43 * soft);
-                self.contact_time += h;
-                if self.mechanism {
-                    let compression = gap / (gap + 0.00035);
-                    let hysteresis = if gap < self.last_gap { 0.84 } else { 1. };
-                    stiffness *= (0.74 + 0.66 * compression) * hysteresis;
-                }
-                if f.group(1) {
-                    stiffness *= self.course.felt(gap, self.last_gap, h);
-                }
-                stiffness * gap.powf(2.45)
-            } else {
-                0.
-            };
-            if gap <= 0. && self.last_gap > 0. {
-                self.course.left = true;
-                self.course.rebound += k.speed as f32 * 0.003;
-            }
-            self.last_gap = gap;
-            if t >= s.tick {
-                if self.mechanism {
-                    // Flexural and torsional shank velocities, damped towards
-                    // the hammer. Each pole receives a fraction of the impulse.
-                    for (v, rate) in self.shank.iter_mut().zip([1450., 3850.]) {
-                        *v += h * (0.04 * force / k.hammer_mass - rate * *v);
-                        k.speed += h * rate * *v;
-                    }
-                }
-                k.speed -= h * force / k.hammer_mass;
-                k.pos += h * k.speed;
-            }
-            self.impulse += (h * force * weight) as f32;
+            let force = self.impact_force(
+                gap,
+                s.stiffness,
+                t >= s.tick,
+                h,
+                soft,
+                weight,
+                k.hammer_mass,
+                &mut k.speed,
+                &mut k.pos,
+            );
             if force == 0. {
                 let drive =
                     free.get_or_insert_with(|| m.bridge.map(|b| (b * f64::from(bridge)) / m.mass));
@@ -383,6 +419,9 @@ struct StrikeTable {
     band: [f64; K],
 }
 pub struct Live {
+    experiment: u8,
+    crown: treble::Crown,
+    burst: Option<(u64, u8)>,
     strikes: Box<[StrikeTable]>,
     felt_weight: [f64; K],
     piano: Piano,
@@ -422,6 +461,9 @@ impl Live {
             .collect::<Vec<_>>()
             .into_boxed_slice();
         Ok(Self {
+            experiment: 0,
+            crown: treble::Crown::new(dt),
+            burst: None,
             strikes: piano
                 .keys
                 .iter()
@@ -645,6 +687,7 @@ impl Live {
             if self.trials.0 & 1023 != 0 {
                 self.trials.voice(&mut settings, scale);
             }
+            treble::voice(&mut settings, self.experiment);
             b.course
                 .tune(&mut settings, scale, self.field.flags, self.dt);
             if self.mask & 1 != 0 && bass > 0. {
@@ -660,6 +703,8 @@ impl Live {
                 }
             }
             b.configure(&settings, self.dt);
+            b.crown_gain =
+                (settings.radiation_gain / settings.string.mass * ease((midi - 76.) / 29.)) as f32;
             table.band = b
                 .frequency
                 .map(|w| 1. - ease((w / (2. * PI) - 15000.) / 3000.));
@@ -700,6 +745,7 @@ impl Live {
             }
         }
         key.string.loss_key = None;
+        bank.hit.loss = None;
     }
     /// Felt hardness -1..1, string wear 0..1, mechanism level 0..1.
     pub fn action(&mut self, hardness: f32, wear: f32, level: f32) -> bool {
@@ -776,6 +822,10 @@ impl Live {
                 }
                 let (point, width, stiffness) = self.trials.strike(key, v);
                 s.stiffness *= stiffness;
+                if self.experiment & 2 != 0 {
+                    let t = ease((f64::from(key) - 76.) / 29.);
+                    s.stiffness *= 1. + t * (0.38 * v * v - 0.14);
+                }
                 if f.on(97) {
                     let shift = 0.005 * self.piano.soft + point;
                     let geometry = self.strikes[i].geometry;
@@ -811,6 +861,27 @@ impl Live {
                 }
             }
         }
+        self.banks[i].hit.batch = false;
+        if self.experiment & 1 != 0 && velocity != 0 {
+            let k = &self.piano.keys[i];
+            self.banks[i].hit.project(k);
+            let now = self.piano.tick;
+            let (start, count) = self.burst.get_or_insert((now, 0));
+            if (now - *start) as f64 * self.piano.dt >= 0.008 {
+                *start = now;
+                *count = 0;
+            }
+            *count = count.saturating_add(1);
+            self.banks[i].hit.batch = *count >= 12;
+            if *count == 12 {
+                // Travel takes 12 ms. Every hammer in this group is still pending.
+                for (b, k) in self.banks.iter_mut().zip(&self.piano.keys) {
+                    if k.stroke.is_some_and(|s| s.tick > now) {
+                        b.hit.batch = true;
+                    }
+                }
+            }
+        }
         self.banks[i].release = 1.;
         true
     }
@@ -837,6 +908,8 @@ impl Live {
         self.piano.strike_pending(key)
     }
     pub fn silence(&mut self) {
+        self.crown.clear();
+        self.burst = None;
         self.piano.silence_resonance();
         self.chassis.clear();
         self.field.clear();
@@ -867,6 +940,7 @@ impl Live {
             b.previous = 0.;
             b.landing = 0.;
             b.impulse = 0.;
+            b.hit.batch = false;
             b.sync = true;
         }
     }
@@ -923,6 +997,7 @@ impl Live {
         let mut force = [0f32; J];
         let mut zones = [0.; 2];
         let mut impact = 0.;
+        let mut crown_load = 0.;
         let satellite = self.study & (UNISON | DUPLEX) != 0;
         let panel = p.panel.map(|r| r.x as f32);
         for (b, k) in self.banks.iter_mut().zip(p.keys.iter_mut()) {
@@ -1044,6 +1119,7 @@ impl Live {
                 edge += b.course.rebound;
                 b.course.rebound = 0.;
             }
+            crown_load += b.crown_gain * b.impulse;
             if self.study & BODY != 0 {
                 zones[usize::from(k.midi >= 49)] += bridge_sound;
                 impact += b.impulse * b.radiation * dt as f32 * 0.18 / k.string.mass as f32;
@@ -1090,6 +1166,9 @@ impl Live {
         }
         if self.study & BODY != 0 {
             y[2] += self.body.sample(zones[0], zones[1], impact);
+        }
+        if self.experiment & 8 != 0 {
+            y[2] += self.crown.radiate(crown_load);
         }
         p.tick += u64::from(p.sub);
         let frame: f64 = p.panel.iter().map(|r| r.x * r.c * 0.17).sum();
