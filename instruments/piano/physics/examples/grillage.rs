@@ -3,17 +3,18 @@
 //! lumped mass, orthogonal on this uniform mesh. No external data or solver.
 use std::f64::consts::PI;
 const N: usize = 36;
-type Row = [f64; N];
-type Matrix = [Row; N];
-fn shape(i: usize, x: f64, y: f64, along: bool) -> [f64; 2] {
-    let a = PI * ((i % 6 + 1) as f64) / 1.45;
-    let b = PI * ((i / 6 + 1) as f64) / 1.65;
+type Matrix<const D: usize> = [[f64; D]; D];
+fn shape<const D: usize>(i: usize, x: f64, y: f64, along: bool) -> [f64; 2] {
+    let side = D.isqrt();
+    assert_eq!(side * side, D);
+    let a = PI * ((i % side + 1) as f64) / 1.45;
+    let b = PI * ((i / side + 1) as f64) / 1.65;
     let (sx, cx) = (a * x).sin_cos();
     let (sy, cy) = (b * y).sin_cos();
     [sx * sy, if along { a * cx * sy } else { b * sx * cy }]
 }
-fn assemble(n: usize, flags: u8) -> Matrix {
-    let mut matrix = [[0.; N]; N];
+fn assemble<const D: usize>(n: usize, flags: u8) -> Matrix<D> {
+    let mut matrix = [[0.; D]; D];
     let dx = 1.45 / n as f64;
     let dy = 1.65 / n as f64;
     let modal_mass = 1.45 * 1.65 * 0.009 * 435. / 4.;
@@ -42,17 +43,17 @@ fn assemble(n: usize, flags: u8) -> Matrix {
             for j in 0..n {
                 let at = |k, i| {
                     if along {
-                        shape(i, k as f64 * dx, lane as f64 * dy, true)
+                        shape::<D>(i, k as f64 * dx, lane as f64 * dy, true)
                     } else {
-                        shape(i, lane as f64 * dx, k as f64 * dy, false)
+                        shape::<D>(i, lane as f64 * dx, k as f64 * dy, false)
                     }
                 };
-                let u: [[f64; 4]; N] = std::array::from_fn(|i| {
+                let u: [[f64; 4]; D] = std::array::from_fn(|i| {
                     let [w, r] = at(j, i);
                     let [z, s] = at(j + 1, i);
                     [w, r * l, z, s * l]
                 });
-                for a in 0..N {
+                for a in 0..D {
                     let v: [f64; 4] = beam.map(|r| (0..4).map(|p| u[a][p] * r[p]).sum::<f64>());
                     for b in 0..=a {
                         let flex = (0..4).map(|p| v[p] * u[b][p]).sum::<f64>() * ei / l.powi(3);
@@ -71,16 +72,16 @@ fn assemble(n: usize, flags: u8) -> Matrix {
     }
     matrix
 }
-fn solve(mesh: usize, flags: u8) -> Vec<[f64; 4]> {
-    let mut a = assemble(mesh, flags);
+fn eigen<const D: usize>(mesh: usize, flags: u8) -> Vec<(f64, [f64; D])> {
+    let mut a = assemble::<D>(mesh, flags);
     let original = a;
-    let mut vecs = [[0.; N]; N];
-    for i in 0..N {
+    let mut vecs = [[0.; D]; D];
+    for i in 0..D {
         vecs[i][i] = 1.;
     }
     for _ in 0..40 {
         let mut peak = 0f64;
-        for i in 0..N {
+        for i in 0..D {
             for j in 0..i {
                 let cross = a[i][j];
                 if cross.abs() < 1e-9 {
@@ -92,7 +93,7 @@ fn solve(mesh: usize, flags: u8) -> Vec<[f64; 4]> {
                 for row in &mut a {
                     (row[i], row[j]) = (c * row[i] - s * row[j], s * row[i] + c * row[j]);
                 }
-                for k in 0..N {
+                for k in 0..D {
                     (a[i][k], a[j][k]) = (c * a[i][k] - s * a[j][k], s * a[i][k] + c * a[j][k]);
                     (vecs[i][k], vecs[j][k]) = (
                         c * vecs[i][k] - s * vecs[j][k],
@@ -109,22 +110,98 @@ fn solve(mesh: usize, flags: u8) -> Vec<[f64; 4]> {
     for (i, v) in vecs.iter().enumerate() {
         let lambda = a[i][i];
         assert!(lambda > 0.);
-        for j in 0..N {
-            let r = (0..N).map(|k| original[j][k] * v[k]).sum::<f64>() - lambda * v[j];
+        for j in 0..D {
+            let r = (0..D).map(|k| original[j][k] * v[k]).sum::<f64>() - lambda * v[j];
             assert!(r.abs() < 1e-7 * lambda);
         }
-        let sample = |x, y| (0..N).map(|j| shape(j, x, y, true)[0] * v[j]).sum::<f64>();
-        modes.push([
-            lambda.sqrt() / (2. * PI),
-            sample(0.37, 1.26),
-            sample(0.83, 0.89),
-            sample(1.19, 0.36),
-        ]);
+        modes.push((lambda.sqrt() / (2. * PI), *v));
     }
-    modes.sort_by(|a, b| a[0].total_cmp(&b[0]));
+    modes.sort_by(|a, b| a.0.total_cmp(&b.0));
     modes
 }
+
+fn at<const D: usize>(v: &[f64; D], x: f64, y: f64) -> f64 {
+    (0..D).map(|j| shape::<D>(j, x, y, true)[0] * v[j]).sum()
+}
+
+fn solve(mesh: usize, flags: u8) -> Vec<[f64; 4]> {
+    eigen::<N>(mesh, flags)
+        .iter()
+        .map(|(hz, v)| [*hz, at(v, 0.37, 1.26), at(v, 0.83, 0.89), at(v, 1.19, 0.36)])
+        .collect()
+}
+
+// Compare complex driving-point mobility. Ritz space and retained mode
+// count are distinct. Each truncation uses the same 10 x 10 eigensystem.
+fn reduction() {
+    let modes = eigen::<100>(24, 7);
+    println!("id,x,y,retained,last_hz,relative_error_40_300,relative_error_300_1200");
+    for (i, (x, y)) in [
+        (0.37, 1.26),
+        (0.6, 1.1),
+        (0.83, 0.89),
+        (1., 0.62),
+        (1.19, 0.36),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let weights: Vec<_> = modes
+            .iter()
+            .map(|(hz, v)| (*hz, at(v, x, y).powi(2)))
+            .collect();
+        for (j, n) in [9, 18, 24, 36, 64].into_iter().enumerate() {
+            let error = |lo, hi| {
+                let (mut loss, mut power) = (0., 0.);
+                for f in lo..hi {
+                    let f = f as f64;
+                    let (mut re, mut im) = (0., 0.);
+                    let (mut r, mut t) = (0., 0.);
+                    for (idx, &(hz, w)) in weights.iter().enumerate() {
+                        let a = hz * hz - f * f;
+                        let b = hz * f * (0.013 + 0.000012 * hz);
+                        let gain = f * w / (a * a + b * b);
+                        re += a * gain;
+                        im -= b * gain;
+                        if idx + 1 == n {
+                            r = re;
+                            t = im;
+                        }
+                    }
+                    loss += (re - r).powi(2) + (im - t).powi(2);
+                    power += re * re + im * im;
+                }
+                (loss / power).sqrt()
+            };
+            println!(
+                "{},{x},{y},{n},{:.4},{:.6},{:.6}",
+                651 + 5 * i + j,
+                weights[n - 1].0,
+                error(40, 300),
+                error(300, 1201)
+            );
+        }
+    }
+}
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("bridge64") {
+        println!(
+            "// Generated by physics/examples/grillage.rs bridge64, 10 x 10 Ritz basis.\n#[rustfmt::skip]\npub(super) const BRIDGE:[[f32;4];64]=["
+        );
+        for (hz, v) in eigen::<100>(24, 7).into_iter().take(64) {
+            println!(
+                "[{hz:.6},{:.6},{:.6},{:.6}],",
+                at(&v, 0.37, 1.26),
+                at(&v, 0.83, 0.89),
+                at(&v, 1.19, 0.36)
+            );
+        }
+        println!("];");
+        return;
+    }
+    if std::env::args().nth(1).as_deref() == Some("reduction") {
+        return reduction();
+    }
     let report = std::env::args().nth(1).as_deref() == Some("report");
     if report {
         println!("flags,mode,hz12,hz24,bass,middle,treble");

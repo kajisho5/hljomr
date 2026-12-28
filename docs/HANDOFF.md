@@ -1,8 +1,21 @@
 # HLJOMR 引き継ぎ
 
-2026年12月29日 JST ｜ CHG-125〜128 ｜ I-023 ｜ EXP-PNO-451〜500
+2026年12月29日 JST ｜ CHG-129〜132 ｜ I-024 ｜ EXP-PNO-501〜800
 
 ## ここから再開
+
+実験500は [PR #31](https://github.com/kajisho5/hljomr/pull/31) でmainの0a15493に統合。今回は [PR #32](https://github.com/kajisho5/hljomr/pull/32)。[試奏室800](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=800) は第34版b53423c、本人限定1名。通常の入口は14。プラグイン化は保留。公開Gitに音声・実行バイナリを含めない。
+
+[まず読む資料　88鍵と3強度の差](../instruments/piano/live-wasm/study/reduction/KEYS.md) ｜ [300条件と測定法](../instruments/piano/live-wasm/study/reduction/README.md) ｜ [高速化と限界](PERFORMANCE.md) ｜ [連打試験](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=800&listen=duet&live=burst)
+
+- CHG-129　University of IowaのSteinway Bのff 88、mf 85、pp 87条件を照合。欠測3と重複1を除外。代表側マイクで倍音比の平均絶対差7.52→5.70 dB、約1秒の相対音量4.90→4.54 dB。A0〜G♯2の倍音比は10.66→3.68 dB。中域C4〜E5は4.96→5.16 dBに悪化。
+- CHG-130　巻線の銅の割合を使い、第5〜14部分音の放射を直接打弦で励起。最初の試作では受動的な共鳴を強調し中域が7.24 dBまで悪化したため分離した。接触幅、駒の反作用、複弦の損失、筐体の放射を調整。100座標の板モデルから64モードを保持。高域全体の一律減衰は採らない。
+- CHG-131　響板を4モードずつ演算。38ブロック周期の全鍵連打で先行分が尽きたため打鍵間の回復を最大8→9フレームに変更。最適化前後25組で出力一致、先行分最低0→39フレーム。時間比中央値0.968だが、予算超過は315→357回。実機の締切保証はできない。
+- CHG-132　同じ収音設定で500と800を比較。Rust物理59+6+2件、JS37件、6レート、5演奏×5ペダルと完全消音を確認。仮想音声の連弾4マイクで36秒を36.01秒、出力監視あり35.89秒、補間と途中の無音0。合成MIDIは23,760打、72区間で終端まで確認。並行負荷時の一時停止テストは400 ms固定待ちで一度失敗し、再実行と音声位置基準の待ちで成功。プレビュー中継4173はタイムアウト。実ブラウザ、実機、聴感と別個体への汎化は未確認。
+
+次は強打のD6の倍音比+7.23 dB、約1秒でG6が−10.35、G♯6が+10.84 dBと逆になる原因を、弦・板・マイクで切り分ける。弱打の最高域は録音の雑音床も調べる。戻す場合は試奏室を第32版56fbd47、音源はPR #32を取り消し0a15493相当へ。第33版22e56aaは先行計算修正前。
+
+## 実験500終了時点
 
 前回は [PR #30](https://github.com/kajisho5/hljomr/pull/30) でmainの35641e9へ統合。今回は [PR #31](https://github.com/kajisho5/hljomr/pull/31)。[試奏室500](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=500) は本人限定の第32版56fbd47。通常入口は14。プラグイン化は保留。録音と実行バイナリは公開Gitに含めない。
 
