@@ -1,4 +1,4 @@
-//! EXP-PNO-09. Sample numbers refer to the start of each independent 48 kHz take.
+//! EXP-PNO-09 and 10. Sample numbers refer to the start of each independent 48 kHz take.
 #[derive(Clone, Copy)]
 pub enum InputEvent {
     Midi([u8; 3]),
@@ -68,6 +68,47 @@ pub fn takes() -> Vec<Take> {
     add("reset", vec![down, on, again, release]);
     add("fresh", vec![again, release]);
     add("fresh_down", vec![down, again, release]);
+    let cut2 = (ACTION, Midi([0xb1, 120, 0]));
+    let lift2 = (ACTION, off2.1);
+    let cc123 = (ACTION, Midi([0xb0, 123, 0]));
+    add("empty_channel", vec![down, on, off, cut2, again, release]);
+    add("notes_off", vec![down, on, cc123]);
+    add("repeat_cut", vec![down, on, off, cut, (11017, cut.1)]);
+    // Channel 1 struck last and released. Channel 0 no longer owns the string.
+    add("new_owner", vec![down, on, on2, off, (6007, off2.1), cut]);
+    add(
+        "new_owner_control",
+        vec![down, on, on2, off, (6007, off2.1)],
+    );
+    // Cut the most recent striker while the first finger is still down.
+    add("transfer", vec![down, on, on2, cut2, later]);
+    add("transfer_control", vec![down, on, on2, lift2, later]);
+    add(
+        "transfer_cut",
+        vec![down, on, on2, cut2, later, (15017, cut.1)],
+    );
+    // The second hammer has not started moving yet. The first string must ring.
+    add(
+        "pending",
+        vec![down, on, (ACTION - 171, on2.1), cut2, later],
+    );
+    add("pending_control", vec![down, on, later]);
+    // A different pitch keeps its pending hammer even when channel 0 is cut.
+    let other = (ACTION - 171, Midi([0x91, 72, 80]));
+    add("other_key", vec![down, on, off, other, cut]);
+    add("other_key_control", vec![down, on, off, other, lift]);
+    // VST3 delivers controllers first at a tie. Match this order in CLAP.
+    add(
+        "same_frame",
+        vec![down, on, off, cut, (ACTION, on.1), later],
+    );
+    add("same_control", vec![down, on, off, (ACTION, on.1), later]);
+    for (key, name, control) in [(36, "low", "low_control"), (108, "high", "high_control")] {
+        let hit = (257, Midi([0x90, key, 85]));
+        let leave = (4871, Midi([0x80, key, 0]));
+        add(name, vec![down, hit, leave, cut]);
+        add(control, vec![down, hit, leave]);
+    }
     all
 }
 

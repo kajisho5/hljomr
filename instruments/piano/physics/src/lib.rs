@@ -109,6 +109,7 @@ struct Key {
     held: bool,
     captured: bool,
     stroke: Option<Stroke>,
+    cut_until: u64,
 }
 impl Key {
     fn new(midi: u8, offset: f64, p: &[f64; 33], dt: f64, expanded: bool) -> Self {
@@ -150,6 +151,7 @@ impl Key {
             held: false,
             captured: false,
             stroke: None,
+            cut_until: 0,
         }
     }
     fn clear(&mut self) {
@@ -160,6 +162,7 @@ impl Key {
         self.env = 1.;
         self.held = false;
         self.captured = false;
+        self.cut_until = 0;
     }
 }
 
@@ -298,6 +301,7 @@ impl Piano {
         let start = self.tick + self.travel_ticks();
         let k = &mut self.keys[(midi - 21) as usize];
         k.held = true;
+        k.cut_until = 0;
         k.stroke = Some(Stroke {
             start: start as f64 * self.dt,
             end: f64::INFINITY,
@@ -313,6 +317,22 @@ impl Piano {
             if k.stroke.is_some_and(|s| self.tick < s.tick) {
                 k.stroke = None;
             }
+        }
+    }
+    /// Cancel a hammer, including a pending strike. A remaining finger keeps
+    /// the string moving. Never reset the shared panel, support or pedal.
+    pub fn cut(&mut self, midi: u8) {
+        if self.scheduled || !(21..=108).contains(&midi) {
+            return;
+        }
+        let k = &mut self.keys[usize::from(midi - 21)];
+        k.stroke = None;
+        k.pos = 0.;
+        k.speed = 0.;
+        if !k.held {
+            // Instant displacement removal excites the bridge. Add one full
+            // damper for 120 ms instead, without changing the pedal trajectory.
+            k.cut_until = self.tick + (0.120 / self.dt).round() as u64;
         }
     }
     pub fn damper(&mut self, v: f64) {
@@ -422,7 +442,10 @@ impl Piano {
             for m in 0..K {
                 fb += k.string.bridge[m] * k.string.x[m];
             }
-            let loss = p[30] * (1. - 0.6 * p[31]) * k.env * k.env;
+            let mut loss = p[30] * (1. - 0.6 * p[31]) * k.env * k.env;
+            if i < k.cut_until {
+                loss += p[30];
+            }
             k.string.update(dt, loss, force, 1. - 0.23 * soft, xb);
             fb -= k.correction * xb;
             if a < 2 {
@@ -486,4 +509,86 @@ fn every_damper_tracks_depth_while_high_treble_stays_free() {
     piano.note_off(60);
     piano.process(&mut frames);
     assert_eq!(piano.keys.iter().filter(|k| k.env == 1.).count(), 68);
+}
+
+#[cfg(test)]
+#[test]
+fn cut_preserves_panel_pedal_and_other_strings() {
+    let mut p = Piano::keyboard(48000).unwrap();
+    p.damper(1.);
+    p.note_on(60, 0.8);
+    p.note_on(96, 0.7);
+    p.process(&mut [[0.; 8]; 3000]);
+    p.note_off(60);
+    let panel = p.panel.map(|m| (m.x, m.v));
+    let support = (p.floor.x, p.floor.v);
+    let other = p.keys[96 - 21].string.v;
+    let frame = p.frame();
+    let target = &p.keys[60 - 21].string;
+    let state = (target.x, target.v);
+    assert_ne!(state.1, [0.; K]);
+    assert_ne!(other, [0.; K]);
+    p.cut(60);
+    assert_eq!(p.frame(), frame);
+    assert_eq!((p.pedal, p.target), (1., 1.));
+    assert_eq!(p.panel.map(|m| (m.x, m.v)), panel);
+    assert_eq!((p.floor.x, p.floor.v), support);
+    let key = &p.keys[60 - 21];
+    assert!(key.stroke.is_none());
+    assert_eq!((key.string.x, key.string.v), state);
+    assert_eq!(key.cut_until - p.tick, 5760 * u64::from(p.sub));
+    assert_eq!(p.keys[96 - 21].string.v, other);
+    // A different finger is still down, but the pending hammer belongs to the cut.
+    p.note_on(96, 0.5);
+    p.cut(96);
+    assert!(p.keys[96 - 21].stroke.is_none());
+    assert_eq!(p.keys[96 - 21].string.v, other);
+    p.note_off(96);
+    p.cut(96);
+    assert!(p.keys[96 - 21].cut_until > p.tick);
+    p.note_on(96, 0.6);
+    assert_eq!(p.keys[96 - 21].cut_until, 0);
+    p.reset();
+    assert!(p.keys.iter().all(|k| k.cut_until == 0));
+}
+
+#[cfg(test)]
+#[test]
+fn cut_reduces_string_motion_under_full_pedal() {
+    // Match the hosts' timing. Measure string kinetic energy separately from
+    // the panel output over the last 20 ms of the 120 ms damping interval.
+    fn measure(midi: u8, cut: bool) -> (f64, [f64; 4]) {
+        let mut p = Piano::keyboard(48000).unwrap();
+        let mut work = vec![[0.; 8]; 4800];
+        p.damper(1.);
+        p.process(&mut work[..257]);
+        p.note_on(midi, f64::from(85f32 / 127.));
+        p.process(&mut work[..4871 - 257]);
+        p.note_off(midi);
+        p.process(&mut work[..8192 - 4871]);
+        if cut {
+            p.cut(midi);
+        }
+        p.process(&mut work);
+        let onset = std::array::from_fn(|i| 4. * work[i][0]);
+        let mut sum = 0.;
+        for _ in 0..960 {
+            p.process(&mut work[..1]);
+            let bank = &p.keys[usize::from(midi - 21)].string;
+            sum += 0.5 * bank.mass * bank.v.iter().map(|v| v * v).sum::<f64>();
+        }
+        (sum / 960., onset)
+    }
+    for midi in [21, 36, 60, 72, 96, 108] {
+        let (normal, a) = measure(midi, false);
+        let (stopped, b) = measure(midi, true);
+        assert_ne!(a[0], b[0], "CC120 must affect frame 8192 for MIDI {midi}");
+        let diff = (0..4).find(|&i| a[i] as f32 != b[i] as f32);
+        println!(
+            "MIDI {midi}: f64 delta {}, first f32 offset {diff:?}",
+            b[0] - a[0]
+        );
+        println!("MIDI {midi}: {:.2} dB", 10. * (stopped / normal).log10());
+        assert!(stopped.is_finite() && stopped < normal, "MIDI {midi}");
+    }
 }

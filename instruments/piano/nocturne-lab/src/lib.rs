@@ -7,6 +7,8 @@ volund::params!();
 struct Nocturne {
     piano: Option<Piano>,
     held: [u16; 88],
+    // Last strike survives Note Off. A shared string may pass to remaining fingers.
+    owners: [u16; 88],
     started: bool,
 }
 impl Default for Nocturne {
@@ -14,6 +16,7 @@ impl Default for Nocturne {
         Self {
             piano: None,
             held: [0; 88],
+            owners: [0; 88],
             started: false,
         }
     }
@@ -26,11 +29,13 @@ impl Nocturne {
         let Some(piano) = self.piano.as_mut() else {
             return;
         };
-        let held = &mut self.held[usize::from(key - 21)];
+        let index = usize::from(key - 21);
+        let held = &mut self.held[index];
         let bit = 1u16 << channel;
         if on {
             if piano.note_on(key, f64::from(force)) {
                 *held |= bit;
+                self.owners[index] = bit;
                 self.started = true;
             }
         } else if *held & bit != 0 {
@@ -44,6 +49,29 @@ impl Nocturne {
 impl Effect for Nocturne {
     type Params = Params;
     const PHYSICAL_PEDAL: bool = true;
+    fn cut(&mut self, channel: Option<u8>, key: Option<u8>) {
+        let mask = match channel {
+            Some(ch @ 0..=15) => 1u16 << ch,
+            Some(_) => return,
+            None => u16::MAX,
+        };
+        let Some(piano) = self.piano.as_mut() else {
+            return;
+        };
+        for (index, owners) in self.owners.iter_mut().enumerate() {
+            let midi = index as u8 + 21;
+            if *owners & mask == 0 || key.is_some_and(|k| k != midi) {
+                continue;
+            }
+            // Finger releases precede this event. A different holder keeps
+            // the string moving even if the latest hammer is cancelled.
+            *owners &= !mask;
+            if *owners == 0 {
+                *owners = self.held[index];
+                piano.cut(midi);
+            }
+        }
+    }
     fn damper(&mut self, depth: u8) {
         if let Some(piano) = self.piano.as_mut() {
             piano.damper(f64::from(depth) / 127.0);
@@ -63,6 +91,7 @@ impl Effect for Nocturne {
     }
     fn reset(&mut self) {
         self.held.fill(0);
+        self.owners.fill(0);
         self.started = false;
         if let Some(p) = &mut self.piano {
             p.reset();

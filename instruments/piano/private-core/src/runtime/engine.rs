@@ -17,6 +17,13 @@ use crate::runtime::wire::Wire;
 use std::cell::Cell;
 use std::sync::Arc;
 
+// EXP-PNO-10: keep cuts in arrival order with strikes at the same sample.
+// Capacity includes MOST releases plus one cut, even for a wildcard.
+enum Pending {
+    Note(Note),
+    Cut { channel: Option<u8>, key: Option<u8> },
+}
+
 const FOREVER: f64 = 3600.0; // a tail longer than this "goes on forever"
 const FARTHEST: u64 = 1 << 60; // larger than any possible position in the song
 const FAR_BEAT: f64 = 1.0e9; // the same, in beats
@@ -132,7 +139,7 @@ pub(crate) struct Engine {
     handed: bool,                // handed over in this cell
     keys: Option<Keys>,          // only for products that take notes
     touches: Option<Box<Touches>>, // only for products with audio.mpe
-    notes: Vec<Note>,            // notes that have not reached the product yet. They are handed over just before the next sample. The room is taken at the beginning
+    notes: Vec<Pending>,            // notes that have not reached the product yet. They are handed over just before the next sample. The room is taken at the beginning
     noted: bool,                 // whether there are any
     pedal_depth: [u8; 16],
     pedal_pending: bool,
@@ -347,7 +354,8 @@ impl Engine {
         let bypass = self.state == State::Bypassed && !self.sends; // a product that sends notes lets them through during Bypass
         // Set the depth before the next rendered sample, after any wake/reset.
         // Do not also let Keys defer the release of the finger.
-        if self.core.physical_pedal() {
+        let physical = self.core.physical_pedal();
+        if physical {
             let change = match message {
                 Message::Pedal { channel, depth } => Some((channel, depth)),
                 Message::Calm { channel } => Some((channel, 0)),
@@ -369,8 +377,11 @@ impl Engine {
             if let Some(touches) = &mut self.touches {
                 touches.tell(&note, id);
             }
-            self.notes.push(note);
+            self.notes.push(Pending::Note(note));
         });
+        if physical && !bypass && let Message::Cut { channel, key } = message {
+            self.notes.push(Pending::Cut { channel, key });
+        }
         self.count_sounding();
         self.noted = self.pedal_pending || !self.notes.is_empty();
     }
@@ -382,7 +393,11 @@ impl Engine {
         self.turn(Turn::Sound);
         if self.state != State::Running {
             let Some(sender) = self.core.sender() else { return self.forget_notes(Event::Bypass) };
-            self.notes.drain(..).for_each(|note| sender.send(0, &note));
+            for pending in self.notes.drain(..) {
+                if let Pending::Note(note) = pending {
+                    sender.send(0, &note);
+                }
+            }
             self.noted = false;
             return;
         }
@@ -390,11 +405,16 @@ impl Engine {
             let depth = self.pedal_depth.iter().copied().fold(0, u8::max);
             self.core.damper(depth);
         }
-        for mut note in self.notes.drain(..) {
-            if let Some(touches) = &mut self.touches {
-                touches.fill(&mut note);
+        for pending in self.notes.drain(..) {
+            match pending {
+                Pending::Note(mut note) => {
+                    if let Some(touches) = &mut self.touches {
+                        touches.fill(&mut note);
+                    }
+                    self.core.note(&note);
+                }
+                Pending::Cut { channel, key } => self.core.cut(channel, key),
             }
-            self.core.note(&note);
         }
         self.noted = false;
     }

@@ -6,7 +6,11 @@ import numpy as np
 ROOT = Path("results")
 ACTION, BACK, AGAIN, RELEASE, END = 8192, 13903, 18013, 22031, 32768
 NAMES = """cut uncut tail held_cut lift calm up up_lift shared shared_lift
-           shared_held shared_dry bypass_up bypass_down reset fresh fresh_down""".split()
+           shared_held shared_dry bypass_up bypass_down reset fresh fresh_down
+           empty_channel notes_off repeat_cut new_owner new_owner_control
+           transfer transfer_control transfer_cut pending pending_control
+           other_key other_key_control same_frame same_control
+           low low_control high high_control""".split()
 
 
 def capture(name):
@@ -44,7 +48,9 @@ def report(x):
 audio = {name: capture(name) for name in NAMES}
 pairs = [("cut", "uncut"), ("cut", "tail"), ("held_cut", "lift"),
          ("shared", "shared_lift"), ("shared", "shared_held"),
-         ("shared", "shared_dry"), ("calm", "up"), ("calm", "up_lift")]
+         ("shared", "shared_dry"), ("calm", "up"), ("calm", "up_lift"),
+         ("other_key", "tail"), ("other_key", "other_key_control"),
+         ("transfer_cut", "transfer"), ("low", "low_control"), ("high", "high_control")]
 diff = {f"{a}/{b}": first_change(audio[a], audio[b]) for a, b in pairs}
 metrics = dict(rate=48000, frames=END, first_difference=diff, threshold_dbfs=-100,
                tail_last_above_threshold=int(np.flatnonzero(abs(audio["tail"]) > 1e-5)[-1]),
@@ -54,7 +60,28 @@ metrics = dict(rate=48000, frames=END, first_difference=diff, threshold_dbfs=-10
 print("CLAP/VST3, 64/97 frames, all takes identical across hosts and blocks")
 print(diff)
 
-# CC120 residuals are observations, not a required reference waveform.
+# EXP-PNO-10: add damping to the struck string while the shared panel rings.
+assert diff["cut/uncut"] == ACTION, "CC120 did not reach an already released string"
+assert diff["held_cut/lift"] == ACTION, "CC120 acted like Note Off"
+assert diff["shared/shared_lift"] is None, "cut affected another held finger"
+assert np.any(audio["tail"][ACTION:AGAIN]), "the shared panel was cleared"
+# Reject a new transient from abruptly removing the bridge load.
+assert np.max(abs(audio["tail"][ACTION:])) < 1.1 * np.max(abs(audio["lift"][ACTION:]))
+assert level(audio["tail"][RELEASE:]) < level(audio["lift"][RELEASE:])
+
+for a, b in [("empty_channel", "uncut"), ("notes_off", "lift"),
+             ("repeat_cut", "tail"), ("new_owner", "new_owner_control"),
+             ("transfer", "transfer_control"), ("pending", "pending_control"),
+             ("same_frame", "same_control")]:
+    np.testing.assert_array_equal(audio[a], audio[b], err_msg=f"{a} vs {b}")
+assert diff["transfer_cut/transfer"] == 15017
+assert diff["other_key/other_key_control"] == ACTION
+# The other key was pressed 171 frames before the cut. Its hammer latency is 576.
+assert ACTION + 576 - 171 <= diff["other_key/tail"] < ACTION + 576
+# At MIDI 36 the first two f64 changes round away in the f32 host.
+# The physics test independently checks the onset at ACTION before conversion.
+assert diff["low/low_control"] == ACTION + 2
+assert diff["high/high_control"] == ACTION
 assert np.any(audio["tail"][:ACTION])
 assert np.any(audio["cut"][AGAIN:] != audio["tail"][AGAIN:])
 assert diff["calm/up"] is None and diff["calm/up_lift"] is not None

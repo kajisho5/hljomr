@@ -30,6 +30,9 @@ pub trait Effect: Default + Send + 'static {
     const PHYSICAL_PEDAL: bool = false;
     /// Final depth for this sample, from 0 to 127.
     fn damper(&mut self, _depth: u8) {}
+    /// Physical instruments receive cuts after the corresponding finger releases,
+    /// even if no fingers were down. None selects all channels or all keys.
+    fn cut(&mut self, _channel: Option<u8>, _key: Option<u8>) {}
     /// The start of a grid cell (every 32 samples). Compute coefficients here. Also called just before `reset`
     fn control(&mut self, _p: &Self::Params, _cx: &Context) {}
     /// Called at the time a note arrives. `process` is split there, so you need not care which sample it was.
