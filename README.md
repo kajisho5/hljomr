@@ -6,7 +6,7 @@
 
 |場所|内容|
 |---|---|
-|[shared/microphones](shared/microphones)|楽器共通の指向性・到達時間・Web Audioの直接音処理、スネア上下の配置例|
+|[shared/microphones](shared/microphones)|楽器共通の指向性・近接効果・軸外補正・到達時間・Web Audioの直接音処理、スネア上下の配置例|
 |[instruments/piano/physics](instruments/piano/physics)|88鍵の物理計算、固定入力、回帰テスト|
 |[instruments/piano/nocturne-lab](instruments/piano/nocturne-lab)|CLAP・VST3の音源、設定、設計|
 |[instruments/piano/private-core](instruments/piano/private-core)|連続ペダル入力を受け取る研究用VOLUND依存コード|
@@ -17,7 +17,7 @@
 
 ### iPhoneから次の作業を依頼する
 
-> HLJOMRのAGENTS.mdとdocs/HANDOFF.mdを読み、最新の履歴と進行中のPRを照合してください。実験22〜26を起点に、C6の共鳴がC5と逆方向に変化した理由を、響板の振動モードと弦の部分音に分けて調べてください。変更した場合は理由、結果、未確認点を記録し、VOLUNDに共通の不足があれば公開可能な最小例だけをIssue化してください。
+> HLJOMRのAGENTS.mdとdocs/HANDOFF.mdを読み、最新の履歴と進行中のPRを照合してください。実験27〜32と共通マイクの権利確認メモを起点に、実機校正に利用できる測定資料の許諾と特許の調査範囲を確認し、マイクモデルを検証してください。変更した場合は理由、結果、未確認点を記録し、VOLUNDに共通の不足があれば公開可能な最小例だけをIssue化してください。
 
 ### 物理モデルの確認
 
