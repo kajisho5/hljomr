@@ -14,12 +14,14 @@ CONTACTS = (0, 50, 100)
 ROOT = Path("results/coupling")
 
 
-def first_dip(x, key):
+def first_dip(x, key, harmonic=1, start=0.):
     # 180 ms Hann window, centres 10 ms apart. Require a 1 dB recovery
     # before the recording ends. Do not report an endpoint as a beat.
-    times, levels = band(x, key, 1)
+    times, levels = band(x, key, harmonic)
     minima = np.flatnonzero((np.diff(levels)[:-1] < 0) & (np.diff(levels)[1:] >= 0)) + 1
     for i in minima:
+        if times[i] < start:
+            continue
         rise = levels[i:].max() - levels[i]
         if rise >= 1:
             return round(float(times[i]), 2), round(float(rise), 2)

@@ -9,7 +9,8 @@ const J: usize = 9;
 const PAIRED: usize = 2;
 
 #[derive(Clone, Copy)]
-struct Voicing {
+struct Voicing<'a> {
+    overrides: &'a [(u8, [f64; PAIRED])],
     cents: f64,
     coupling: f64,
 }
@@ -149,9 +150,14 @@ struct Key {
     cut_until: u64,
 }
 impl Key {
-    fn new(midi: u8, offset: f64, p: &[f64; 33], dt: f64, voicing: Option<Voicing>) -> Self {
+    fn new(midi: u8, offset: f64, p: &[f64; 33], dt: f64, voicing: Option<Voicing<'_>>) -> Self {
         let expanded = voicing.is_some();
-        let Voicing { cents, coupling } = voicing.unwrap_or(Voicing {
+        let Voicing {
+            cents,
+            coupling,
+            overrides,
+        } = voicing.unwrap_or(Voicing {
+            overrides: &[],
             cents: 0.,
             coupling: 1.,
         });
@@ -164,12 +170,22 @@ impl Key {
         let mut correction = 0.;
         // The geometric centre stays at the original tuning. Limit the
         // beat rate in the treble. The squared frequency ratios are reciprocal.
-        let ratio = if expanded && midi >= 31 {
-            2f64.powf((cents / 1200.).min(1. / (f * std::f64::consts::LN_2)))
-        } else {
-            1.
+        let spreads = overrides
+            .iter()
+            .find(|(key, _)| *key == midi)
+            .map_or([cents; PAIRED], |&(_, pair)| pair);
+        let ratio_for = |spread: f64| {
+            if expanded && midi >= 31 {
+                2f64.powf((spread / 1200.).min(1. / (f * std::f64::consts::LN_2)))
+            } else {
+                1.
+            }
         };
-        let mean = (ratio + 1. / ratio) * 0.5;
+        let mut ratios = [ratio_for(spreads[0]); PAIRED];
+        if spreads[1] != spreads[0] {
+            ratios[1] = ratio_for(spreads[1]);
+        }
+        let means = ratios.map(|r| (r + 1. / r) * 0.5);
         let mut count = 0;
         for (i, r) in string.iter_mut().enumerate() {
             let j = (i + 1) as f64;
@@ -191,15 +207,16 @@ impl Key {
             // For large banks, complete the square in each string-panel potential.
             if expanded {
                 // Mean static compliance of the two half-mass strings.
-                let compliance = if i < PAIRED { mean } else { 1. };
+                let compliance = means.get(i).copied().unwrap_or(1.);
                 correction += compliance * r.c * r.c / (r.m * r.w * r.w);
             }
             count += 1;
         }
         let mut bank = PartialBank::from_modes(&string, count);
         for i in 0..PAIRED {
+            let ratio = ratios[i];
             bank.split[i] = bank.w2[i] * (ratio - 1. / ratio) * 0.5;
-            bank.w2[i] *= mean;
+            bank.w2[i] *= means[i];
         }
         // The same contact projects panel displacement and returns bridge
         // force. This also scales the static correction by coupling squared.
@@ -267,7 +284,7 @@ impl Piano {
         p: [f64; 33],
         rate: u32,
         sub: u32,
-        voicing: Option<Voicing>,
+        voicing: Option<Voicing<'_>>,
     ) -> Self {
         let scheduled = voicing.is_none();
         let dt = 1. / (rate * sub) as f64;
@@ -327,6 +344,26 @@ impl Piano {
     /// share this spread in cents (subject to the treble cap). Coupling scales
     /// the reciprocal contact with the panel, not the output level.
     pub fn voiced_keyboard(rate: u32, cents: f64, coupling: f64) -> Result<Self, &'static str> {
+        Self::partial_keyboard(rate, cents, coupling, &[])
+    }
+    /// Override [fundamental, second partial] unison spreads for selected
+    /// paired keys. This slice is only read during preparation.
+    pub fn partial_keyboard(
+        rate: u32,
+        cents: f64,
+        coupling: f64,
+        overrides: &[(u8, [f64; PAIRED])],
+    ) -> Result<Self, &'static str> {
+        let mut seen = [false; 88];
+        for &(key, spreads) in overrides {
+            if !(31..=108).contains(&key)
+                || seen[(key - 21) as usize]
+                || !spreads.iter().all(|c| (0.0..=3.0).contains(c))
+            {
+                return Err("invalid or duplicate paired-key override");
+            }
+            seen[(key - 21) as usize] = true;
+        }
         if !(0.0..=3.0).contains(&cents) || !(0.0..=1.0).contains(&coupling) {
             return Err("invalid unison spread or bridge coupling");
         }
@@ -347,7 +384,11 @@ impl Piano {
             p,
             rate,
             176400u32.div_ceil(rate),
-            Some(Voicing { cents, coupling }),
+            Some(Voicing {
+                cents,
+                coupling,
+                overrides,
+            }),
         ))
     }
     /// Fixed travel in the high-rate simulation, shared by scheduling and the host.
@@ -727,6 +768,49 @@ fn cut_reduces_string_motion_under_full_pedal() {
 #[cfg(test)]
 mod coupled_tests {
     use super::*;
+
+    #[test]
+    fn partial_spreads_are_local_and_independent() {
+        let reference = Piano::keyboard(48000).unwrap();
+        let plain = Piano::voiced_keyboard(48000, 0., 1.).unwrap();
+        for selected in 0..PAIRED {
+            let mut pair = [0.; PAIRED];
+            pair[selected] = 2.;
+            let model = Piano::partial_keyboard(48000, 2., 1., &[(60, pair)]).unwrap();
+            for (i, key) in model.keys.iter().enumerate() {
+                let standard = &reference.keys[i];
+                if key.midi != 60 {
+                    assert_eq!(key.string.w2, standard.string.w2);
+                    assert_eq!(key.string.split, standard.string.split);
+                    assert_eq!(key.correction, standard.correction);
+                    continue;
+                }
+                for j in 0..PAIRED {
+                    let expected = if j == selected {
+                        standard
+                    } else {
+                        &plain.keys[i]
+                    };
+                    assert_eq!(key.string.w2[j], expected.string.w2[j]);
+                    assert_eq!(key.string.split[j], expected.string.split[j]);
+                }
+                assert!(key.correction > plain.keys[i].correction);
+                assert!(key.correction < standard.correction);
+            }
+        }
+    }
+
+    #[test]
+    fn partial_overrides_require_unique_paired_keys_and_valid_spreads() {
+        for key in [0, 21, 30, 109, 255] {
+            assert!(Piano::partial_keyboard(48000, 2., 1., &[(key, [2.; 2])]).is_err());
+        }
+        for pair in [[0., -0.1], [3.1, 0.], [0., f64::NAN], [f64::INFINITY, 2.]] {
+            assert!(Piano::partial_keyboard(48000, 2., 1., &[(60, pair)]).is_err());
+        }
+        assert!(Piano::partial_keyboard(48000, 2., 1., &[(60, [1.; 2]), (60, [0.; 2])]).is_err());
+        assert!(Piano::partial_keyboard(48000, 2., 1., &[(31, [0., 3.]), (108, [3., 0.])]).is_ok());
+    }
 
     #[test]
     fn voicing_rejects_unsupported_parameters() {
