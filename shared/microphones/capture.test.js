@@ -85,3 +85,31 @@ test("bypassing electrical filters leaves finite unity peaking filters",()=>{
   }
   rack.dispose();
 });
+
+test("extra reflection taps ramp in, mute on removal and reuse their delays", () => {
+  const param = () => ({ value: 0, setTargetAtTime(v) { this.value = v; } });
+  const node = () => ({
+    gain: param(), delayTime: param(), pan: param(), frequency: param(), Q: param(),
+    connect() {}, disconnect() {},
+  });
+  const gains = [], delays = [];
+  const ac = {
+    sampleRate: 48000, currentTime: 0,
+    createDelay() { const n = node(); delays.push(n); return n; },
+    createGain() { const n = node(); gains.push(n.gain); return n; },
+    createBiquadFilter: node, createWaveShaper: node, createStereoPanner: node,
+  };
+  const rack = Capture.rack(ac, [node(), node(), node()], node(), node(), Microphones);
+  const apply = count => rack.apply([{
+    voicing: "flat", pan: 0, drive: 0,
+    rays: Array.from({length: count}, (_, i) => ({delay: i / 1000, hz: 4000, level: .25})),
+  }], true);
+  for (const n of [11, 14, 17, 11, 17]) {
+    apply(n);
+    assert.equal(gains[n-1]?.value, .25);
+    assert.equal(delays[n-1].delayTime.value, (n-1) / 1000);
+    assert(gains.slice(n).every(g => g.value === 0));
+  }
+  assert.equal(delays.length, 17);
+  rack.dispose();
+});

@@ -68,7 +68,7 @@ const Capture = (() => {
   }
   function rack(ac,points,mono,bus,api,detail=false){
     const channels=[];
-    function channel(){
+    function channel(rayCount){
       const tone=api.toneStage(ac);
       function path(source){
         const delay=ac.createDelay(0.4),filter=ac.createBiquadFilter(), gain=ac.createGain();
@@ -82,32 +82,39 @@ const Capture = (() => {
         filter.disconnect();filter.connect(low);low.connect(high);high.connect(gain);
         return {source,delay,filter,gain,low,high};
       }
-      const rays=[...points.map(path),...Array.from({length:8},()=>path(mono))];
+      const rays=points.map(path);
+      function grow(count){
+        while(rays.length<count)rays.push(path(mono));
+      }
+      grow(rayCount);
       const membrane=ac.createBiquadFilter(), preamp=ac.createWaveShaper(), pan=ac.createStereoPanner();
       tone.output.connect(membrane);membrane.connect(preamp);preamp.connect(pan);pan.connect(bus);
-      if(!detail)return {rays,tone,membrane,preamp,pan};
+      if(!detail)return {rays,grow,tone,membrane,preamp,pan};
       const body=ac.createBiquadFilter(),coil=ac.createBiquadFilter(),load=ac.createGain(),bias=ac.createBiquadFilter();
       body.type="peaking";body.Q.value=0.9;
       membrane.disconnect();membrane.connect(body);body.connect(coil);coil.connect(load);load.connect(preamp);
       preamp.disconnect();preamp.connect(bias);bias.connect(pan);
-      return {rays,tone,membrane,preamp,pan,body,coil,load,bias};
+      return {rays,grow,tone,membrane,preamp,pan,body,coil,load,bias};
     }
     function apply(settings,enabled){
       const previous=channels.length;
-      while(channels.length<settings.length)channels.push(channel());
+      while(channels.length<settings.length)channels.push(channel(settings[channels.length].rays.length));
       channels.forEach((c,i)=>{
         const set=(param,v)=>{if(i>=previous)param.value=v;else param.setTargetAtTime(v,ac.currentTime,0.025);};
-        const m=settings[i];
+        const m=settings[i], oldLength=c.rays.length;
+        if(m)c.grow(m.rays.length);
         c.rays.forEach(({delay,filter,gain,low,high},j)=>{
           const ray=m?.rays[j];
           if(ray){
+            // Start new taps at the correct distance. Only ramp their level.
+            const tune=j<oldLength?set:(param,value)=>{param.value=value;};
             if(detail){
               const [a,b,c]=ray.bands||[1,1,1];
-              set(low.gain,20*Math.log10(a/b));
-              set(high.gain,20*Math.log10(c/b)+(ray.tilt||0));
+              tune(low.gain,20*Math.log10(a/b));
+              tune(high.gain,20*Math.log10(c/b)+(ray.tilt||0));
             }
-            set(delay.delayTime,ray.delay);
-            set(filter.frequency,Math.min(ray.hz,ac.sampleRate*0.48));
+            tune(delay.delayTime,ray.delay);
+            tune(filter.frequency,Math.min(ray.hz,ac.sampleRate*0.48));
           }
           set(gain.gain,enabled&&ray?ray.level:0);
         });

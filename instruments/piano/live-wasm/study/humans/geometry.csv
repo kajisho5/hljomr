@@ -1,0 +1,10 @@
+condition,mics,rays_per_mic,median_us
+empty,1,11,37.69
+empty,2,11,65.83
+empty,4,11,130.12
+seated,1,14,44.80
+seated,2,14,106.41
+seated,4,14,212.98
+duet,1,17,55.55
+duet,2,17,120.91
+duet,4,17,295.49
