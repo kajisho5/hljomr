@@ -92,6 +92,7 @@ const LINKS: [(usize, usize, f64, f64); 10] = [
 ];
 #[derive(Default)]
 pub(super) struct Chassis {
+    pub loss: u8,
     x: [f64; 7],
     v: [f64; 7],
     spring: [f64; 7],
@@ -113,7 +114,12 @@ impl Chassis {
                     _ => 1.,
                 };
             self.spring[i] = 4. * (PI * dt * hz).sin().powi(2);
-            self.drag[i] = (-dt * [24., 29., 56., 9., 21., 25., 19.][i]).exp();
+            let extra = match i {
+                0 if self.loss & 1 != 0 => 205.,
+                1 if self.loss & 2 != 0 => 150.,
+                _ => 0.,
+            };
+            self.drag[i] = (-dt * ([24., 29., 56., 9., 21., 25., 19.][i] + extra)).exp();
         }
         for (j, (_, _, hz, d)) in LINKS.iter().copied().enumerate() {
             let contact = match j {

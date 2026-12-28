@@ -73,7 +73,7 @@ pub(super) fn project(mask: u8, b: &mut Bank, key: u8, dt: f64) {
 #[derive(Default)]
 pub(super) struct Bloom {
     pub(super) prompt: f32,
-    body: f32,
+    pub(super) body: f32,
     pub(super) rest: f32,
     pub(super) fast: f32,
     pub(super) slow: f32,

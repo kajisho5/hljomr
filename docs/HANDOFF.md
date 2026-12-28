@@ -1,8 +1,21 @@
 # HLJOMR 引き継ぎ
 
-2026年12月29日 JST ｜ CHG-121〜124 ｜ I-022 ｜ EXP-PNO-401〜450
+2026年12月29日 JST ｜ CHG-125〜128 ｜ I-023 ｜ EXP-PNO-451〜500
 
 ## ここから再開
+
+前回は [PR #30](https://github.com/kajisho5/hljomr/pull/30) でmainの35641e9へ統合。今回は [PR #31](https://github.com/kajisho5/hljomr/pull/31)。[試奏室500](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=500) は本人限定の第32版56fbd47。通常入口は14。プラグイン化は保留。録音と実行バイナリは公開Gitに含めない。
+
+[最優先の資料　88鍵の実録音との差](../instruments/piano/live-wasm/study/projection/COMPASS.md) ｜ [実験451〜500と再測定](../instruments/piano/live-wasm/study/projection/README.md) ｜ [連弾負荷試験](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=500&listen=duet&live=burst) ｜ [高速化技術](PERFORMANCE.md)
+
+- CHG-125　強打で低域の隣接差平均2.07→0.70 dB。連成系の損失を調整。D7の基音とD6の第2部分音が重なるため、全体の固定ノッチをやめて直接打弦を優先する放射モデルを実装。D6強打の近接右の倍音比−25.50→−36.41 dB。録音は−43.94 dB。
+- CHG-126　189・190 Hzの近接モードと短い打音を分離。最高域強打4鍵の放射和で半秒後の平均絶対誤差6.13→1.74 dB。一方で約1秒後は1.46→1.94 dBに増加。マイク位置を3通り比較し、近接の高域打音の左右差誤差5.02→4.28 dB。右だけの打音誤差は1.81→2.01 dB。筐体への帰属は仮説。
+- CHG-127　巻線の無入力処理と打弦直後の仕事配分を変更。500同士の6組で平均時間の中央値は約5%短縮。従来の単音88条件と連打の全出力は高速化前後で一致。6レートの可変長処理と通常計算も一致。99パーセンタイル3.41 msで期限超過あり。
+- CHG-128　Rust 65件、JS 37件、手弾き、450/500の同条件比較、テストMIDIの終端を確認。仮想出力で23,760打を4走、補間0。36秒分を2本35.96秒、4本35.90秒、4本の波形監視なし36.78秒と36.00秒。プレビュー中継4173番がタイムアウト。実ブラウザ・実機の保証なし。
+
+追加でIowa原典の強打30鍵を揃え、全88鍵の近接マイクと録音を一鍵ずつ比較した。従来の58鍵88条件とは別。次はA0〜G♯2で全24鍵に不足する高次成分の発生と放射を分ける。G6とG♯6の約1秒後の差が逆方向である理由、弱打・中打の未測定鍵、実機の処理時間も残る。戻す場合は今回のマージをrevertし、試奏室を第31版8621bceに戻す。旧450は現行版からも選べる。
+
+## 実験450終了時点
 
 前回は [PR #29](https://github.com/kajisho5/hljomr/pull/29) でmainの4e28b48へ統合。今回は [PR #30](https://github.com/kajisho5/hljomr/pull/30)。[試奏室450](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=450) は第31版8621bce、本人限定1名。通常入口は14。プラグイン化は保留。公開GitHubには音声と実行バイナリを追加していない。
 

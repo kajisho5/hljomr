@@ -2,12 +2,13 @@
 // for exact comparison, outside each measured callback. No audio files.
 const assert = require("node:assert/strict"),
   fs = require("node:fs");
-const latest = process.argv.includes("--450");
+const spatial = process.argv.includes("--500");
+const latest = spatial || process.argv.includes("--450");
 const versions = process.argv
   .slice(2)
-  .filter((f) => f !== "--450")
+  .filter((f) => f !== "--450" && f !== "--500")
   .map((file, i) => [
-    latest ? (i ? "rows" : "old") : i ? "grouped" : "single",
+    spatial ? (i ? "new" : "old") : latest ? (i ? "rows" : "old") : i ? "grouped" : "single",
     new WebAssembly.Module(fs.readFileSync(file)),
   ]);
 assert.equal(versions.length, 2);
@@ -29,6 +30,7 @@ function run([name, wasm], round) {
       m.radiation(255) &&
       m.voicing(63) &&
       (!latest || m.afterglow(255)) &&
+      (!spatial || m.projection(255)) &&
       m.action(0, 0.15, 0.25) &&
       m.realtime() === 288,
   );
