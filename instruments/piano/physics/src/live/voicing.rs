@@ -72,7 +72,7 @@ pub(super) fn project(mask: u8, b: &mut Bank, key: u8, dt: f64) {
 // polarization at the bridge. This is an observation model, not a new force.
 #[derive(Default)]
 pub(super) struct Bloom {
-    prompt: f32,
+    pub(super) prompt: f32,
     body: f32,
     pub(super) rest: f32,
     pub(super) fast: f32,

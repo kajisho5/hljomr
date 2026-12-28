@@ -31,3 +31,4 @@ jobs:
       - run: node live-wasm/check.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm 7 511 36 1048575 15 1048575 2097151 255
       - run: node live-wasm/study/realtime/clock.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --300
       - run: node live-wasm/study/deadline/clock.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm
+      - run: node live-wasm/study/deadline/clock.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --450

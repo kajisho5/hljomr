@@ -2,6 +2,7 @@
 use super::{J, K, Key, Piano, Voicing, climate::Climate};
 use std::f64::consts::PI;
 
+mod afterglow;
 mod concert;
 mod flight;
 mod grand;
@@ -36,6 +37,7 @@ struct Bank {
     radiation: f32,
     scale: f32,
     crown_gain: f32,
+    rim_gain: f32,
     second: f32,
     lobe: f32,
     pickup: radiation::Pickup,
@@ -502,9 +504,11 @@ pub struct Live {
     concert: concert::Voicing,
     radiation: u8,
     voicing: u8,
+    afterglow: u8,
     experiment: u8,
     crown: treble::Crown,
     wood: concert::Wood,
+    rim: afterglow::Rim,
     burst: Option<(u64, u8)>,
     strikes: Box<[StrikeTable]>,
     felt_weight: [f64; K],
@@ -550,9 +554,11 @@ impl Live {
             concert: Default::default(),
             radiation: 0,
             voicing: 0,
+            afterglow: 0,
             experiment: 0,
             crown: treble::Crown::new(dt),
             wood: concert::Wood::new(dt),
+            rim: afterglow::Rim::new(dt),
             burst: None,
             strikes: piano
                 .keys
@@ -801,11 +807,14 @@ impl Live {
             }
             radiation::decay(self.radiation, &mut settings);
             voicing::damp(self.voicing, &mut settings);
+            afterglow::tune(self.afterglow, &mut settings);
             b.optimized = profile.on(200);
             b.configure(&settings, self.dt);
             b.second = self.concert.participation(k.midi);
             b.crown_gain =
                 (settings.radiation_gain / settings.string.mass * ease((midi - 76.) / 29.)) as f32;
+            b.rim_gain = b.crown_gain
+                * (0.7 + 0.5 * ease((midi - 88.) / 10.) + 2.3 * ease((midi - 99.) / 9.)) as f32;
             table.last_shape = None;
             table.band = b
                 .frequency
@@ -820,10 +829,23 @@ impl Live {
                 side.segments(profile, &settings, self.dt);
                 b.side = side;
             }
-            radiation::observe(self.radiation, b, k.midi, self.voicing, self.dt);
+            radiation::observe(
+                self.radiation,
+                b,
+                k.midi,
+                self.voicing,
+                self.dt,
+                self.afterglow,
+            );
+            if self.afterglow & 64 != 0 && self.study != 0 {
+                afterglow::unison(b, k.midi, b.pickup.velocity, self.dt);
+            }
             k.hammer_mass = settings.hammer_mass;
             k.string = settings.string;
             Self::age(k, b, self.wear, self.dt);
+            if self.afterglow & 1 != 0 {
+                afterglow::second(k, b, self.wear, self.dt);
+            }
         }
         if self.study & BODY != 0 {
             self.body.tune(self.dt, rh, hours, bearing / 3000.);
@@ -869,6 +891,9 @@ impl Live {
             }
             for (k, b) in self.piano.keys.iter_mut().zip(self.banks.iter_mut()) {
                 Self::age(k, b, wear, self.dt);
+                if self.afterglow & 1 != 0 {
+                    afterglow::second(k, b, wear, self.dt);
+                }
             }
         }
         true
@@ -878,11 +903,21 @@ impl Live {
             return false;
         }
         let i = usize::from(key - 21);
+        if velocity != 0 && self.piano.keys[i].stroke.is_some() {
+            let b = &mut self.banks[i];
+            let changed = b.pickup.velocity != velocity;
+            b.pickup.strike(velocity, self.dt, &mut b.scale);
+            if changed && self.afterglow & 1 != 0 {
+                afterglow::second(&mut self.piano.keys[i], b, self.wear, self.dt);
+            }
+            if changed && self.afterglow & 64 != 0 && self.study != 0 {
+                afterglow::unison(b, key, velocity, self.dt);
+            }
+        }
         if let Some(s) = self.piano.keys[i].stroke.as_mut() {
             s.stiffness *= self.felt;
             let b = &mut self.banks[i];
             if velocity != 0 {
-                b.pickup.strike(velocity, self.dt, &mut b.scale);
                 let f = self.field.flags;
                 let now = self.piano.tick;
                 let age = |then: u64| (now.saturating_sub(then)) as f64 * self.piano.dt;
@@ -958,7 +993,12 @@ impl Live {
                         let band = self.strikes[i].band[j];
                         m.strike[j] = (PI * n * (geometry.location + shift)).sin() * x.sin() / x
                             * band
-                            * if f.on(71) { self.felt_weight[j] } else { 1. };
+                            * if f.on(71) { self.felt_weight[j] } else { 1. }
+                            * if self.afterglow & 8 != 0 {
+                                afterglow::felt(key, v, j)
+                            } else {
+                                1.
+                            };
                     }
                 }
                 if self.study & BASS != 0 && key < 49 {
@@ -1028,6 +1068,7 @@ impl Live {
     pub fn silence(&mut self) {
         self.crown.clear();
         self.wood.clear();
+        self.rim.clear();
         self.burst = None;
         self.piano.silence_resonance();
         self.chassis.clear();
@@ -1045,10 +1086,16 @@ impl Live {
         for m in &mut self.knocks {
             m.clear();
         }
-        for b in &mut self.banks {
+        for (b, k) in self.banks.iter_mut().zip(&mut self.piano.keys) {
             b.side.clear();
+            if self.afterglow & 64 != 0 && self.study != 0 {
+                afterglow::unison(b, k.midi, 0, self.dt);
+            }
             b.bottom = 0;
             b.pickup.clear(&mut b.scale);
+            if self.afterglow & 1 != 0 {
+                afterglow::second(k, b, self.wear, self.dt);
+            }
             b.last_hit = None;
             b.released = None;
             b.speed_loss = 0.;
@@ -1175,6 +1222,7 @@ impl Live {
         let mut zones = [0.; 2];
         let mut impact = 0.;
         let mut crown_load = 0.;
+        let mut rim_load = 0.;
         let mut rail = 0.;
         let satellite = study & (UNISON | DUPLEX) != 0;
         let panel = p.panel.map(|r| r.x as f32);
@@ -1337,6 +1385,9 @@ impl Live {
                         (b.impulse, 50. * (k.env * k.env) as f32 + pad);
                 }
                 crown_load += b.crown_gain * b.impulse;
+                if self.afterglow & 32 != 0 {
+                    rim_load += b.rim_gain * b.impulse;
+                }
                 if study & BODY != 0 {
                     zones[usize::from(k.midi >= 49)] += bridge_sound;
                     impact += b.impulse * b.radiation * dt as f32 * 0.18 / k.string.mass as f32;
@@ -1363,6 +1414,9 @@ impl Live {
             y[2] -= 0.062 * zones[1];
         }
         y[2] += self.wood.sample(self.concert, crown_load, rail);
+        if self.afterglow & 32 != 0 {
+            y[2] += self.rim.read(rim_load);
+        }
         p.tick += u64::from(p.sub);
         let frame: f64 = p.panel.iter().map(|r| r.x * r.c * 0.17).sum();
         let mount = p.kb * (frame - p.floor.x);
