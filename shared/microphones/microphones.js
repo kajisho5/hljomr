@@ -66,32 +66,59 @@ const Microphones = (() => {
     }
     return { pickup, bass: profile.bass ?? 0, high: profile.high ?? 0 };
   }
+  // Voicing hypotheses, independent of the existing polar patterns.
+  // Shelf gains and peak gain in dB, centre frequency in Hz.
+  const voicings = {
+    flat:      { name: "補正なし",       low: 0,    high: 0,    center: 3200, q: 1,    peak: 0 },
+    condenser: { name: "コンデンサー",   low: -0.4, high: 2.7,  center: 6800, q: 0.9,  peak: 1.6 },
+    dynamic:   { name: "ダイナミック",   low: -2.8, high: -3.8, center: 3100, q: 1.15, peak: 5.5 },
+    ribbon:    { name: "リボン",         low: 1.6,  high: -6,   center: 650,  q: 0.8,  peak: 1.1 },
+  };
+
+  // Shared by the real-time rack and isolated offline comparisons.
+  function toneStage(ac) {
+    const bass = ac.createBiquadFilter();
+    bass.type = "lowshelf";
+    bass.frequency.value = 330;
+    const high = ac.createBiquadFilter();
+    high.type = "highshelf";
+    high.frequency.value = 1800;
+    const peak = ac.createBiquadFilter();
+    peak.type = "peaking";
+    bass.connect(high);
+    high.connect(peak);
+    function apply({ voicing = "flat", bass: low = 0, brightness = 0 }, set) {
+      const v = voicings[voicing];
+      if (!Object.hasOwn(voicings, voicing)) throw new TypeError("Unknown microphone voicing");
+      set(bass.gain, low + v.low);
+      set(high.gain, brightness + v.high);
+      set(peak.frequency, v.center);
+      set(peak.Q, v.q);
+      set(peak.gain, v.peak);
+    }
+    return { input: bass, output: peak, apply };
+  }
+
   // Direct sound only. The caller owns the room, routing and output levels.
   function createRack(ac, source, output) {
     const channels = [];
     function connect() {
-      const bass = ac.createBiquadFilter();
-      bass.type = "lowshelf";
-      bass.frequency.value = 330;
-      const high = ac.createBiquadFilter();
-      high.type = "highshelf";
-      high.frequency.value = 1800;
+      const tone = toneStage(ac);
       const delay = ac.createDelay(1);
       const level = ac.createGain();
       level.gain.value = 0;
       const position = ac.createStereoPanner();
-      source.connect(bass);
-      bass.connect(high);
-      high.connect(delay);
+      source.connect(tone.input);
+      tone.output.connect(delay);
       delay.connect(level);
       level.connect(position);
       position.connect(output);
-      return { bass, high, delay, level, position };
+      return { tone, delay, level, position };
     }
     function apply(settings, enabled = true) {
       const previous = channels.length;
       while (channels.length < settings.length) channels.push(connect());
-      channels.forEach(({ bass, high, delay, level, position }, i) => {
+      channels.forEach(({ tone, delay, level, position }, i) => {
         const m = settings[i];
         if (!m) {
           level.gain.setTargetAtTime(0, ac.currentTime, 0.026);
@@ -102,22 +129,21 @@ const Microphones = (() => {
           else target.setTargetAtTime(value, ac.currentTime, 0.026);
         };
         set(position.pan, m.pan ?? 0);
-        set(bass.gain, m.bass ?? 0);
-        set(high.gain, m.brightness ?? 0);
+        tone.apply(m, set);
         set(delay.delayTime, m.delay);
         set(level.gain, enabled ? m.direct : 0);
       });
     }
     function dispose() {
-      for (const { bass, position } of channels) {
-        source.disconnect(bass);
+      for (const { tone, position } of channels) {
+        source.disconnect(tone.input);
         position.disconnect();
       }
       channels.length = 0;
     }
     return { apply, dispose };
   }
-  return { profiles, axis, capsule, createRack };
+  return { profiles, axis, capsule, createRack, voicings, toneStage };
 })();
 if (typeof module !== "undefined" && module.exports)
   module.exports = Microphones;

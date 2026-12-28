@@ -13,8 +13,8 @@ function snarePair(Mics, topModel = "cardioid", bottomModel = "cardioid") {
       delay: point.delay,
       direct: 0.16 * point.amplitude,
       pan: m.pan,
-      bass: mic.bass,
-      brightness: mic.high,
+      bass: mic.bass + point.bass,
+      brightness: mic.high + point.high,
     };
   });
 }

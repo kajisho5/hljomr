@@ -68,6 +68,7 @@ test("channel growth, mute and reuse without disconnecting another send", () => 
     gain: param(),
     pan: param(),
     frequency: param(),
+    Q: param(),
     delayTime: param(),
   });
   const ac = {
@@ -89,7 +90,7 @@ test("channel growth, mute and reuse without disconnecting another send", () => 
   assert.equal(gains, 2);
   const paths = [...src.edges].slice(1);
   const gainOf = (path) => {
-    for (let i = 0; i < 3; i++) path = [...path.edges][0];
+    for (let i = 0; i < 4; i++) path = [...path.edges][0];
     return path.gain.value;
   };
   rack.apply([pair[0]]);
@@ -133,4 +134,41 @@ test("original polar patterns add no distance or angle dependent EQ", () => {
     near(p.bass, 0);
     near(p.high, 0);
   }
+});
+test("voicing adds to the stand's shelves and resets without making new filters", () => {
+  const filters = [];
+  const stage = M.toneStage({
+    createBiquadFilter() {
+      const filter = { frequency: {}, Q: {}, gain: {}, connect(next) { this.next = next; } };
+      filters.push(filter);
+      return filter;
+    },
+  });
+  const set = (param, value) => { param.value = value; };
+  const [bass, high, presence] = filters;
+  assert.equal(stage.input, bass);
+  assert.equal(stage.output, presence);
+  assert.equal(bass.next, high);
+  assert.equal(high.next, presence);
+  for (const voicing of ["condenser", "dynamic", "ribbon", "flat"]) {
+    stage.apply({voicing, bass: 2, brightness: -3}, set);
+    const v = M.voicings[voicing];
+    near(bass.gain.value, 2 + v.low);
+    near(high.gain.value, -3 + v.high);
+    near(presence.frequency.value, v.center);
+    near(presence.Q.value, v.q);
+    near(presence.gain.value, v.peak);
+  }
+  near(presence.gain.value, 0);
+  near(high.gain.value, -3);
+  near(bass.gain.value, 2);
+  assert.equal(filters.length, 3);
+  assert.throws(() => stage.apply({voicing:"other"},set),TypeError);
+});
+test("point-dependent EQ is also usable away from the piano", () => {
+  const pair = snarePair(M, "wide", "narrow");
+  assert(pair[0].bass > 0);
+  assert(pair[1].bass > pair[0].bass);
+  near(pair[0].brightness, 0);
+  near(pair[1].brightness, 0);
 });
