@@ -6,6 +6,7 @@
 
 |場所|内容|
 |---|---|
+|[shared/microphones](shared/microphones)|楽器共通の指向性・到達時間・Web Audioの直接音処理、スネア上下の配置例|
 |[instruments/piano/physics](instruments/piano/physics)|88鍵の物理計算、固定入力、回帰テスト|
 |[instruments/piano/nocturne-lab](instruments/piano/nocturne-lab)|CLAP・VST3の音源、設定、設計|
 |[instruments/piano/private-core](instruments/piano/private-core)|連続ペダル入力を受け取る研究用VOLUND依存コード|
@@ -16,7 +17,7 @@
 
 ### iPhoneから次の作業を依頼する
 
-> HLJOMRのAGENTS.mdとdocs/HANDOFF.mdを読み、最新の履歴と進行中のPRを照合してください。I-018の実験13と実験14の予備検証を起点に、中央ドの複弦と共有響板を接続し、単弦との音量・うなり・再打鍵・消音の違いを検査してください。変更した場合は理由、結果、未確認点を記録し、VOLUNDに共通の不足があれば公開可能な最小例だけをIssue化してください。
+> HLJOMRのAGENTS.mdとdocs/HANDOFF.mdを読み、最新の履歴と進行中のPRを照合してください。I-018の実験14を起点に、複弦の周波数差と共有響板の結合を別々に変えて、うなりの谷の時刻と共鳴の減衰を比較してください。変更した場合は理由、結果、未確認点を記録し、VOLUNDに共通の不足があれば公開可能な最小例だけをIssue化してください。
 
 ### 物理モデルの確認
 
@@ -37,6 +38,6 @@ sh tools/verify.sh
 
 音源と検査ホストのビルドに Cargo と sccache を使用。変更のない成果物は Cargo が再利用し、対象のライブラリは sccache がローカルで再利用する。コンパイラ本体は内部で rustc を使う。結果は results/ に出力。Drive の資料はアクセス制限付き。
 
-実験13では代表5鍵でCLAPとVST3の一致を確認し、88鍵×4段階の打鍵で音量と音色の変化を調べる。WAVは自動生成しない。試奏室の88鍵の変換と任意の書き出しは[検査の再現](docs/HANDOFF.md#検査の再現)を参照。
+実験14では複弦のうなりと未打鍵弦の共鳴を検査する。代表5鍵でCLAPとVST3の一致を確認し、88鍵×4段階の打鍵で音量と音色の変化を調べる。WAVは自動生成しない。試奏室の88鍵の変換と任意の書き出しは[検査の再現](docs/HANDOFF.md#検査の再現)を参照。
 
 個々の第三者コードに適用される許諾と、独自の研究成果の取り扱いを区別する。製品の配布条件と特許出願の判断は未確定。
