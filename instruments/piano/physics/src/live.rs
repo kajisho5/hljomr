@@ -6,6 +6,7 @@ mod concert;
 mod grand;
 pub mod horizon;
 mod modes;
+mod radiation;
 mod resonance;
 mod scale;
 mod treble;
@@ -34,6 +35,8 @@ struct Bank {
     scale: f32,
     crown_gain: f32,
     second: f32,
+    lobe: f32,
+    pickup: radiation::Pickup,
     speed_loss: f32,
     impulse: f32,
     side: scale::Satellites,
@@ -419,33 +422,47 @@ impl Upper {
                 / k.string.mass) as f32;
         }
     }
-    #[inline(always)]
-    fn tick(&mut self, impulse: f32, pad: f32, wear: f32, dt: f32) -> f32 {
-        if !self.active && impulse == 0. {
-            return 0.;
+    // Keep oscillator state in the inner loop. Wear is constant between
+    // controller changes and the impulse path never feeds the bridge.
+    #[inline(never)]
+    fn tile(&mut self, chunk: &mut [Radiation], input: &[(f32, f32)], wear: f32, dt: f32) {
+        if !self.active && input.iter().all(|t| t.0 == 0.) {
+            return;
         }
-        let mut out = 0.;
-
-        for i in 0..N {
-            let drag = self.loss[i] * (1. + 1.75 * wear) + dt * pad;
-            let a = self.gain[i] * impulse - self.spring[i] * self.pos[i];
-            self.speed[i] += a - drag * (self.speed[i] + 0.5 * a);
-            self.pos[i] += self.speed[i];
-        }
-        // Keep the recurrence independent of the ordered output sums.
-        for i in 0..N {
-            out += self.speed[i];
-        }
-        // The activity sum has only nonnegative terms. Its first term
-        // alone can prove the bank must remain active.
-        self.active = self.speed[0].abs() + self.pos[0].abs() > 1e-10 || {
-            let mut activity = 0.;
-            for i in 0..N {
-                activity += self.speed[i].abs() + self.pos[i].abs();
+        let loss = self.loss.map(|x| x * (1. + 1.75 * wear));
+        let mut x = self.pos;
+        let mut v = self.speed;
+        let mut active = self.active;
+        for (y, t) in chunk.iter_mut().zip(input) {
+            let (impulse, pad) = *t;
+            if !active && impulse == 0. {
+                continue;
             }
-            activity > 1e-10
-        };
-        out
+            let damp = dt * pad;
+            for i in 0..N {
+                let drag = loss[i] + damp;
+                let a = self.gain[i] * impulse - self.spring[i] * x[i];
+                v[i] += a - drag * (v[i] + 0.5 * a);
+                x[i] += v[i];
+            }
+            let mut sum = 0.;
+            for value in v {
+                sum += value;
+            }
+            y[0] += sum;
+            active = v[0].abs() + x[0].abs() > 1e-10 || Self::awake(&x, &v);
+        }
+        self.active = active;
+        self.pos = x;
+        self.speed = v;
+    }
+    #[cold]
+    fn awake(x: &Row, v: &Row) -> bool {
+        let mut activity = 0.;
+        for i in 0..N {
+            activity += v[i].abs() + x[i].abs();
+        }
+        activity > 1e-10
     }
     fn clear(&mut self) {
         self.pos.fill(0.);
@@ -460,16 +477,17 @@ struct StrikeTable {
     band: [f64; K],
     last_shape: Option<(u8, f64, f32)>,
 }
+// Both wound banks read each key's short run contiguously.
+const TILE: usize = 32;
+type Wound = [[(f32, f32); TILE]; 33];
 #[derive(Clone, Copy)]
 struct Tail {
-    upper: [(f32, f32); 33],
     drive: [f32; 3],
     edge: f32,
 }
 impl Default for Tail {
     fn default() -> Self {
         Self {
-            upper: [(0., 0.); 33],
             drive: [0.; 3],
             edge: 0.,
         }
@@ -478,6 +496,7 @@ impl Default for Tail {
 pub struct Live {
     study_mask: u32,
     concert: concert::Voicing,
+    radiation: u8,
     experiment: u8,
     crown: treble::Crown,
     wood: concert::Wood,
@@ -523,6 +542,7 @@ impl Live {
         Ok(Self {
             study_mask: 0,
             concert: Default::default(),
+            radiation: 0,
             experiment: 0,
             crown: treble::Crown::new(dt),
             wood: concert::Wood::new(dt),
@@ -601,6 +621,7 @@ impl Live {
         for b in &mut self.banks {
             b.side.clear();
             b.bottom = 0;
+            b.pickup.clear(&mut b.scale);
             b.last_hit = None;
             b.released = None;
             b.speed_loss = 0.;
@@ -770,6 +791,7 @@ impl Live {
                     self.extra[i].tune(&settings, self.dt, bass * 1.6, 31, rigidity);
                 }
             }
+            radiation::decay(self.radiation, &mut settings);
             b.optimized = profile.on(200);
             b.configure(&settings, self.dt);
             b.second = self.concert.participation(k.midi);
@@ -789,6 +811,7 @@ impl Live {
                 side.segments(profile, &settings, self.dt);
                 b.side = side;
             }
+            radiation::observe(self.radiation, b, k.midi);
             k.hammer_mass = settings.hammer_mass;
             k.string = settings.string;
             Self::age(k, b, self.wear, self.dt);
@@ -850,6 +873,7 @@ impl Live {
             s.stiffness *= self.felt;
             let b = &mut self.banks[i];
             if velocity != 0 {
+                b.pickup.strike(velocity, self.dt, &mut b.scale);
                 let f = self.field.flags;
                 let now = self.piano.tick;
                 let age = |then: u64| (now.saturating_sub(then)) as f64 * self.piano.dt;
@@ -1015,6 +1039,7 @@ impl Live {
         for b in &mut self.banks {
             b.side.clear();
             b.bottom = 0;
+            b.pickup.clear(&mut b.scale);
             b.last_hit = None;
             b.released = None;
             b.speed_loss = 0.;
@@ -1061,17 +1086,17 @@ impl Live {
         // The wound overtones and final radiation never feed the bridge.
         // Only these two stages may be tiled across time. Keep both the
         // sample order of every oscillator and the sum order of each output.
-        const TILE: usize = 32;
         let mut inputs = [Tail::default(); TILE];
+        let mut wound = [[(0., 0.); TILE]; 33];
         for chunk in frames.chunks_mut(TILE) {
             let work = &mut inputs[..chunk.len()];
             if self.field.flags.0 == horizon::ALL && self.study == 511 && self.mask == 7 {
-                for (y, t) in chunk.iter_mut().zip(&mut *work) {
-                    *y = self.step::<true>(t);
+                for (i, (y, t)) in chunk.iter_mut().zip(&mut *work).enumerate() {
+                    *y = self.step::<true>(t, &mut wound, i);
                 }
             } else {
-                for (y, t) in chunk.iter_mut().zip(&mut *work) {
-                    *y = self.step::<false>(t);
+                for (i, (y, t)) in chunk.iter_mut().zip(&mut *work).enumerate() {
+                    *y = self.step::<false>(t, &mut wound, i);
                 }
             }
             if self.mask & 1 != 0 {
@@ -1080,10 +1105,7 @@ impl Live {
                     .take(if self.study & BASS != 0 { 2 } else { 1 })
                 {
                     for (j, u) in bank.iter_mut().enumerate() {
-                        for (y, t) in chunk.iter_mut().zip(&*work) {
-                            let (force, pad) = t.upper[j];
-                            y[0] += u.tick(force, pad, self.wear, self.dt as f32);
-                        }
+                        u.tile(chunk, &wound[j][..work.len()], self.wear, self.dt as f32);
                     }
                 }
             }
@@ -1092,7 +1114,13 @@ impl Live {
             }
         }
     }
-    fn step<const FULL: bool>(&mut self, tail: &mut Tail) -> Radiation {
+    #[inline(never)]
+    fn step<const FULL: bool>(
+        &mut self,
+        tail: &mut Tail,
+        wound: &mut Wound,
+        sample: usize,
+    ) -> Radiation {
         let study = if FULL { 511 } else { self.study };
         let mask = if FULL { 7 } else { self.mask };
         let dt = self.dt;
@@ -1177,10 +1205,15 @@ impl Live {
             let v = if k.midi >= 31 {
                 0.5 * (b.delta[0] + b.delta[K] - b.second * (b.delta[1] + b.delta[K + 1]))
             } else {
-                b.delta[0] - 0.35 * b.delta[1]
+                b.delta[0] - b.second * b.delta[1]
             };
+            b.pickup.advance(&mut b.scale);
             let bridge_sound = 0.00032 * b.scale * motion;
             let mut direct = b.radiation * v + bridge_sound;
+            if b.lobe != 0. {
+                direct += b.lobe
+                    * (b.delta[2] - 0.84 * b.delta[3] + 0.64 * b.delta[4] - 0.45 * b.delta[5]);
+            }
             let base = (b.delta[0] + b.delta[K]) * 0.5;
             b.impulse = 0.;
             if !k.stroke.is_some_and(|s| s.tick < p.tick + u64::from(p.sub))
@@ -1256,7 +1289,7 @@ impl Live {
             }
             if mask & 1 != 0 && k.midi < 54 {
                 let pad = if p.tick < k.cut_until { 50. } else { 0. };
-                tail.upper[usize::from(k.midi - 21)] =
+                wound[usize::from(k.midi - 21)][sample] =
                     (b.impulse, 50. * (k.env * k.env) as f32 + pad);
             }
             crown_load += b.crown_gain * b.impulse;

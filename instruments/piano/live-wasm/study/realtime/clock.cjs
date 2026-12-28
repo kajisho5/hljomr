@@ -2,12 +2,13 @@
 // Compare all three radiators before mic or room processing.
 const assert = require("node:assert/strict"),
   fs = require("node:fs");
+const next = process.argv.includes("--300");
 const [build, old] = process.argv
-  .slice(2)
+  .slice(2).filter((f) => f !== "--300")
   .map((f) => new WebAssembly.Module(fs.readFileSync(f)));
 const full = 1048575,
   all = 0x1fffff;
-function take(wasm, rate, mask, live) {
+function take(wasm, rate, mask, live, radiation = false) {
   const core = new WebAssembly.Instance(wasm).exports,
     ptr = core.init(rate, 2, 1);
   assert(
@@ -25,6 +26,7 @@ function take(wasm, rate, mask, live) {
       core.concert?.(mask) && !core.concert(all + 1),
       "no concert profile",
     );
+  if (radiation) assert(core.radiation(255) && !core.radiation(256));
   const lag = live ? core.realtime() : 0;
   if (live) assert.equal(lag, Math.ceil(rate * 0.006));
   const view = new Float32Array(core.memory.buffer, ptr, 384),
@@ -81,17 +83,17 @@ function take(wasm, rate, mask, live) {
     reserve,
   };
 }
-console.log("rate,frames,delay,first,min_frames,old200,live250");
+console.log("rate,frames,delay,first,min_frames," + (next ? "old250,live300" : "old200,live250"));
 for (const rate of [48000, 44100, 88200, 96000, 176400, 192000]) {
-  const y = take(build, rate, all, true),
-    x = take(build, rate, all, false);
+  const y = take(build, rate, all, true, next),
+    x = take(build, rate, all, false, next);
   assert(x.bytes.equals(y.bytes), "hand path changed PCM at " + rate);
   if (old)
     assert(
-      take(old, rate, null, false).bytes.equals(
-        take(build, rate, 0, false).bytes,
+      take(old, rate, next ? all : null, false).bytes.equals(
+        take(build, rate, next ? all : 0, false).bytes,
       ),
-      "old 200 changed at " + rate,
+      "previous profile changed at " + rate,
     );
   console.log(
     [

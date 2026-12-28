@@ -458,3 +458,9 @@ impl Field {
         }
     }
 }
+
+impl Course {
+    pub fn short_segment(&mut self, factor: f32) {
+        self.gain[3] *= factor;
+    }
+}

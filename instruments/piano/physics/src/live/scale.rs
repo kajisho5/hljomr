@@ -432,3 +432,13 @@ impl Body {
         [self.modes[0].v, self.modes[1].v]
     }
 }
+
+impl Satellites {
+    pub fn short_segments(&mut self, factor: f32) {
+        // Only the feed-forward duplex resonators.
+        for i in 2..4 {
+            self.hit[i] *= factor;
+            self.load[i] *= factor;
+        }
+    }
+}
