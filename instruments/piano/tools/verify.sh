@@ -17,4 +17,6 @@ tools/target/release/check-clap
 tools/target/release/check-vst
 python3 tools/analyze.py
 python3 tools/check_transitions.py
+tools/target/release/check-clap --listen
+python3 tools/check_listening.py
 exit "$status"

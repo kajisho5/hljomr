@@ -1,4 +1,4 @@
-//! EXP-PNO-09 and 10. Sample numbers refer to the start of each independent 48 kHz take.
+//! EXP-PNO-09 through 11. Sample numbers refer to the start of each independent 48 kHz take.
 #[derive(Clone, Copy)]
 pub enum InputEvent {
     Midi([u8; 3]),
@@ -109,6 +109,39 @@ pub fn takes() -> Vec<Take> {
         add(name, vec![down, hit, leave, cut]);
         add(control, vec![down, hit, leave]);
     }
+    // Channel 1 has no fingers down at ACTION. Its earlier sound still matters.
+    let bass = (901, Midi([0x91, 43, 82]));
+    let bass_off = (3901, Midi([0x81, 43, 0]));
+    let last = (16383, cut2.1);
+    add("released", vec![down, on, bass, bass_off, off, cut]);
+    add("last", vec![down, on, bass, bass_off, off, cut, last]);
+    add("dry_last", vec![on, bass, bass_off, off, cut, last]);
+    add(
+        "during",
+        vec![down, on, off, cut, (ACTION + 73, on.1), later],
+    );
+    add("during_control", vec![down, (ACTION + 73, on.1), later]);
+    add(
+        "three",
+        vec![
+            down,
+            on,
+            bass,
+            (2121, Midi([0x9f, 67, 76])),
+            bass_off,
+            off,
+            (5801, Midi([0x8f, 67, 0])),
+            cut,
+            last,
+            (24577, Midi([0xbf, 120, 0])),
+        ],
+    );
+    // Same key, different channels, both released. The latest striker cuts first.
+    add(
+        "overlap",
+        vec![down, on, on2, off, (6007, off2.1), cut2, (16383, cut.1)],
+    );
+    add("pending_only", vec![down, (ACTION - 171, on.1), cut]);
     all
 }
 

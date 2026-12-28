@@ -276,6 +276,25 @@ impl Piano {
     pub fn frame(&self) -> u64 {
         self.tick / self.sub as u64
     }
+    /// Finish an instrument-wide fade without rewinding the pedal or clock.
+    /// New strikes can already be queued during the fade (travel is 12 ms).
+    pub fn silence_resonance(&mut self) {
+        if self.scheduled {
+            return;
+        }
+        for k in &mut self.keys {
+            k.string.x.fill(0.);
+            k.string.v.fill(0.);
+            k.pos = 0.;
+            k.speed = 0.;
+            k.cut_until = 0;
+        }
+        for mode in &mut self.panel {
+            mode.clear();
+        }
+        self.floor.clear();
+    }
+
     pub fn reset(&mut self) {
         self.tick = 0;
         self.sost = false;

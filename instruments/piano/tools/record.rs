@@ -80,6 +80,18 @@ fn main() {
         assert_eq!(CStr::from_ptr(desc.id), c"local.nocturne.piano-lab");
         let p = (factory.create)(factory, &host, desc.id).as_ref().unwrap();
         assert!((p.init)(p));
+        let mode = std::env::args().nth(1);
+        if let Some(mode) = mode {
+            assert!((p.activate)(p, 48000., 1, 257));
+            assert!((p.start_processing)(p));
+            audition(p, &mode);
+            (p.stop_processing)(p);
+            (p.deactivate)(p);
+            (p.destroy)(p);
+            (entry.deinit)();
+            assert_eq!(dlclose(h), 0);
+            return;
+        }
         let mut out = std::fs::File::create("results/host.f32").unwrap();
         for rate in [44100usize, 88200, 96000, 176400, 192000, 48000] {
             assert!((p.activate)(p, rate as f64, 1, 257));
@@ -278,4 +290,42 @@ unsafe fn render(
     }
 
     samples
+}
+
+// SAFETY: the caller activated this offline CLAP instance at 48 kHz.
+unsafe fn audition(p: &Plugin, mode: &str) {
+    use InputEvent::Midi;
+    let save = |name: &str, events: &[(usize, InputEvent)]| {
+        unsafe { (p.reset)(p) };
+        let samples = unsafe { render(p, events, &[257], 115200, None) };
+        let pcm: Vec<_> = samples.iter().flat_map(|x| x.to_le_bytes()).collect();
+        std::fs::write(format!("results/{name}.f32"), pcm).unwrap();
+    };
+    match mode {
+        "--listen" => {
+            for (name, second) in [("solo", false), ("duet", true)] {
+                let mut events = vec![(0, Midi([0xb0, 64, 127])), (257, Midi([0x90, 48, 92]))];
+                if second {
+                    events.push((11629, Midi([0x91, 67, 90])));
+                    events.push((21533, Midi([0x81, 67, 0])));
+                }
+                events.push((24137, Midi([0x80, 48, 0])));
+                events.push((38400, Midi([0xb0, 120, 0])));
+                if second {
+                    events.push((81600, Midi([0xb1, 120, 0])));
+                }
+                save(name, &events);
+            }
+        }
+        "--keys" | "--bass" => {
+            let range = if mode == "--bass" { 36..=47 } else { 48..=84 };
+            for key in range {
+                save(
+                    &format!("key-{key}"),
+                    &[(0, Midi([0xb0, 64, 127])), (0, Midi([0x90, key, 87]))],
+                );
+            }
+        }
+        _ => panic!("expected --listen, --bass or --keys"),
+    }
 }

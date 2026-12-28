@@ -10,7 +10,16 @@ NAMES = """cut uncut tail held_cut lift calm up up_lift shared shared_lift
            empty_channel notes_off repeat_cut new_owner new_owner_control
            transfer transfer_control transfer_cut pending pending_control
            other_key other_key_control same_frame same_control
-           low low_control high high_control""".split()
+           low low_control high high_control released last dry_last during during_control
+           three overlap pending_only""".split()
+
+
+FADE = 144  # 3 ms at 48 kHz
+
+
+def check_stop(x, start):
+    assert np.any(x[start:start + FADE - 1]), "missing fade"
+    assert not np.any(x[start + FADE - 1:]), "shared soundboard still audible"
 
 
 def capture(name):
@@ -60,14 +69,28 @@ metrics = dict(rate=48000, frames=END, first_difference=diff, threshold_dbfs=-10
 print("CLAP/VST3, 64/97 frames, all takes identical across hosts and blocks")
 print(diff)
 
-# EXP-PNO-10: add damping to the struck string while the shared panel rings.
+# EXP-PNO-11: protect released channels until the last channel is cut.
+for name in ("tail", "held_cut", "low", "high", "repeat_cut"):
+    check_stop(audio[name], ACTION)
+for name in ("last", "dry_last", "overlap"):
+    check_stop(audio[name], 16383)
+    assert np.any(audio[name][ACTION + FADE:16383])
+np.testing.assert_array_equal(audio["last"][:16383], audio["released"][:16383])
+assert np.any(audio["released"][16383:])
+check_stop(audio["three"], 24577)
+assert np.any(audio["three"][16383 + FADE:24577])
+assert not np.any(audio["pending_only"])
+assert not np.any(audio["during"][ACTION + FADE:ACTION + 73 + 576])
+np.testing.assert_array_equal(audio["during"][ACTION + FADE:], audio["during_control"][ACTION + FADE:])
+assert np.any(audio["during"][ACTION + 73 + 576:])
+np.testing.assert_array_equal(audio["cut"][AGAIN:], audio["fresh_down"][AGAIN:])
 assert diff["cut/uncut"] == ACTION, "CC120 did not reach an already released string"
 assert diff["held_cut/lift"] == ACTION, "CC120 acted like Note Off"
 assert diff["shared/shared_lift"] is None, "cut affected another held finger"
-assert np.any(audio["tail"][ACTION:AGAIN]), "the shared panel was cleared"
+assert np.any(audio["tail"][ACTION:ACTION + FADE - 1]), "missing transition to silence"
 # Reject a new transient from abruptly removing the bridge load.
 assert np.max(abs(audio["tail"][ACTION:])) < 1.1 * np.max(abs(audio["lift"][ACTION:]))
-assert level(audio["tail"][RELEASE:]) < level(audio["lift"][RELEASE:])
+assert level(audio["tail"][RELEASE:]) is None and level(audio["lift"][RELEASE:]) is not None
 
 for a, b in [("empty_channel", "uncut"), ("notes_off", "lift"),
              ("repeat_cut", "tail"), ("new_owner", "new_owner_control"),
@@ -76,11 +99,11 @@ for a, b in [("empty_channel", "uncut"), ("notes_off", "lift"),
     np.testing.assert_array_equal(audio[a], audio[b], err_msg=f"{a} vs {b}")
 assert diff["transfer_cut/transfer"] == 15017
 assert diff["other_key/other_key_control"] == ACTION
-# The other key was pressed 171 frames before the cut. Its hammer latency is 576.
-assert ACTION + 576 - 171 <= diff["other_key/tail"] < ACTION + 576
-# At MIDI 36 the first two f64 changes round away in the f32 host.
-# The physics test independently checks the onset at ACTION before conversion.
-assert diff["low/low_control"] == ACTION + 2
+# The other key is already reserved, so no whole-panel fade is allowed.
+assert diff["other_key/tail"] == ACTION
+assert np.max(abs(audio["other_key"][ACTION + 576:])) > 1e-5
+# The output fade acts before conversion to f32.
+assert diff["low/low_control"] == ACTION
 assert diff["high/high_control"] == ACTION
 assert np.any(audio["tail"][:ACTION])
 assert np.any(audio["cut"][AGAIN:] != audio["tail"][AGAIN:])
