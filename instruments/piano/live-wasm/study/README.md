@@ -1,8 +1,32 @@
-# 88鍵の響きを調べる　実験50と51
+# ピアノ研究の実験一覧
 
-[実験53〜112　全音域・響板の縮約・演奏空間](horizon/README.md)
+[プロジェクト](../../../../README.md) ｜ [試奏室900](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=900) ｜ [変更履歴](../../../../docs/HANDOFF.md)
 
-[実験52　候補72項目の対応、測定表と試奏手順](exp52.md)
+実験番号は測定条件を含む。試奏室では比較用にまとめたモデルを選べる。過去の録音比較のうち、801以降は欠測と保留を合わせた9条件を評価対象から外している。
+
+|実験|主題と測定記録|
+|---|---|
+|901〜906|[低域の再検査、弱打の雑音、マイク配置、初期化と連打](paths/REVIEW.md)|
+|802〜900|[11経路の重なりと余韻](paths/README.md) ｜ [全99件](paths/index.csv) ｜ [全鍵の差](paths/keys.csv)|
+|801|[録音の監査、欠測の推定と直接放射](reduction/BALANCE.md)|
+|501〜800|[巻線と響板](reduction/README.md) ｜ [全300件](reduction/INDEX.csv)|
+|451〜500|[放射とマイク位置](projection/README.md) ｜ [鍵ごとの記録](projection/COMPASS.md)|
+|401〜450|[高域の金属感と弱打の余韻](afterglow/README.md)|
+|351〜400|[打音と88鍵連打](deadline/README.md)|
+|301〜350|[無人、着席、立奏、連弾と人体](humans/README.md)|
+|251〜300|[グランドピアノの放射と連打](radiation/README.md)|
+|201〜250|[低遅延と奏者](realtime/README.md) ｜ [単音録音の出典](realtime/REFERENCE.md)|
+|161〜200|[全鍵連打と高音の明るさ](grand/README.md)|
+|151〜160|[同時打鍵と最高音域](treble/README.md)|
+|114〜150|[筐体、収音と全鍵連打](resonance/README.md)|
+|113|[デモ再生の連続性](../../../../docs/HANDOFF.md#実験113終了時点)|
+|53〜112|[全音域、響板の縮約と演奏空間](horizon/README.md)|
+|52|[改善候補72項目](exp52.md)|
+|33〜51|[リアルタイム演奏の初期実装](../README.md)と下記の音域別比較|
+|27〜32|[共鳴の逆転と消え際](../../../../docs/HANDOFF.md#実験32終了時点)|
+|26まで|[響板、調律、消音と初期実験](../../../../docs/HANDOFF.md#実験26終了時点)|
+
+## 88鍵の響きを調べる　実験50と51
 
 ## まず聴く6組
 

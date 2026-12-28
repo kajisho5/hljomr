@@ -1,4 +1,20 @@
-# Nocturne Live ｜ 実験33〜51
+# Nocturne Live ｜ 88鍵のリアルタイム物理計算
+
+[研究一覧](study/README.md) ｜ [試奏モデル900](study/paths/README.md) ｜ [追加検証901〜906](study/paths/REVIEW.md) ｜ [処理時間](../../../docs/PERFORMANCE.md)
+
+試奏室と同じRust音源をWasmにビルドする。手弾き、MIDI、A/Bの比較に使う画面は別管理。次のコマンドは instruments/piano から実行する。Node.js、sccache、Rustと wasm32-unknown-unknown ターゲットを使用する。
+
+```sh
+export RUSTC_WRAPPER=sccache
+RUSTFLAGS='-Ctarget-feature=+simd128' cargo build --locked --release \
+  --target wasm32-unknown-unknown --manifest-path live-wasm/Cargo.toml
+wasm=live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm
+node live-wasm/study/paths/verify.cjs "$wasm"
+node live-wasm/study/deadline/clock.cjs "$wasm" --900
+node live-wasm/study/reduction/perform.cjs "$wasm" --900
+```
+
+## 実験33〜51の記録
 
 試奏室の50と51に使う計算器。33の旧版はコミット311e008に保存。[音域別の検査、測定表と改善候補72項目](study/README.md) を参照。従来のモデル14を比較用に残し、手弾きとSMFのイベント列から88鍵を同時に進める。鍵別の波形、音声ファイル、乱数は使用しない。音声を出力するサイトは別管理。
 

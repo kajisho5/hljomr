@@ -4,33 +4,41 @@
 
 **再開する人は [AGENTS.md](AGENTS.md) と [docs/HANDOFF.md](docs/HANDOFF.md) を読む。** 最新の作業、再現手順、根拠、未検証項目、次の検査を引き継ぎ文書にまとめた。
 
+## グランドピアノを弾く
+
+[試奏室で801と900を聴き比べる](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=900) ｜ [88鍵の同時連打を試す](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=900&listen=duet&live=burst)
+
+試奏室は所有者限定。公開している研究コードから物理計算と数値検証を再現できる。実録音は単音の分析にだけ使い、演奏時は弦、駒、響板、筐体などの振動から音を合成する。
+
+**2026年12月29日 JST　試奏モデル900、追加検証906まで。** 801と比べ、約1秒後の音量変化の平均絶対誤差は有効255条件で4.64→4.28 dB。最高域の倍音比は7.82→7.91 dBに悪化し、G6とG♯6の強打の消え方にも課題が残る。仮想出力では連弾・マイク2本と4本で各23,760打を補間・途中無音とも0で再生。実機での連続再生と聴感は未確認。プラグイン化は保留中。
+
+|知りたいこと|記録|
+|---|---|
+|各鍵は録音とどれだけ違うか|[88鍵×3強度の比較](instruments/piano/live-wasm/study/paths/keys.csv) ｜ [測定方法と聴き方](instruments/piano/live-wasm/study/paths/README.md)|
+|どの響きが重なるか|[実験802〜900の全99件](instruments/piano/live-wasm/study/paths/index.csv) ｜ [11経路の寄与](instruments/piano/live-wasm/study/paths/paths.csv)|
+|弱打の背景雑音、最低域の巻線、処理時間はどうか|[追加検証901〜906](instruments/piano/live-wasm/study/paths/REVIEW.md) ｜ [高速化の方法と限界](docs/PERFORMANCE.md)|
+|これまでのピアノ実験をたどる|[研究分野と実験番号の一覧](instruments/piano/live-wasm/study/README.md) ｜ [変更履歴と次の検証](docs/HANDOFF.md)|
+|他の楽器でも使えるものは何か|[共通マイク](shared/microphones/README.md) ｜ [25対象・54配置例](shared/microphones/PLACEMENTS.md) ｜ [権利調査](shared/microphones/RIGHTS.md) ｜ [人体の反射・遮蔽・吸音](shared/human-acoustics/README.md)|
+
+## ソースコードと資料
+
 |場所|内容|
 |---|---|
-|[shared/microphones](shared/microphones)|楽器共通の音色・指向性・近接効果・軸外補正・到達時間・Web Audioの直接音処理、スネア上下の配置例|
-|[instruments/piano/live-wasm](instruments/piano/live-wasm)|実験33〜51の88鍵の連成計算、試奏室のリアルタイム演奏、精度と速度の再現手順|
-|[音域別の研究](instruments/piano/live-wasm/study/README.md)|88鍵の比較表と実機に近づけるための72項目|
-|[instruments/piano/midi-mixer](instruments/piano/midi-mixer)|試奏室のRust／WebAssemblyによる打鍵の分割合成|
-|[instruments/piano/physics](instruments/piano/physics)|88鍵の物理計算、固定入力、回帰テスト|
-|[instruments/piano/nocturne-lab](instruments/piano/nocturne-lab)|CLAP・VST3の音源、設定、設計|
-|[instruments/piano/private-core](instruments/piano/private-core)|連続ペダル入力を受け取る研究用VOLUND依存コード|
-|[instruments/piano/tools](instruments/piano/tools)|Linuxの検査用ホスト、音量・音色・消音の検査、試奏用データの変換|
-|[instruments/piano/reference](instruments/piano/reference)|実験05のC++参照実装。比較のために固定|
-|[instruments/piano/licenses](instruments/piano/licenses)|VOLUNDと関連素材のライセンス・告知|
-|[物理モデリング研究](https://drive.google.com/drive/folders/1yEPt22rnuf7JnyJHJ2Gd6vghDrKQ101S)|試聴音源、実験原本、研究日誌、発明候補、特許資料|
-
-### iPhoneから次の作業を依頼する
-
-> HLJOMRのAGENTS.mdとdocs/HANDOFF.mdを読み、最新の履歴と進行中のPRを照合してください。EXP-MIC-01とMIDIの分割再生の結果を起点に、実機校正に利用できる測定資料の許諾と特許の調査範囲を確認し、マイクモデルを検証してください。変更した場合は理由、結果、未確認点を記録し、VOLUNDに共通の不足があれば公開可能な最小例だけをIssue化してください。
+|[live-wasm](instruments/piano/live-wasm/README.md) ｜ [physics](instruments/piano/physics)|試奏室のRustとWebAssembly、88鍵の連成計算、固定入力と回帰テスト|
+|[midi-mixer](instruments/piano/midi-mixer/README.md)|打鍵の分割合成の研究記録|
+|[nocturne-lab](instruments/piano/nocturne-lab) ｜ [private-core](instruments/piano/private-core)|既存のCLAP・VST3試作、ペダル入力、VOLUND依存部分|
+|[tools](instruments/piano/tools) ｜ [reference](instruments/piano/reference)|Linuxの検査ホストと実験05の固定C++参照実装|
+|[licenses](instruments/piano/licenses) ｜ [非公開原本](https://drive.google.com/drive/folders/1yEPt22rnuf7JnyJHJ2Gd6vghDrKQ101S)|ライセンスと告知。音声・発明資料の原本はアクセス制限付き|
 
 ### 物理モデルの確認
 
 リポジトリ直下で実行する。VOLUNDのインストールはこの検査には不要。
 
 ```sh
-RUSTC_WRAPPER=sccache cargo test --locked --offline --release --manifest-path instruments/piano/physics/Cargo.toml --lib --test regression --test response
+RUSTC_WRAPPER=sccache cargo test --locked --offline --all-features --release --manifest-path instruments/piano/physics/Cargo.toml --lib --test regression --test response
 ```
 
-### Linux の実プラグイン検査
+### Linuxの既存プラグイン試作を検査する
 
 Rust 1.101.0、sccache、[固定版の VOLUND](https://github.com/kajisho5/volund/tree/0f35b1dfe4a3c1d8954c37219db161fe8e285e85)、Python 3 と NumPy を用意する。
 
@@ -40,6 +48,8 @@ sh tools/verify.sh
 ```
 
 音源と検査ホストのビルドに Cargo と sccache を使用。変更のない成果物は Cargo が再利用し、対象のライブラリは sccache がローカルで再利用する。コンパイラ本体は内部で rustc を使う。結果は results/ に出力。Drive の資料はアクセス制限付き。
+
+## 初期のピアノ実験
 
 実験14では複弦のうなりと未打鍵弦の共鳴を検査する。代表5鍵でCLAPとVST3の一致を確認し、88鍵×4段階の打鍵で音量と音色の変化を調べる。WAVは自動生成しない。試奏室の88鍵の変換と任意の書き出しは[検査の再現](docs/HANDOFF.md#検査の再現)を参照。
 
