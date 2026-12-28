@@ -29,7 +29,7 @@ RUSTC_WRAPPER=sccache cargo test --locked --offline --release --manifest-path in
 
 ### Linux の実プラグイン検査
 
-Rust 1.101.0、sccache、[固定版の VOLUND](https://github.com/kajisho5/volund/tree/afdc4ca5699f507e753d9b36fca50eb5db9c49af)、Python 3 と NumPy を用意する。
+Rust 1.101.0、sccache、[固定版の VOLUND](https://github.com/kajisho5/volund/tree/0f35b1dfe4a3c1d8954c37219db161fe8e285e85)、Python 3 と NumPy を用意する。
 
 ```sh
 cd instruments/piano

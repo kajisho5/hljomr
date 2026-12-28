@@ -1,8 +1,28 @@
 # HLJOMR 引き継ぎ
 
-2026年12月28日 JST ｜ CHG-039・040 ｜ I-018・I-019 ｜ EXP-PNO-14 v1.0
+2026年12月28日 JST ｜ CHG-041 ｜ I-018 ｜ VOLUND の検査 S16・S18
 
 ## ここから再開
+
+**実験14の次の課題は引き続き複弦の周波数差と共有響板の結合を分けた検証。** [実験14のPR #6](https://github.com/kajisho5/hljomr/pull/6) の音源は 92d6401 時点のまま。検査用の VOLUND CLI の参照先を [#95](https://github.com/kajisho5/volund/issues/95) の[修正コミット](https://github.com/kajisho5/volund/commit/0f35b1dfe4a3c1d8954c37219db161fe8e285e85) に変更した。VOLUND 本体の統合状況は [修正PR](https://github.com/kajisho5/volund/pull/99) で確認する。ピアノの private-core、音声、試奏室の変更はない。
+
+- 音符の入力か出力のある製品は実行時に再生の記憶を使わない。従来は長い音を処理してから未実施としていた。S16・S18 は音符の端子を確認し、つまみの書き込みを探すための音を流す前に未実施とする。途中再生の S17 は独立して実行。時間制限の延長や検査項目の除外は行わない。
+- Linux x86_64、48 kHz。実験14の同じ CLAP・VST3 に対し、S16 と S18 はいずれも理由付き未実施。簡易検査は 11 合格・1 不合格・11 未実施から 11 合格・0 不合格・12 未実施に変化。前後の報告を項目・形式・レートごとに照合し、両形式の S16 だけが時間切れから未実施に変わった。R01 は両形式で処理中の確保 0 回。再生性能や音色の変化を示す検査ではない。
+- 同一の標準シンセで S16・S18 を両形式まとめて 3 回ずつ計測。中央値は 13.563 秒から 0.058 秒。別ビルドの並行実行によるばらつきあり。同じシンセで S17 は両形式とも合格。正常なエフェクトと記憶時間が短すぎるテスト製品で合否の維持も確認した。
+- VOLUND 側の回帰検査では修正前に CLAP・VST3 で音声処理の呼び出しを検出して失敗。修正後は音符入力・出力の両方で S16・S18 が未実施、S17 の処理は維持。関連 6 件とライブラリ 576 件合格（9 件除外）。全体の統合検査は PR の CI で確認する。
+- 別件として Rust 1.101.0 では既存の画面コードで Clippy 警告 3 件と、Windows 向けのリンク検査で未解決の関数を検出した（[VOLUND #98](https://github.com/kajisho5/volund/issues/98)）。CI 指定の 1.100.1 では両検査が通る。Linux の S16・S18 修正とは別に扱う。
+- 既に構築済みのプラグインなら以下を実行する。修正前の挙動の再現には --rev を afdc4ca5699f507e753d9b36fca50eb5db9c49af に戻す。CLI の表示バージョンはどちらも 0.1.0。
+
+```sh
+RUSTC_WRAPPER=sccache cargo install --git https://github.com/kajisho5/volund --rev 0f35b1dfe4a3c1d8954c37219db161fe8e285e85 --locked --bin volund volund
+cd instruments/piano/nocturne-lab
+volund temper --only S16,S18 --lang ja --json
+volund temper --quick --lang ja --json
+```
+
+2026年12月28日 JST ｜ CHG-039・040 ｜ I-018・I-019 ｜ EXP-PNO-14 v1.0
+
+## 実験14時点の引き継ぎ
 
 **次は複弦の差を変えたときの谷の時刻と響板の減衰を分けて調べる。** [PR #5](https://github.com/kajisho5/hljomr/pull/5) 先端 4cdd898 から research/i018-unison を分岐した。[PR #6](https://github.com/kajisho5/hljomr/pull/6) はDraft、main未統合。物理系 c4a21a1、共通マイク 1a9c0fb。公開GitHubで研究コードと結果を管理し、試奏室と音声は本人限定。Driveへの定例転記なし。作業前に最新HEAD・PRと[設計書](../instruments/piano/nocturne-lab/DESIGN.md)を照合する。
 
@@ -135,7 +155,7 @@ VOLUND簡易検査は前後とも23項目中11合格・1不合格・11未実施�
 
 ## 検査の再現
 
-Rust 1.101.0、[VOLUND 0.1.0の参照コミット](https://github.com/kajisho5/volund/tree/afdc4ca5699f507e753d9b36fca50eb5db9c49af)。物理系だけならルートREADMEのコマンドで進められる。プラグインでは固定コミットからビルドしたvolundをPATHに用意する。ルートでcargo buildを直接実行しても製品設定は生成されない。Linux上でPython 3とNumPyを使用。
+Rust 1.101.0、[VOLUND 0.1.0の参照コミット](https://github.com/kajisho5/volund/tree/0f35b1dfe4a3c1d8954c37219db161fe8e285e85)。物理系だけならルートREADMEのコマンドで進められる。プラグインでは固定コミットからビルドしたvolundをPATHに用意する。ルートでcargo buildを直接実行しても製品設定は生成されない。Linux上でPython 3とNumPyを使用。
 
 ```sh
 cd instruments/piano/nocturne-lab
