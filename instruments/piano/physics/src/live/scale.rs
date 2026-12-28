@@ -26,6 +26,9 @@ pub struct Scale {
 }
 impl Scale {
     pub fn model(key: u8) -> Self {
+        Self::gauged(key, 1., 1.)
+    }
+    pub(super) fn gauged(key: u8, gauge: f64, wrap: f64) -> Self {
         assert!((21..=108).contains(&key));
         // Interpolate length logarithmically and gauge linearly between anchors.
         let knots: [(u8, f64, f64); 8] = [
@@ -43,7 +46,7 @@ impl Scale {
         let (b, ll, dd) = row[1];
         let t = f64::from(key - a) / f64::from(b - a);
         let length = l * (ll / l).powf(t);
-        let core = (d + t * (dd - d)) * 0.001;
+        let core = (d + t * (dd - d)) * 0.001 * gauge;
         let bare = 0.017 + 0.009 * length;
         let layers = if key < 32 {
             2
@@ -58,7 +61,7 @@ impl Scale {
         let pitch = if layers == 0 {
             0.
         } else {
-            0.001 * (0.13 + 0.031 * f64::from(49 - key)) / f64::from(layers)
+            wrap * 0.001 * (0.13 + 0.031 * f64::from(49 - key)) / f64::from(layers)
         };
         for _ in 0..layers {
             let wire = pitch * 0.97;

@@ -43,6 +43,7 @@ pub(super) struct Group {
     scale: Q,
     second: Q,
     lobe: Q,
+    winding: Q,
     speed_loss: Q,
     split: Q,
     exchange: Q,
@@ -113,6 +114,7 @@ pub(super) fn pack(groups: &mut [Group], banks: &[Bank], p: &Piano, n: usize, dt
         g.scale = q(0.00032) * col!(scale);
         g.second = col!(second);
         g.lobe = col!(lobe);
+        g.winding = col!(winding);
         g.speed_loss = col!(speed_loss);
         g.split = q(0.00035) * g.spring[0];
         g.exchange = col!(exchange);
@@ -210,6 +212,14 @@ impl Group {
             + bridge
             + self.lobe
                 * (self.v[2] - q(0.84) * self.v[3] + q(0.64) * self.v[4] - q(0.45) * self.v[5]);
+        if key < 49 && self.winding.0.iter().any(|x| *x != 0.) {
+            let v = &self.v;
+            direct = direct
+                + self.winding
+                    * (((v[4] - v[5]) + (v[6] - v[7]))
+                        + ((v[8] - v[9]) + (v[10] - v[11]))
+                        + (v[12] - v[13]));
+        }
         let bend = self.detune * self.envelope;
         for i in [0, K] {
             self.v[i] = self.v[i] - bend * self.spring[i] * self.x[i];

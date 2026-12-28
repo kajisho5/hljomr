@@ -8,8 +8,10 @@ mod flight;
 mod grand;
 pub mod horizon;
 mod modes;
+mod plate;
 mod projection;
 mod radiation;
+mod reduction;
 mod resonance;
 mod scale;
 mod treble;
@@ -43,6 +45,8 @@ struct Bank {
     rim_gain: f32,
     second: f32,
     lobe: f32,
+    winding: f32,
+    wound_gain: f32,
     pickup: radiation::Pickup,
     bloom: voicing::Bloom,
     speed_loss: f32,
@@ -254,6 +258,7 @@ impl Bank {
         let h = dt / f64::from(sub);
         if tick <= s.tick {
             self.landing = s.hit as f32;
+            self.winding = reduction::load(self.wound_gain, self.pickup.velocity);
             self.bloom.excite(self.pickup.velocity);
             self.last_gap = 0.;
             self.course.left = false;
@@ -521,6 +526,7 @@ pub struct Live {
     experiment: u8,
     crown: treble::Crown,
     wood: concert::Wood,
+    design: reduction::Design,
     projection: projection::Projection,
     rim: afterglow::Rim,
     burst: Option<(u64, u8)>,
@@ -572,6 +578,7 @@ impl Live {
             experiment: 0,
             crown: treble::Crown::new(dt),
             wood: concert::Wood::new(dt),
+            design: Default::default(),
             projection: projection::Projection::new(dt),
             rim: afterglow::Rim::new(dt),
             burst: None,
@@ -651,6 +658,7 @@ impl Live {
             b.side.clear();
             b.bottom = 0;
             b.pickup.clear(&mut b.scale);
+            b.winding = 0.;
             b.last_hit = None;
             b.released = None;
             b.speed_loss = 0.;
@@ -722,6 +730,9 @@ impl Live {
         let mut exposure = Climate::default();
         exposure.advance(temp, rh, hours)?;
         self.environment = (temp, rh, hours, pitch);
+        self.field.extended = self.design.mask & 16 != 0
+            && self.field.flags.0 == horizon::ALL
+            && self.field.count == 36;
         self.field.tune(temp, rh, hours);
         let mut climate = exposure.scales();
         self.panel_scale = climate.panel_frequency;
@@ -826,6 +837,8 @@ impl Live {
             voicing::damp(self.voicing, &mut settings);
             afterglow::tune(self.afterglow, &mut settings);
             b.optimized = profile.on(200);
+            self.design.bridge(&mut settings, scale, self.coupling);
+            self.design.decay(&mut settings);
             b.configure(&settings, self.dt);
             b.second = self.concert.participation(k.midi);
             b.crown_gain =
@@ -855,6 +868,7 @@ impl Live {
                 self.afterglow,
             );
             self.projection.configure(b, midi, self.dt);
+            self.design.voice(b, k.midi, scale);
             if self.afterglow & 64 != 0 && self.study != 0 {
                 afterglow::unison(b, k.midi, b.pickup.velocity, self.dt);
             }
@@ -990,6 +1004,7 @@ impl Live {
                 );
                 self.concert
                     .crown(key, v, &mut point, &mut width, &mut stiffness);
+                self.design.felt(key, v, &mut point, &mut width);
                 s.hit *= self.concert.touch(v, b.last_hit.map(age));
                 s.stiffness *= stiffness;
                 if self.experiment & 2 != 0 {
@@ -1113,6 +1128,7 @@ impl Live {
             }
             b.bottom = 0;
             b.pickup.clear(&mut b.scale);
+            b.winding = 0.;
             if self.afterglow & 1 != 0 {
                 afterglow::second(k, b, self.wear, self.dt);
             }
@@ -1330,6 +1346,13 @@ impl Live {
                 if b.lobe != 0. {
                     direct += b.lobe
                         * (b.delta[2] - 0.84 * b.delta[3] + 0.64 * b.delta[4] - 0.45 * b.delta[5]);
+                }
+                if b.winding != 0. {
+                    let v = &b.delta;
+                    direct += b.winding
+                        * (((v[4] - v[5]) + (v[6] - v[7]))
+                            + ((v[8] - v[9]) + (v[10] - v[11]))
+                            + (v[12] - v[13]));
                 }
                 let base = (b.delta[0] + b.delta[K]) * 0.5;
                 b.impulse = 0.;

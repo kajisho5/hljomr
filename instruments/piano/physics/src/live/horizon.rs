@@ -209,8 +209,9 @@ impl Course {
 // Only the selected Ritz modes are stepped. Readout is reciprocal in
 // the three bridge coordinates. This bank does not load the original panel.
 pub(super) struct Field {
-    modes: [Knock; 36],
-    basis: [[f32; 3]; 36],
+    pub extended: bool,
+    modes: [Knock; 64],
+    basis: [[f32; 3]; 64],
     res: [Knock; 12],
     filter: [f32; 3],
     back: f32,
@@ -233,8 +234,9 @@ impl Field {
     pub fn new(dt: f64) -> Self {
         let new = |_| Knock::new(dt, 80., 0.1);
         Self {
+            extended: false,
             modes: std::array::from_fn(new),
-            basis: [[0.; 3]; 36],
+            basis: [[0.; 3]; 64],
             res: std::array::from_fn(new),
             filter: [0.; 3],
             back: 0.,
@@ -264,7 +266,12 @@ impl Field {
             m.g = n.g;
             m.drag = n.drag;
         };
-        for (i, [hz, b, m, h]) in MODES[config].into_iter().enumerate() {
+        let table: &[[f32; 4]] = if self.extended {
+            &super::plate::BRIDGE
+        } else {
+            &MODES[config]
+        };
+        for (i, [hz, b, m, h]) in table.iter().copied().enumerate() {
             let loss = if f.on(74) {
                 0.013 + 0.000012 * f64::from(hz)
             } else {
@@ -365,9 +372,10 @@ impl Field {
         }
         let mut board = [0.; 3];
         if f.on(73) {
+            let count = if self.extended { 64 } else { self.count };
             #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
             let start = {
-                let n = self.count / 4 * 4;
+                let n = count / 4 * 4;
                 for i in (0..n).step_by(4) {
                     self.quartet(i, src, &mut board);
                 }
@@ -375,7 +383,7 @@ impl Field {
             };
             #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
             let start = 0;
-            for i in start..self.count {
+            for i in start..count {
                 let [a, b, c] = self.basis[i];
                 let pole = &mut self.modes[i];
                 pole.v += (a * src[0] + b * src[1] + c * src[2]) * (1. - pole.drag);
