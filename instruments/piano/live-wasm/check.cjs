@@ -16,6 +16,7 @@ if (process.argv[4]) assert(m.study(Number(process.argv[4])));
 if (process.argv[5])
   assert(m.horizon(0xffffffff, 0x3ffff, Number(process.argv[5]), true));
 if (process.argv[6]) assert(m.resonance(Number(process.argv[6])));
+if (process.argv[7]) assert(m.treble(Number(process.argv[7])));
 const out = new Float32Array(m.memory.buffer, ptr, 384);
 
 function block(y, start) {
