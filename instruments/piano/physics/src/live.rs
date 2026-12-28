@@ -8,6 +8,7 @@ mod flight;
 mod grand;
 pub mod horizon;
 mod modes;
+mod projection;
 mod radiation;
 mod resonance;
 mod scale;
@@ -37,6 +38,8 @@ struct Bank {
     radiation: f32,
     scale: f32,
     crown_gain: f32,
+    rail_gain: f32,
+    case_gain: f32,
     rim_gain: f32,
     second: f32,
     lobe: f32,
@@ -508,6 +511,7 @@ pub struct Live {
     experiment: u8,
     crown: treble::Crown,
     wood: concert::Wood,
+    projection: projection::Projection,
     rim: afterglow::Rim,
     burst: Option<(u64, u8)>,
     strikes: Box<[StrikeTable]>,
@@ -558,6 +562,7 @@ impl Live {
             experiment: 0,
             crown: treble::Crown::new(dt),
             wood: concert::Wood::new(dt),
+            projection: projection::Projection::new(dt),
             rim: afterglow::Rim::new(dt),
             burst: None,
             strikes: piano
@@ -717,6 +722,8 @@ impl Live {
             self.field.floor,
             self.panel_scale,
         );
+        self.projection
+            .tune(self.dt, self.panel_scale * f64::from(pitch) / 440.);
         climate.tuning = f64::from(pitch) / 440.;
         let p = &mut self.piano;
         let v = Voicing {
@@ -837,6 +844,7 @@ impl Live {
                 self.dt,
                 self.afterglow,
             );
+            self.projection.configure(b, midi, self.dt);
             if self.afterglow & 64 != 0 && self.study != 0 {
                 afterglow::unison(b, k.midi, b.pickup.velocity, self.dt);
             }
@@ -905,6 +913,7 @@ impl Live {
         let i = usize::from(key - 21);
         if velocity != 0 && self.piano.keys[i].stroke.is_some() {
             let b = &mut self.banks[i];
+            self.projection.strike(key);
             let changed = b.pickup.velocity != velocity;
             b.pickup.strike(velocity, self.dt, &mut b.scale);
             if changed && self.afterglow & 1 != 0 {
@@ -1069,6 +1078,7 @@ impl Live {
         self.crown.clear();
         self.wood.clear();
         self.rim.clear();
+        self.projection.clear();
         self.burst = None;
         self.piano.silence_resonance();
         self.chassis.clear();
@@ -1223,6 +1233,7 @@ impl Live {
         let mut impact = 0.;
         let mut crown_load = 0.;
         let mut rim_load = 0.;
+        let (mut rail_load, mut case_load) = (0., 0.);
         let mut rail = 0.;
         let satellite = study & (UNISON | DUPLEX) != 0;
         let panel = p.panel.map(|r| r.x as f32);
@@ -1384,6 +1395,10 @@ impl Live {
                     wound[usize::from(k.midi - 21)][sample] =
                         (b.impulse, 50. * (k.env * k.env) as f32 + pad);
                 }
+                if self.projection.mask != 0 {
+                    rail_load += b.rail_gain * b.impulse;
+                    case_load += b.case_gain * b.impulse;
+                }
                 crown_load += b.crown_gain * b.impulse;
                 if self.afterglow & 32 != 0 {
                     rim_load += b.rim_gain * b.impulse;
@@ -1432,6 +1447,9 @@ impl Live {
         }
         for m in &mut self.knocks {
             y[2] += self.mechanical * m.sample();
+        }
+        if self.projection.mask != 0 {
+            self.projection.emit(&mut y, rail_load, case_load);
         }
         tail.drive = drive;
         tail.edge = edge;
