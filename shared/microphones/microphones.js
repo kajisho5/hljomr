@@ -1,6 +1,19 @@
 "use strict";
 // Positions in metres, angles in degrees. No instrument or DOM dependencies.
 const Microphones = (() => {
+  // First-order pressure + gradient. Two shelf approximations for direct sound,
+  // evaluated only when geometry changes, never in the sample loop.
+  function directional(name, gradient, rearLoss) {
+    return {
+      name,
+      response: (cos) => 1 - gradient + gradient * cos,
+      tone(cos, distance) {
+        const inverseKr = 343 / (2 * Math.PI * 330 * Math.max(0.03, distance));
+        const boost = 10 * Math.log10(1 + (gradient * cos * inverseKr) ** 2);
+        return { bass: Math.min(6, boost), high: -rearLoss * (1 - cos) / 2 };
+      },
+    };
+  }
   const profiles = {
     cardioid: {
       name: "単一指向性",
@@ -10,6 +23,8 @@ const Microphones = (() => {
     },
     omni: { name: "無指向性", response: () => 1, bass: 0, high: 0 },
     figure8: { name: "双指向性", response: (cos) => cos, bass: 0, high: 0 },
+    wide: directional("広角カーディオイド", 0.25, 3),
+    narrow: directional("スーパーカーディオイド", 0.65, 6),
   };
   const radians = (d) => (d * Math.PI) / 180;
   function axis({ yaw = 0, pitch = 0 }) {
@@ -39,7 +54,10 @@ const Microphones = (() => {
               Math.min(1, (dir.x * dx + dir.z * dz + dir.h * dh) / distance),
             );
       const response = profile.response(cosine, m, point);
+      const tone = profile.tone?.(cosine, distance);
       return {
+        bass: tone?.bass ?? 0,
+        high: tone?.high ?? 0,
         distance,
         delay: distance / 343,
         response,

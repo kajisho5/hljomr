@@ -104,3 +104,33 @@ test("channel growth, mute and reuse without disconnecting another send", () => 
   rack.dispose();
   assert.deepEqual([...src.edges], [other]);
 });
+test("directional capsules retain rear polarity and limit proximity gain", () => {
+  for (const [model, rear, loss] of [["wide", 0.5, 3], ["narrow", -0.3, 6]]) {
+    const { pickup } = M.capsule({ ...origin, model });
+    const front = pickup({ ...origin, z: 0.1 });
+    const back = pickup({ ...origin, z: -0.1 });
+    const side = pickup({ ...origin, x: 0.1 });
+    near(front.response, 1);
+    near(front.high, 0);
+    near(back.response, rear);
+    near(back.high, -loss);
+    near(side.high, -loss/2);
+    near(side.bass, 0);
+    assert(front.bass > pickup({ ...origin, z: 1 }).bass);
+    assert(pickup(origin).bass <= 6);
+    for (const pitch of [90, 270]) {
+      const p = M.capsule({ ...origin, model, pitch }).pickup({ ...origin, h: pitch === 90 ? 0.1 : -0.1 });
+      near(p.bass, front.bass);
+      near(p.high, 0);
+    }
+  }
+  const zero = M.capsule({...origin, model:"narrow"}).pickup({ ...origin, z:-7, x: Math.sqrt(120) });
+  near(zero.response, 0);
+});
+test("original polar patterns add no distance or angle dependent EQ", () => {
+  for (const model of ["cardioid","omni","figure8"]) {
+    const p = M.capsule({ ...origin, model }).pickup({ ...origin, z: -0.01 });
+    near(p.bass, 0);
+    near(p.high, 0);
+  }
+});
