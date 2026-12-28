@@ -90,6 +90,8 @@ impl Clock {
         let end = self.input + n as u64;
         let due = end.saturating_sub(self.lag as u64);
         // The old policy could request 160 frames in a 128-frame callback.
+        // EXP500 weights the first 7 ms more heavily than the retracting
+        // hammer. The due frame always wins over this scheduling hint.
         // Limit repayment to 8 extra frames and split at each cost boundary.
         let fast = self.realtime;
         let mut budget = if fast { 17 * n } else { 5 * n };
@@ -107,13 +109,13 @@ impl Clock {
                     let age = (self.made - start) * 1000;
                     let rate = self.rate as u64;
                     let boundary = if age < 3 * rate {
-                        cost = if fast { 30 } else { 10 };
+                        cost = if fast { 32 } else { 10 };
                         3
                     } else if age < 7 * rate {
-                        cost = if fast { 25 } else { 8 };
+                        cost = if fast { 27 } else { 8 };
                         7
                     } else if age < 12 * rate {
-                        cost = if fast { 21 } else { 6 };
+                        cost = if fast { 18 } else { 6 };
                         12
                     } else {
                         self.striking = None;

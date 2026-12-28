@@ -434,8 +434,14 @@ impl Upper {
     // Keep oscillator state in the inner loop. Wear is constant between
     // controller changes and the impulse path never feeds the bridge.
     #[inline(never)]
-    fn tile(&mut self, chunk: &mut [Radiation], input: &[(f32, f32)], wear: f32, dt: f32) {
-        if !self.active && input.iter().all(|t| t.0 == 0.) {
+    fn tile<const FREE: bool>(
+        &mut self,
+        chunk: &mut [Radiation],
+        input: &[(f32, f32)],
+        wear: f32,
+        dt: f32,
+    ) {
+        if !self.active && (FREE || input.iter().all(|t| t.0 == 0.)) {
             return;
         }
         let loss = self.loss.map(|x| x * (1. + 1.75 * wear));
@@ -443,14 +449,18 @@ impl Upper {
         let mut v = self.speed;
         let mut active = self.active;
         for (y, t) in chunk.iter_mut().zip(input) {
-            let (impulse, pad) = *t;
+            let (impulse, pad) = if FREE { (0., 0.) } else { *t };
             if !active && impulse == 0. {
                 continue;
             }
             let damp = dt * pad;
             for i in 0..N {
                 let drag = loss[i] + damp;
-                let a = self.gain[i] * impulse - self.spring[i] * x[i];
+                let a = if FREE {
+                    -(self.spring[i] * x[i])
+                } else {
+                    self.gain[i] * impulse - self.spring[i] * x[i]
+                };
                 v[i] += a - drag * (v[i] + 0.5 * a);
                 x[i] += v[i];
             }
@@ -1185,7 +1195,14 @@ impl Live {
                     .take(if self.study & BASS != 0 { 2 } else { 1 })
                 {
                     for (j, u) in bank.iter_mut().enumerate() {
-                        u.tile(chunk, &wound[j][..work.len()], self.wear, self.dt as f32);
+                        // flight::pack proves both contact impulse and pad are
+                        // zero throughout this block. Preserve the reduction order.
+                        let row = &wound[j][..work.len()];
+                        if free {
+                            u.tile::<true>(chunk, row, self.wear, self.dt as f32);
+                        } else {
+                            u.tile::<false>(chunk, row, self.wear, self.dt as f32);
+                        }
                     }
                 }
             }

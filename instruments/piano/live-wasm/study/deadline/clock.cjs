@@ -2,10 +2,11 @@
 // calls never enter the four-key kernel. No test audio or golden file.
 const assert = require("node:assert/strict"),
   fs = require("node:fs");
-const latest = process.argv.includes("--450");
+const spatial = process.argv.includes("--500");
+const latest = spatial || process.argv.includes("--450");
 const [current, prior] = process.argv
   .slice(2)
-  .filter((f) => f !== "--450")
+  .filter((f) => f !== "--450" && f !== "--500")
   .map((f) => new WebAssembly.Module(fs.readFileSync(f)));
 function source(wasm, rate, voice) {
   const m = new WebAssembly.Instance(wasm).exports;
@@ -22,8 +23,9 @@ function source(wasm, rate, voice) {
       m.radiation(255),
   );
   if (voice) assert(m.voicing(voice) && !m.voicing(64));
-  if (latest && wasm === current && voice)
+  if (spatial || (latest && wasm === current && voice))
     assert(m.afterglow(255) && !m.afterglow(256));
+  if (spatial && voice) assert(m.projection(255) && !m.projection(256));
   if (latest && !voice) assert(m.voicing(63));
   assert(m.environment(22, 60, 4, 442) && m.action(0, 0.15, 0.25));
   return { m, view: new Float32Array(m.memory.buffer, ptr, 384) };
@@ -88,7 +90,7 @@ function play(wasm, rate, voice, live) {
     min,
   };
 }
-const model = latest ? 450 : 400;
+const model = spatial ? 500 : latest ? 450 : 400;
 console.log(`rate,frames,lag,first,minimum,exact${model},exact${model - 50}`);
 for (const rate of [44100, 48000, 88200, 96000, 176400, 192000]) {
   const now = play(current, rate, 63, true),
