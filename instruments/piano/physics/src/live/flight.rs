@@ -215,9 +215,11 @@ impl Group {
             self.v[i] = self.v[i] - bend * self.spring[i] * self.x[i];
         }
         let mut split = self.split * (self.x[0] - self.x[K]);
-        for i in 0..4 {
-            if key + i < 31 {
-                split.0[i] = 0.;
+        if key < 31 {
+            for i in 0..4 {
+                if key + i < 31 {
+                    split.0[i] = 0.;
+                }
             }
         }
         self.v[0] = self.v[0] - split;
@@ -233,11 +235,16 @@ impl Group {
             self.v[i] = self.v[i] + (a - drag * (self.v[i] + q(0.5) * a));
             self.x[i] = self.x[i] + self.v[i];
         };
-        for i in 0..4 {
+        // Fixed-size rows. Keep addresses constant so the Wasm compiler
+        // can interleave independent oscillators across the four lanes.
+        const {
+            assert!(N == 16);
+        }
+        for i in [0, 4, 8, 12] {
             advance(i);
-            advance(i + 4);
-            advance(i + 8);
-            advance(i + 12);
+            advance(i + 1);
+            advance(i + 2);
+            advance(i + 3);
         }
         for i in 0..4 {
             let a = self.load[i] * xb - self.sg[i] * self.sx[i];
@@ -279,16 +286,19 @@ impl Group {
         }
         let left = direct * (q(1.) - self.pan);
         let right = direct * self.pan;
+        // Group starts are 21+4n. Both projection boundaries (49,77)
+        // fall exactly between groups. Keep each scalar sum in key order.
+        let d = &mut drive[if key < 49 {
+            0
+        } else if key < 77 {
+            1
+        } else {
+            2
+        }];
+        let z = &mut zones[usize::from(key >= 49)];
         for i in 0..4 {
-            let m = key + i;
-            drive[if m < 49 {
-                0
-            } else if m < 77 {
-                1
-            } else {
-                2
-            }] += direct.0[i];
-            zones[usize::from(m >= 49)] += bridge.0[i];
+            *d += direct.0[i];
+            *z += bridge.0[i];
             y[0] += left.0[i];
             y[1] += right.0[i];
         }

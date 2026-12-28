@@ -1,0 +1,5 @@
+run,body,mics,observer,seconds,hits,delay,first,minimum,gaps,quietBlocks,micFirst,peak,longest
+1,duet,4,0,36.00,23760,288,868,31,0,0,,,
+2,duet,2,1,35.92,23760,288,868,31,0,0,869,0.9652788639068604,0
+3,duet,4,1,36.22,23760,288,868,31,0,0,869,0.7235393524169922,0
+4,duet,4,0,36.00,23760,288,868,31,0,0,,,
