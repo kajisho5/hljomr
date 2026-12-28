@@ -6,7 +6,7 @@
 
 **次は消音の対象に数える履歴の検証**。実験10の [PR #2](https://github.com/kajisho5/hljomr/pull/2) 先端407b82aから `research/i018-soundboard` を分けた。試作80e542d、[PR #3](https://github.com/kajisho5/hljomr/pull/3) はDraft。main未統合。GitHubは公開、Driveと試奏版は限定のまま。
 
-最初にHEAD・差分・PRとDriveの [現在地](https://docs.google.com/document/d/1NBMi1phdTZTxZNqJPDoxw7yEQ5WUJgySgnHsZq7FHww)・[変更履歴](https://docs.google.com/document/d/1HphEm7K1fZt75qIizybrdJ4W9kxv0w9ldIb_xPNdqUw) の末尾を照合し、次の実験番号を確認する。[設計書](../instruments/piano/nocturne-lab/DESIGN.md) と [入力](../instruments/piano/tools/transitions.rs) を参照。パスは原則 instruments/piano/ から。VOLUND [#94](https://github.com/kajisho5/volund/issues/94)・[#95](https://github.com/kajisho5/volund/issues/95)・[#96](https://github.com/kajisho5/volund/issues/96)・[#97](https://github.com/kajisho5/volund/issues/97) は確認時Open。公開版に移行するときは離鍵とCC120が二重処理されないようにする。
+最初にHEAD・差分・作業中のPRと本文書の先頭を照合し、次の実験番号を確認する。CHG-034からGitHubを研究記録の正本とする。実験11のZIPはDriveに保存済み。変更履歴・作業一覧・日誌・現在地への重複転記は終了した。[設計書](../instruments/piano/nocturne-lab/DESIGN.md) と [入力](../instruments/piano/tools/transitions.rs) を参照。パスは原則 instruments/piano/ から。VOLUND [#94](https://github.com/kajisho5/volund/issues/94)・[#95](https://github.com/kajisho5/volund/issues/95)・[#96](https://github.com/kajisho5/volund/issues/96)・[#97](https://github.com/kajisho5/volund/issues/97) は確認時Open。公開版に移行するときは離鍵とCC120が二重処理されないようにする。
 
 ## 実験11の結果
 
@@ -16,7 +16,7 @@
 - 48 kHz、257フレーム分割のCLAPで2.4秒を録音。実験10は独奏と2チャンネルとも115199で非ゼロ。11は独奏で38400、2チャンネルで81600のCC120直前までそれぞれ10と同じで、38543、81743から末尾までゼロ（先頭0）。2チャンネルの最初の指示は38400。響板で混じった個別寄与の分離は未達。
 - 物理系10件合格。最初の追加検査は176.4 kHzの5080フレーム時点で45 msのペダル移動を完了扱いしたため失敗。実際の移動量と時刻の連続性、無音、後続打撃を6レートで検証。設定5合格・0不合格・2未実施。簡易検査は11合格・1不合格・11未実施。S16は両形式とも600秒で時間切れ（VOLUND #95）。R01は両形式とも確保0回。画面無効時の既存警告3件。検査基準の緩和なし。
 - 暫定の15秒境界、発音前の離鍵や浅いペダルのため履歴を余分に保護する場合、全88鍵・全深さ、市販DAW、実機、聴感は未検証。次は15秒の前後、発音前に離した別チャンネル、ペダルを再度踏む場合を独奏と比較する。戻す場合は別ツリーで407b82aを展開。
-- [実験11の原本](https://drive.google.com/file/d/17bu-uzUcNc3ZOKlWGwZ_io8o-ZGUmpx0/view?usp=drivesdk) の CC120.wav は独奏10→11、2チャンネル10→11の順。実験01〜11を比較する試奏版は音源と別管理。旧Nocturne 88はそのまま。全踏み49鍵の録音は03と04、08〜11が各群内で一致したので共用。鍵盤は単音の重ね合わせ、下段は比較用の実プラグイン録音。操作ロジックの検査は実施、ブラウザでの実操作は環境の起動エラーで未確認。
+- [実験11の原本](https://drive.google.com/file/d/17bu-uzUcNc3ZOKlWGwZ_io8o-ZGUmpx0/view?usp=drivesdk) の CC120.wav は独奏10→11、2チャンネル10→11の順。[実験01〜11の試奏室](https://nocturne-lab-piano-11.orangefly131.chatgpt.site) は本人限定で音源と別管理。Sites版1、ソース f48b23d。旧Nocturne 88はそのまま。全踏み49鍵の録音は03と04、08〜11が各群内で一致したので共用。鍵盤は単音の重ね合わせ、下段は比較用の実プラグイン録音。操作ロジックの検査は実施、ブラウザでの実操作は環境の起動エラーで未確認。
 
 ## 実験10の結果
 
@@ -46,7 +46,7 @@ VOLUND簡易検査は前後とも23項目中11合格・1不合格・11未実施�
 
 ## 構成と判断の理由
 
-- HLJOMR（ヒョームル）は研究全体の仮称。複数の楽器でコード、検査、記録を同時に更新できるよう非公開リポジトリを一つにした。現時点でコードを移した音源はピアノのみ。アクセス権、配布契約、リリース周期が別になる音源は独立を検討する。過去の弦・スネア実験はDriveで保存。
+- HLJOMR（ヒョームル）は研究全体の仮称。複数の楽器でコード、検査、記録を同時に更新できるよう当初は一つの非公開リポジトリにまとめ、現在はGitHubで公開している。現時点でコードを移した音源はピアノのみ。アクセス権、配布契約、リリース周期が別になる音源は独立を検討する。過去の弦・スネア実験はDriveで保存。
 - 実験05のRustを継続。C++の参照実装2本と固定入力12件、基準波形1件を維持。fixture用の事前入力モデルとリアルタイム打鍵用の Piano::keyboard は区別する。実験04のFTLCは調査用。Cargo と sccache 0.23.0 を採用。内部は rustc、VOLUNDのリンクは rust-lld。bin と cdylib は今回のキャッシュ対象外。moldは保留。
 - 88鍵に等価弦各1本。響板9モードと支持系を共有。打撃の準備は12 ms。ダンパー付き68鍵、高音20鍵は常時開放の想定。1鍵につき16チャンネルの指を管理し、共通ペダルはCC64のチャンネル最大値で制御。物理系の深さは0〜1。全行程の踏み込み45 ms、戻り58 msは仮設定。
 - VOLUNDの生成コードを private-core に固定。公開版の二値ペダルと離鍵保留では未打鍵弦への影響を扱えないため、専用経路を選択できるようにした。実験08の変更は src/effect.rs、src/formats/vst3.rs、src/runtime/{core,engine,keys}.rs の5ファイル。実験09で src/runtime/frame.rs を追加変更。実験10では effect.rs と runtime/{core,engine}.rs にCut通知を追加した。forgeが再生成する build/volund は依存先ではない。公開版への移植と試聴サイトへの反映は未実施。
@@ -72,7 +72,7 @@ sh tools/verify.sh
 
 スクリプトは設定、構築、簡易検査、ホスト構築、CLAP、VST3、既存分析、実験09〜11の遷移検査、試聴用の独奏と2チャンネルの録音・検査の順。簡易検査の失敗は最後に終了コードで返す。フォルダを跨ぐキャッシュ再利用の確認には sccache --show-stats を使う。
 
-VST3ホストはCLAP録音の results/host.f32 を読むので順番を守る。試聴は results/Pedal.wav、solo.wav、duet.wav。鍵盤の単音は tools/target/release/check-clap --keys（48〜84）と --bass（36〜47）で別に出力できる。出力はGitの管理外。結果を残すときは新しい実験番号と版でDriveに保存する。
+VST3ホストはCLAP録音の results/host.f32 を読むので順番を守る。試聴は results/Pedal.wav、solo.wav、duet.wav。鍵盤の単音は tools/target/release/check-clap --keys（48〜84）と --bass（36〜47）で別に出力できる。出力はGitの管理外。結果と再現手順は実験番号と版を付けてGitHubに記録する。
 
 ## 研究の原本と戻し方
 
