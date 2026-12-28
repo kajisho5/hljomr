@@ -7,18 +7,26 @@ use std::io::{BufWriter, Write};
 const RATE: u32 = 48000;
 
 fn take(p: &mut Piano, name: &str, lead: usize, end: usize) {
-    let mut frames = vec![[0.; 8]; end];
-    p.process(&mut frames[..lead]);
-    if lead != 0 {
-        p.note_off(60);
-    }
-    p.process(&mut frames[lead..]);
+    // Stream long probes in fixed blocks. Split exactly at the release,
+    // including when it falls between two block boundaries.
+    assert!(lead <= end);
     let file = std::fs::File::create(format!("results/{name}.f32")).unwrap();
     let mut out = BufWriter::new(file);
-    for frame in frames {
-        let value = (4. * frame[0]) as f32;
-        assert!(value.is_finite() && value.abs() < 0.95);
-        out.write_all(&value.to_le_bytes()).unwrap();
+    let mut block = [[0.; 8]; 512];
+    let mut pos = 0;
+    while pos < end {
+        if pos == lead && lead != 0 {
+            p.note_off(60);
+        }
+        let next = if pos < lead { lead } else { end };
+        let count = block.len().min(next - pos);
+        p.process(&mut block[..count]);
+        for frame in &block[..count] {
+            let value = (4. * frame[0]) as f32;
+            assert!(value.is_finite() && value.abs() < 0.95);
+            out.write_all(&value.to_le_bytes()).unwrap();
+        }
+        pos += count;
     }
     out.flush().unwrap();
 }
@@ -81,6 +89,34 @@ fn partials(first: u8, second: u8) {
     }
 }
 
+// The struck C4 and every key except the receiver keep the standard voicing.
+fn receiver(first: u8, second: u8) {
+    for (key, scale) in [(72, 100), (73, 100), (72, 0)] {
+        let mut p = Piano::partial_keyboard(
+            RATE,
+            2.,
+            f64::from(scale) / 100.,
+            &[(key, [first.into(), second.into()])],
+        )
+        .unwrap();
+        let prefix = format!("receiver/{key}-{first}-{second}-{scale}");
+        for state in ["damped", "open"] {
+            p.reset();
+            if state == "open" {
+                p.note_on(key, 0.);
+            }
+            p.note_on(60, f64::from(112f32 / 127.));
+            take(
+                &mut p,
+                &format!("{prefix}-{state}"),
+                9600,
+                6 * RATE as usize,
+            );
+        }
+        eprintln!("{prefix}");
+    }
+}
+
 fn main() {
     std::fs::create_dir_all("results").unwrap();
     match std::env::args().skip(1).collect::<Vec<_>>().as_slice() {
@@ -96,14 +132,19 @@ fn main() {
                 }
             }
         }
-        [flag] if flag == "--partials" => {
-            std::fs::create_dir_all("results/partials").unwrap();
+        [flag] if matches!(flag.as_str(), "--partials" | "--receiver") => {
+            let (folder, run): (&str, fn(u8, u8)) = if flag == "--receiver" {
+                ("receiver", receiver)
+            } else {
+                ("partials", partials)
+            };
+            std::fs::create_dir_all(format!("results/{folder}")).unwrap();
             std::thread::scope(|scope| {
                 for (a, b) in [(0, 0), (2, 0), (0, 2), (2, 2)] {
-                    scope.spawn(move || partials(a, b));
+                    scope.spawn(move || run(a, b));
                 }
             });
         }
-        _ => panic!("expected no arguments, --sweep or --partials"),
+        _ => panic!("expected no arguments, --sweep, --partials or --receiver"),
     }
 }
