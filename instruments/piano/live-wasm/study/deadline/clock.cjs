@@ -1,0 +1,109 @@
+// Compare the actual hand clock against a causal direct traversal. Short
+// calls never enter the four-key kernel. No test audio or golden file.
+const assert = require("node:assert/strict"),
+  fs = require("node:fs");
+const [current, prior] = process.argv
+  .slice(2)
+  .map((f) => new WebAssembly.Module(fs.readFileSync(f)));
+function source(wasm, rate, voice) {
+  const m = new WebAssembly.Instance(wasm).exports;
+  const ptr = m.init(rate, 2, 1);
+  assert(
+    ptr &&
+      m.registers(7) &&
+      m.study(511) &&
+      m.horizon(-1, 262143, 36, 1) &&
+      m.resonance(1048575) &&
+      m.treble(15) &&
+      m.grand(1048575) &&
+      m.concert(2097151) &&
+      m.radiation(255),
+  );
+  if (voice) assert(m.voicing(voice) && !m.voicing(64));
+  assert(m.environment(22, 60, 4, 442) && m.action(0, 0.15, 0.25));
+  return { m, view: new Float32Array(m.memory.buffer, ptr, 384) };
+}
+function play(wasm, rate, voice, live) {
+  const { m, view } = source(wasm, rate, voice);
+  const lag = live ? m.realtime() : 0;
+  if (live) assert.equal(lag, Math.ceil(rate * 0.006));
+  const end = Math.ceil(0.39 * rate) + 31;
+  const out = new Float32Array((end + lag) * 3);
+  const event = live ? (...args) => assert(m.queue_key(...args)) : m.event;
+  let pos = 0,
+    block = 0,
+    min = lag;
+  for (const [ms, op] of [
+    [0, 1],
+    [87, 2],
+    [122, 3],
+    [133, 1],
+    [225, 4],
+    [266, 1],
+    [327, 5],
+    [350, 6],
+    [Infinity, 0],
+  ]) {
+    const at = Math.min(Math.round((rate * ms) / 1000), end + lag);
+    while (pos < at) {
+      const n = Math.min(
+        at - pos,
+        live ? [128, 97, 128, 1, 64, 128, 111][block++ % 7] : 23,
+      );
+      if (live) min = m.perform(n);
+      else m.render(0, n);
+      out.set(view.subarray(0, 3 * n), pos * 3);
+      pos += n;
+    }
+    if (op === 1) {
+      event(64, 0, 127);
+      for (let k = 21; k <= 108; k++) event(0, k, 64);
+      for (let k = 21; k <= 108; k++)
+        event(1, k, ms === 0 ? 120 : 30 + ((k * 37 + ms) % 98));
+    } else if (op === 2) event(67, 0, 75);
+    else if (op === 3) event(67, 0, 0);
+    else if (op === 4) {
+      event(64, 0, 27);
+      for (let k = 21; k <= 108; k += 2) event(0, k, 119);
+    } else if (op === 5) event(1, 94, 48);
+    else if (op === 6) for (let k = 21; k <= 108; k++) event(0, k, 32);
+  }
+  assert(out.every(Number.isFinite) && out.some(Boolean));
+  assert.equal(view.buffer, m.memory.buffer);
+  assert(out.subarray(0, lag * 3).every((x) => x === 0));
+  m.event(120, 0, 0);
+  for (let i = 0; i < 16; i++) {
+    m.perform(128);
+    assert(view.every((x) => x === 0));
+  }
+  return {
+    bytes: Buffer.from(out.buffer, lag * 12),
+    first: Math.floor(out.findIndex((x) => x !== 0) / 3),
+    lag,
+    min,
+  };
+}
+console.log("rate,frames,lag,first,minimum,exact400,exact350");
+for (const rate of [44100, 48000, 88200, 96000, 176400, 192000]) {
+  const now = play(current, rate, 63, true),
+    ref = play(current, rate, 63, false);
+  assert(now.bytes.equals(ref.bytes), "400 failed at " + rate);
+  if (prior)
+    assert(
+      play(current, rate, 0, true).bytes.equals(
+        play(prior, rate, 0, true).bytes,
+      ),
+      "350 failed at " + rate,
+    );
+  console.log(
+    [
+      rate,
+      now.bytes.length / 12,
+      now.lag,
+      now.first,
+      now.min,
+      true,
+      prior ? true : "",
+    ].join(","),
+  );
+}

@@ -36,7 +36,7 @@ pub(super) fn decay(mask: u8, k: &mut Key) {
     }
 }
 
-pub(super) fn observe(mask: u8, b: &mut Bank, key: u8) {
+pub(super) fn observe(mask: u8, b: &mut Bank, key: u8, voicing: u8, dt: f64) {
     let k = f64::from(key);
     let high = ease((k - 74.) / 13.) as f32;
     let tip = ease((k - 96.) / 12.) as f32;
@@ -70,6 +70,7 @@ pub(super) fn observe(mask: u8, b: &mut Bank, key: u8) {
         // progressively less efficient high orders of the middle strings.
         b.scale *= 1. - 0.955 * deep - 0.55 * middle;
     }
+    super::voicing::project(voicing, b, key, dt);
     b.pickup.base = b.scale;
     b.pickup.reset_scale(&mut b.scale);
 }
@@ -81,10 +82,10 @@ pub(super) fn observe(mask: u8, b: &mut Bank, key: u8) {
 pub(super) struct Pickup {
     base: f32,
     range: f32,
-    velocity: u8,
+    pub(super) velocity: u8,
     goal: f32,
     step: f32,
-    left: u16,
+    pub(super) left: u16,
 }
 impl Pickup {
     fn target(&self) -> f32 {
