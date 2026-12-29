@@ -9,7 +9,7 @@ impl Live {
     pub fn prepare_profile(&mut self, model: u32) -> bool {
         if !matches!(
             model,
-            801 | 900 | 1000 | 1100 | 1200 | 1300 | 1400 | 1410 | 1500 | 1509 | 1512 | 1518
+            801 | 900 | 1000 | 1100 | 1200 | 1300 | 1400 | 1410 | 1500 | 1509 | 1512 | 1518 | 1524
         ) {
             return false;
         }
@@ -37,10 +37,12 @@ impl Live {
             && self.scale_voice(u32::from(model >= 1500))
             && self.c5_voice(match model {
                 1509 => 1,
-                1512 | 1518 => 2,
+                1512 | 1518 | 1524 => 2,
                 _ => 0,
             })
-            && self.register_voice(if model == 1518 {
+            && self.register_voice(if model == 1524 {
+                u32::from(super::register_voice::HIGH)
+            } else if model == 1518 {
                 u32::from(super::register_voice::ALL)
             } else {
                 0
@@ -300,4 +302,39 @@ fn register_voicing_preserves_the_c5_courses_and_resets() {
     }
     assert!(p.prepare_profile(1512));
     assert_eq!(before, read(&p));
+}
+
+#[test]
+fn high_register_restores_previous_settings() {
+    let mut p = Live::new(48000, 2., 1.).unwrap();
+    let read = |p: &Live| {
+        p.banks
+            .iter()
+            .map(|b| {
+                (
+                    b.spring,
+                    b.contact,
+                    b.bridge,
+                    b.second,
+                    b.drag,
+                    b.bloom.prompt,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    assert!(p.prepare_profile(1518));
+    let old = read(&p);
+    assert!(p.prepare_profile(1524));
+    let new = read(&p);
+    for note in [21, 48, 72, 74, 76, 92, 99, 108] {
+        assert_eq!(old[note - 21], new[note - 21]);
+    }
+    for note in [78, 79, 80, 81, 84, 85, 86, 88] {
+        assert_ne!(old[note - 21], new[note - 21]);
+    }
+    for v in [38, 115, 76, 38] {
+        assert!(p.note_on(85, v));
+    }
+    assert!(p.prepare_profile(1518));
+    assert_eq!(old, read(&p));
 }

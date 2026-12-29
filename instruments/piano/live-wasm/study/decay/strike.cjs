@@ -14,7 +14,7 @@ const switches = new Map([
   ["noSecondTrim", ["afterglow", 254]],
   ["noQuiet", ["afterglow", 251]],
 ]);
-const bands = new Map([["pickupBand",2], ["bridgeBand",1], ["pilot",15], ["wide",23]]);
+const bands = new Map([["pickupBand",2], ["bridgeBand",1], ["pilot",15], ["wide",23], ["cross",39], ["ring",71], ["body",135], ["joint",239], ["strong",247], ["light",224]]);
 const profile = (model==="tailSpacing" || bands.has(model)) ? 1512 :
   model==="probe" ? 900 : model==="no64" || switches.has(model) ? 1500 : +model;
 const wasm=new WebAssembly.Module(fs.readFileSync(path));

@@ -2,7 +2,8 @@
 // calls never enter the four-key kernel. No test audio or golden file.
 const assert = require("node:assert/strict"),
   fs = require("node:fs");
-const registers = process.argv.includes("--1518");
+const high = process.argv.includes("--1524");
+const registers = high || process.argv.includes("--1518");
 const band = registers || process.argv.includes("--1512");
 const c5 = band || process.argv.includes("--1509");
 const scale = c5 || process.argv.includes("--1500");
@@ -18,7 +19,7 @@ const spatial = reduced || process.argv.includes("--500");
 const latest = spatial || process.argv.includes("--450");
 const [current, prior] = process.argv
   .slice(2)
-  .filter((f) => f !== "--450" && f !== "--500" && f !== "--800" && f !== "--801" && f !== "--900" && f !== "--1000" && f !== "--1100" && f !== "--1200" && f !== "--1300" && f !== "--1400" && f !== "--1500" && f !== "--1509" && f !== "--1512" && f !== "--1518")
+  .filter((f) => f !== "--450" && f !== "--500" && f !== "--800" && f !== "--801" && f !== "--900" && f !== "--1000" && f !== "--1100" && f !== "--1200" && f !== "--1300" && f !== "--1400" && f !== "--1500" && f !== "--1509" && f !== "--1512" && f !== "--1518" && f !== "--1524")
   .map((f) => new WebAssembly.Module(fs.readFileSync(f)));
 function source(wasm, rate, voice) {
   const m = new WebAssembly.Instance(wasm).exports;
@@ -49,7 +50,7 @@ function source(wasm, rate, voice) {
   if(scale || (material && voice)) assert(m.material(1) && !m.material(2));
   if(c5 || (scale && voice)) assert(m.scale_voice(1) && !m.scale_voice(2));
   if(registers || (c5 && voice)) assert(m.c5_voice(band?2:1) && !m.c5_voice(5));
-  if(registers && voice) assert(m.register_voice(7) && !m.register_voice(8));
+  if(high || (registers && voice)) assert(m.register_voice(high && voice ? 231 : 7) && !m.register_voice(8));
   assert(m.environment(22, 60, 4, 442) && m.action(0, 0.15, 0.25));
   return { m, view: new Float32Array(m.memory.buffer, ptr, 384) };
 }
@@ -113,8 +114,8 @@ function play(wasm, rate, voice, live) {
     min,
   };
 }
-const model = registers ? 1518 : band ? 1512 : c5 ? 1509 : scale ? 1500 : material ? 1400 : phase ? 1300 : frame ? 1200 : soft ? 1100 : decay ? 1000 : paths ? 900 : balanced ? 801 : reduced ? 800 : spatial ? 500 : latest ? 450 : 400;
-const previous = registers ? 1512 : c5 ? 1500 : scale ? 1400 : material ? 1300 : phase ? 1200 : frame ? 1100 : soft ? 1000 : decay ? 900 : paths ? 801 : balanced ? 800 : reduced ? 500 : model - 50;
+const model = high ? 1524 : registers ? 1518 : band ? 1512 : c5 ? 1509 : scale ? 1500 : material ? 1400 : phase ? 1300 : frame ? 1200 : soft ? 1100 : decay ? 1000 : paths ? 900 : balanced ? 801 : reduced ? 800 : spatial ? 500 : latest ? 450 : 400;
+const previous = high ? 1518 : registers ? 1512 : c5 ? 1500 : scale ? 1400 : material ? 1300 : phase ? 1200 : frame ? 1100 : soft ? 1000 : decay ? 900 : paths ? 801 : balanced ? 800 : reduced ? 500 : model - 50;
 console.log(`rate,frames,lag,first,minimum,exact${model},exact${previous}`);
 for (const rate of [44100, 48000, 88200, 96000, 176400, 192000]) {
   const now = play(current, rate, 63, true),
