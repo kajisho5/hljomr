@@ -1,6 +1,6 @@
 # HLJOMR
 
-[日本語](README.md) · English
+[日本語](README.md) · English · [Apache-2.0](LICENSE)
 
 HLJOMR is a research project exploring how musical instruments produce sound. The name comes from the Old Norse [hljómr](https://oldnorsedictionary.com/home/word/hljomr), meaning sound or melody. Its first instrument, **Nocturne Lab**, is an 88-key grand piano built in Rust.
 
@@ -171,6 +171,10 @@ The listening room requires access. Compare models 1300 and 1400 with [a treble 
 | [Human acoustics](shared/human-acoustics) | Reflection, occlusion, and absorption by performers and listeners |
 | [Early experiments](docs/PIANO.md) · [Plugin prototypes](instruments/piano/nocturne-lab) | Unison strings, sympathetic resonance, and CLAP and VST3 prototypes built with VOLUND |
 
-The public repository contains research code and measurement data. Original recordings and compiled binaries are excluded. Product distribution terms are still under review. Third-party code and assets remain subject to their [respective licenses](instruments/piano/licenses).
+## License
+
+HLJOMR is open source under the [Apache License 2.0](LICENSE). Unless otherwise indicated, this license covers the original code, documentation and measurements in this repository. See [NOTICE](NOTICE) for attribution when redistributing the project.
+
+The bundled VOLUND framework, third-party code and fonts retain their [respective licenses and notices](instruments/piano/licenses). The repository excludes external recordings and MIDI datasets used in research, as well as compiled plugins.
 
 [Development guidelines](AGENTS.md) · [Research history](docs/HANDOFF.md) · [Microphone IP review](shared/microphones/RIGHTS.md)

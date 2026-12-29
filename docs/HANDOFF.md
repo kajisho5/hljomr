@@ -1,5 +1,13 @@
 # HLJOMR 引き継ぎ
 
+2026年12月30日 JST ｜ CHG-202 ｜ I-052
+
+## HLJOMR の公開ライセンス
+
+- 所有者の指定で独自コード、文書、測定データを [Apache License 2.0](../LICENSE) で公開。以前の表示は同梱の VOLUND 向けで、公開リポジトリ自体の利用条件が不明確だった。README の案内だけに留めず、ルートに LICENSE と [NOTICE](../NOTICE) を置き、日英の README と独自の Rust パッケージ7件に明記した。
+- VOLUND の公開 LICENSE とバイト一致。7件とも cargo metadata で Apache-2.0 を確認。Lab と Concert の volund check は各5合格、0不合格、2未実施。変更前はルートの LICENSE と独自パッケージのライセンス指定がなかった。音源の処理・実験番号・試奏室は変更していない。
+- 同梱の VOLUND、CLAP、VST3、Geist の[既存の表示](../instruments/piano/licenses)は保持。外部の録音、MIDI データ、配布用のビルドは対象外。次回のバイナリ配布時に同梱する表示は別途確認する。表示の誤りは本変更を修正する。履歴を戻しても既に許諾した権利は取り消せない。
+
 2026年12月30日 JST ｜ CHG-201 ｜ I-050 ｜ EXP-PNO-1761
 
 ## 高域の時間変化と両手で弾くための改訂
