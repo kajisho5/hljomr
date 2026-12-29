@@ -179,10 +179,20 @@ impl Bank {
             );
             let b = &mut self.hit;
             let load = (force * weight) as f32;
-            for i in 0..N {
-                let a = drive[i] + b.push[i] * load - b.spring[i] * pos[i];
-                delta[i] = (delta[i] + a) * b.divisor[i];
-                pos[i] += delta[i];
+            // After separation most substeps have no contact. Keep checking
+            // the gap at every tick: the hammer can still strike again.
+            if load == 0. {
+                for i in 0..N {
+                    let a = drive[i] - b.spring[i] * pos[i];
+                    delta[i] = (delta[i] + a) * b.divisor[i];
+                    pos[i] += delta[i];
+                }
+            } else {
+                for i in 0..N {
+                    let a = drive[i] + b.push[i] * load - b.spring[i] * pos[i];
+                    delta[i] = (delta[i] + a) * b.divisor[i];
+                    pos[i] += delta[i];
+                }
             }
         }
         let b = &mut self.hit;
