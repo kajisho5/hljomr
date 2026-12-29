@@ -206,22 +206,11 @@ impl Group {
         let motion = d - self.previous;
         self.previous = d;
         let reaction = d - self.correction * xb;
-        // Reuse the same four reactions across four adjacent board modes.
-        // Horizontal sums would change rounding; fold keys in scalar order.
-        const {
-            assert!(J == 9);
-        }
         for i in 0..4 {
             *load += reaction.0[i];
-            force[8] += self.project[i][8] * reaction.0[i];
-        }
-        for start in [0, 4] {
-            let mut block = Q(from_fn(|j| force[start + j]));
-            for i in 0..4 {
-                let coeff = Q(from_fn(|j| self.project[i][start + j]));
-                block = block + coeff * q(reaction.0[i]);
+            for j in 0..J {
+                force[j] += self.project[i][j] * reaction.0[i];
             }
-            force[start..start + 4].copy_from_slice(&block.0);
         }
         let base = (self.v[0] + self.v[K]) * q(0.5);
         let mut velocity =
