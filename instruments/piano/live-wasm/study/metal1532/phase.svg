@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 340" role="img" aria-label="Fourth attack level relative to the first as repeat spacing changes">
+<rect width="800" height="340" fill="#fbfaf7"/>
+<g font-family="sans-serif" font-size="14" fill="#213247">
+<text x="42" y="32" font-size="20" font-weight="bold">1531   /   Fourth attack relative to first   ·   dB</text>
+<text x="400" y="325" text-anchor="middle">Interval between successive strikes (ms)</text>
+<path d="M65 268H768" stroke="#dedad2"/><text x="50" y="273" text-anchor="end">-4</text>
+<path d="M65 226H768" stroke="#dedad2"/><text x="50" y="231" text-anchor="end">-2</text>
+<path d="M65 184H768" stroke="#778197"/><text x="50" y="189" text-anchor="end">0</text>
+<path d="M65 142H768" stroke="#dedad2"/><text x="50" y="147" text-anchor="end">2</text>
+<path d="M65 100H768" stroke="#dedad2"/><text x="50" y="105" text-anchor="end">4</text>
+<path d="M65 58H768" stroke="#dedad2"/><text x="50" y="63" text-anchor="end">6</text>
+<text x="76" y="295" text-anchor="middle">180.0</text>
+<text x="160" y="295" text-anchor="middle">180.1</text>
+<text x="244" y="295" text-anchor="middle">180.2</text>
+<text x="328" y="295" text-anchor="middle">180.3</text>
+<text x="412" y="295" text-anchor="middle">180.4</text>
+<text x="496" y="295" text-anchor="middle">180.5</text>
+<text x="580" y="295" text-anchor="middle">180.6</text>
+<text x="664" y="295" text-anchor="middle">180.7</text>
+<text x="748" y="295" text-anchor="middle">180.8</text>
+<text x="595" y="32" font-size="17" font-weight="bold" fill="#065d92">D#6</text>
+<polyline points="76.0,84.18 163.5,155.81 251.0,216.64 321.0,197.94 408.5,236.49 496.0,197.24 583.5,228.36 671.0,130.46 758.5,85.55" fill="none" stroke="#065d92" stroke-width="2"/>
+<circle cx="76.0" cy="84.18" r="4" fill="#065d92"/>
+<circle cx="163.5" cy="155.81" r="4" fill="#065d92"/>
+<circle cx="251.0" cy="216.64" r="4" fill="#065d92"/>
+<circle cx="321.0" cy="197.94" r="4" fill="#065d92"/>
+<circle cx="408.5" cy="236.49" r="4" fill="#065d92"/>
+<circle cx="496.0" cy="197.24" r="4" fill="#065d92"/>
+<circle cx="583.5" cy="228.36" r="4" fill="#065d92"/>
+<circle cx="671.0" cy="130.46" r="4" fill="#065d92"/>
+<circle cx="758.5" cy="85.55" r="4" fill="#065d92"/>
+<text x="688" y="32" font-size="17" font-weight="bold" fill="#b64926">D#7</text>
+<polyline points="76.0,70.06 111.0,130.6 163.5,229.27 198.5,250.99 251.0,259.5 286.0,220.54 321.0,201.1 373.5,86.55 408.5,66.65" fill="none" stroke="#b64926" stroke-width="2"/>
+<circle cx="76.0" cy="70.06" r="4" fill="#b64926"/>
+<circle cx="111.0" cy="130.6" r="4" fill="#b64926"/>
+<circle cx="163.5" cy="229.27" r="4" fill="#b64926"/>
+<circle cx="198.5" cy="250.99" r="4" fill="#b64926"/>
+<circle cx="251.0" cy="259.5" r="4" fill="#b64926"/>
+<circle cx="286.0" cy="220.54" r="4" fill="#b64926"/>
+<circle cx="321.0" cy="201.1" r="4" fill="#b64926"/>
+<circle cx="373.5" cy="86.55" r="4" fill="#b64926"/>
+<circle cx="408.5" cy="66.65" r="4" fill="#b64926"/>
+</g></svg>

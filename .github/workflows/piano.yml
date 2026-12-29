@@ -25,6 +25,7 @@ jobs:
       - run: python3 live-wasm/study/continuity1527/report.py && git diff --exit-code -- live-wasm/study/continuity1527 physics/src/live/continuity_data.rs
       - run: python3 live-wasm/study/pitch1530/report.py && git diff --exit-code -- live-wasm/study/pitch1530
       - run: python3 live-wasm/study/pitch1531/report.py && git diff --exit-code -- live-wasm/study/pitch1531
+      - run: python3 live-wasm/study/metal1532/report.py && git diff --exit-code -- live-wasm/study/metal1532
       - run: cargo test --locked --all-features --manifest-path physics/Cargo.toml --example bridge_matrix
       - run: cargo test --locked --all-features --manifest-path physics/Cargo.toml
       - run: node --test ../../shared/microphones/*.test.js

@@ -12,6 +12,12 @@ The research notes and technical guides linked below are in Japanese. The measur
 
 ## Research findings
 
+### Why repeated treble notes can stand out
+
+At a constant velocity, the fourth strike on D♯7 was 5.43 dB louder than the first at 180 ms intervals. Extending each interval by about 0.21 ms made it 3.60 dB quieter than the first. At a fundamental near 2,489 Hz, that small change alters how each strike overlaps the preceding vibration. On D♯6, a separate resonance driven by hammer impact also affected the upper spectrum.
+
+[Repeated notes and the limits of the keyboard model](instruments/piano/live-wasm/study/metal1532/README.md) · [Interval plot](instruments/piano/live-wasm/study/metal1532/phase.svg)
+
 ### Aligning the fundamentals with equal temperament
 
 The listening room now opens on model 1531. Choose A4 at 440 or 442 Hz. The strings for each key and the auxiliary vibrations near the fundamental share a tuning target. The bridge feeds less energy back into the fundamental. Higher partials retain the effects of string stiffness.
