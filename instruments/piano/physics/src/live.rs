@@ -6,6 +6,7 @@ mod afterglow;
 mod concert;
 mod decay;
 mod flight;
+mod frame;
 mod grand;
 pub mod horizon;
 mod modes;
@@ -538,6 +539,7 @@ pub struct Live {
     crown: treble::Crown,
     wood: concert::Wood,
     paths_mask: u8,
+    support: frame::Support,
     soft_tone: bool,
     decay_mask: u8,
     #[cfg(feature = "decay-probe")]
@@ -600,6 +602,7 @@ impl Live {
             crown: treble::Crown::new(dt),
             wood: concert::Wood::new(dt),
             paths_mask: 0,
+            support: frame::Support::default(),
             soft_tone: false,
             decay_mask: 0,
             #[cfg(feature = "decay-probe")]
@@ -771,6 +774,7 @@ impl Live {
             && self.field.flags.0 == horizon::ALL
             && self.field.count == 36;
         self.field.tune(temp, rh, hours);
+        self.support.tune(self.dt, self.coupling);
         let mut climate = exposure.scales();
         self.panel_scale = climate.panel_frequency;
         self.chassis.tune(
@@ -882,6 +886,7 @@ impl Live {
             if self.decay_mask & 1 != 0 {
                 decay::unison(&mut settings);
             }
+            self.support.transfer(&mut settings);
             b.configure(&settings, self.dt);
             b.second = self.concert.participation(k.midi);
             b.crown_gain =
@@ -1114,6 +1119,7 @@ impl Live {
                                 1.
                             };
                     }
+                    m.strike[1] *= self.support.excitation(key, velocity);
                 }
                 if self.study & BASS != 0 && key < 49 {
                     b.speed_loss = 0.16 * f32::from(velocity) / 127.;
@@ -1182,6 +1188,7 @@ impl Live {
         self.piano.strike_pending(key)
     }
     pub fn silence(&mut self) {
+        self.support.clear();
         self.packed = false;
         self.crown.clear();
         self.wood.clear();
@@ -1357,10 +1364,14 @@ impl Live {
         let mut rail = 0.;
         let satellite = study & (UNISON | DUPLEX) != 0;
         let panel = p.panel.map(|r| r.x as f32);
+        let mut loads = [0f32; 2];
+        let ends = self.support.position;
         if FREE {
             for (index, group) in self.flight.iter_mut().enumerate() {
                 group.run(
                     index * 4 + 21,
+                    ends[usize::from(index >= 14)],
+                    &mut loads[usize::from(index >= 14)],
                     &panel,
                     &mut force,
                     &mut drive,
@@ -1371,53 +1382,63 @@ impl Live {
             }
         } else {
             for (b, k) in self.banks.iter_mut().zip(p.keys.iter_mut()) {
-                let mut target =
-                    if k.held || k.captured || k.midi >= if b.mechanism { 90 } else { 89 } {
-                        0.
-                    } else {
-                        rest
-                    };
-                if f.on(94) {
-                    target += b.course.half * target * (1. - target) * 4.;
-                }
-                if f.on(96) && self.field.tail > p.pedal as f32 {
-                    target *= 1. - 0.32 * (f64::from(self.field.tail) - p.pedal);
-                }
-                if f.on(98) && k.captured && !k.held {
-                    target = 0.028 * (1. - p.pedal);
-                }
-                if target != k.env {
-                    let next = k.env
-                        + (target - k.env).clamp(
-                            -dt / 0.007,
-                            dt * b.release * if f.on(95) { 1. + 0.018 * closing } else { 1. }
-                                / if b.mechanism {
-                                    0.022 - 0.00008 * f64::from(k.midi - 21)
-                                } else {
-                                    0.018
-                                },
-                        );
-                    if k.env < 0.68 && next >= 0.68 {
-                        self.knocks[1].v += 0.00019 * b.release as f32;
+                // A held key with an already raised damper has zero target
+                // even during half pedal, sostenuto and pedal transitions.
+                // Keep speed loss and the emergency cut active.
+                let mut loss = if k.held && k.env == 0. {
+                    b.speed_loss + if p.tick < k.cut_until { 50. } else { 0. }
+                } else {
+                    let mut target =
+                        if k.held || k.captured || k.midi >= if b.mechanism { 90 } else { 89 } {
+                            0.
+                        } else {
+                            rest
+                        };
+                    if f.on(94) {
+                        target += b.course.half * target * (1. - target) * 4.;
                     }
-                    k.env = next;
-                }
-                let mut loss = (50. * k.env * k.env) as f32
-                    + b.speed_loss
-                    + if p.tick < k.cut_until { 50. } else { 0. };
-                if f.on(95) && closing > 0. {
-                    loss *= 1. + 0.012 * closing as f32 * k.env as f32;
-                }
-                if f.on(93) && k.env > 0. {
-                    let speed = (b.delta[0] / dt as f32).abs();
-                    loss *= 0.87 + 0.32 / (1. + speed * 4.);
-                }
-                let xb = project(&b.projection, &panel);
+                    if f.on(96) && self.field.tail > p.pedal as f32 {
+                        target *= 1. - 0.32 * (f64::from(self.field.tail) - p.pedal);
+                    }
+                    if f.on(98) && k.captured && !k.held {
+                        target = 0.028 * (1. - p.pedal);
+                    }
+                    if target != k.env {
+                        let next = k.env
+                            + (target - k.env).clamp(
+                                -dt / 0.007,
+                                dt * b.release * if f.on(95) { 1. + 0.018 * closing } else { 1. }
+                                    / if b.mechanism {
+                                        0.022 - 0.00008 * f64::from(k.midi - 21)
+                                    } else {
+                                        0.018
+                                    },
+                            );
+                        if k.env < 0.68 && next >= 0.68 {
+                            self.knocks[1].v += 0.00019 * b.release as f32;
+                        }
+                        k.env = next;
+                    }
+                    let mut loss = (50. * k.env * k.env) as f32
+                        + b.speed_loss
+                        + if p.tick < k.cut_until { 50. } else { 0. };
+                    if f.on(95) && closing > 0. {
+                        loss *= 1. + 0.012 * closing as f32 * k.env as f32;
+                    }
+                    if f.on(93) && k.env > 0. {
+                        let speed = (b.delta[0] / dt as f32).abs();
+                        loss *= 0.87 + 0.32 / (1. + speed * 4.);
+                    }
+                    loss
+                };
+                let port = usize::from(k.midi >= 77);
+                let xb = project(&b.projection, &panel) + ends[port];
                 let displacement =
                     dot(&b.bridge, &b.x) + if satellite { b.side.reaction() } else { 0. };
                 let motion = displacement - b.previous;
                 b.previous = displacement;
                 let reaction = displacement - b.correction * xb;
+                loads[port] += reaction;
                 for j in 0..J {
                     force[j] += b.projection[j] * reaction;
                 }
@@ -1572,6 +1593,9 @@ impl Live {
             tail.stage[2] = y;
         }
         p.tick += u64::from(p.sub);
+        if self.support.mask & 3 != 0 {
+            self.support.advance(loads);
+        }
         let frame: f64 = p.panel.iter().map(|r| r.x * r.c * 0.17).sum();
         let mount = p.kb * (frame - p.floor.x);
         p.floor.step(mount, dt, 0.);

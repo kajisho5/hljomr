@@ -218,3 +218,30 @@ pub extern "C" fn soft_probe(key: u8, mode: u32, a: f64, b: f64) -> bool {
 pub extern "C" fn soft_tone(value: u32) -> bool {
     VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|v| v.live.soft_tone(value)))
 }
+
+#[no_mangle]
+pub extern "C" fn frame(mask: u32) -> bool {
+    VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|v| v.live.frame(mask)))
+}
+#[cfg(feature = "decay-probe")]
+#[no_mangle]
+pub extern "C" fn frame_probe(a: f64, c: f64, upper: f64, loss: f64) -> bool {
+    VOICE.with_borrow_mut(|slot| {
+        slot.as_mut()
+            .is_some_and(|v| v.live.frame_probe(a, c, upper, loss))
+    })
+}
+
+#[cfg(feature = "decay-probe")]
+#[no_mangle]
+pub extern "C" fn hold_receiver(key: u8) -> bool {
+    VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|v| v.live.hold_receiver(key)))
+}
+#[cfg(feature = "decay-probe")]
+#[no_mangle]
+pub extern "C" fn receiver_motion(key: u8) -> f64 {
+    VOICE.with_borrow(|slot| {
+        slot.as_ref()
+            .map_or(f64::NAN, |v| v.live.receiver_motion(key))
+    })
+}

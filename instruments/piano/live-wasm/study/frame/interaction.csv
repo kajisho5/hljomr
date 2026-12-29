@@ -1,0 +1,16 @@
+source,metric,from_mask,to_mask,n,mean_abs_db,min_signed_db,max_signed_db
+chords,residual_attack,0,4,24,0.054461,-0.32912,0.26656
+chords,residual_attack,4,7,24,0.044537,-0.03046,0.31264
+chords,residual_attack,0,7,24,0.096697,-0.3199,0.31364
+chords,residual_late,0,4,24,0.045313,-0.32246,0.15702
+chords,residual_late,4,7,24,0.071088,-0.1832,0.36714
+chords,residual_late,0,7,24,0.114812,-0.32944,0.36774
+chords,late,0,4,24,0.080559,-0.14894,0.48495
+chords,late,4,7,24,0.016235,-0.07153,0.00233
+chords,late,0,7,24,0.09641,-0.1473,0.48456
+receive,early_db,0,3,8,0.013981,0.001447,0.033178
+receive,early_db,3,7,8,0.017738,-0.064612,0.00051
+receive,early_db,0,7,8,0.025546,-0.054968,0.033688
+receive,late_db,0,3,8,0.008217,0.000647,0.022165
+receive,late_db,3,7,8,0.00236,-0.008029,0.000271
+receive,late_db,0,7,8,0.008964,-0.006292,0.022436
