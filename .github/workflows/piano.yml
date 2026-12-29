@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: python3 live-wasm/study/material/report.py && git diff --exit-code -- live-wasm/study/material/
       - run: cargo test --locked --all-features --manifest-path physics/Cargo.toml
       - run: node --test ../../shared/microphones/*.test.js
       - run: rustup target add wasm32-unknown-unknown
