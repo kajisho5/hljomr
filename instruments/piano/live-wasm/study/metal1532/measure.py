@@ -10,8 +10,12 @@ from pathlib import Path
 import numpy as np
 
 script = Path(__file__).with_name("strike.cjs")
-wasm, capsule = sys.argv[1:]
-modes = ["normal", "previous", "quiet", "rail", "projection", "felt"]
+wasm, capsule = sys.argv[1:3]
+modes = (
+    ["normal"]
+    if "--normal" in sys.argv
+    else ["normal", "previous", "quiet", "rail", "projection", "felt"]
+)
 
 
 def db(power):

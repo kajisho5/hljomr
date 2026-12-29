@@ -23,6 +23,7 @@ impl Live {
                 | 1524
                 | 1527
                 | 1531
+                | 1750
         ) {
             return false;
         }
@@ -50,10 +51,12 @@ impl Live {
             && self.scale_voice(u32::from(model >= 1500))
             && self.c5_voice(match model {
                 1509 => 1,
-                1512 | 1518 | 1524 | 1527 | 1531 => 2,
+                1512 | 1518 | 1524 | 1527 | 1531 | 1750 => 2,
                 _ => 0,
             })
-            && self.register_voice(if model == 1531 {
+            && self.register_voice(if model == 1750 {
+                u32::from(super::register_voice::REFINED)
+            } else if model == 1531 {
                 u32::from(super::register_voice::EXACT)
             } else if model == 1527 {
                 u32::from(super::register_voice::EVEN)
@@ -416,4 +419,37 @@ fn exact_pitch_all_keys() {
         assert!(p.prepare_profile(1527));
         assert_eq!(old, snapshot(&p));
     }
+}
+
+#[test]
+fn action_profile_preserves_pitch_and_resets() {
+    let mut p = Live::new(48000, 2., 1.).unwrap();
+    let snapshot = |p: &Live| {
+        p.banks
+            .iter()
+            .map(|b| {
+                (
+                    b.spring,
+                    b.rail_gain,
+                    b.bloom.prompt,
+                    b.bloom.rest,
+                    b.side.g,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    assert!(p.prepare_profile(1531));
+    let old = snapshot(&p);
+    assert!(p.prepare_profile(1750));
+    let current = snapshot(&p);
+    assert!(current[87 - 21].1.abs() < old[87 - 21].1.abs());
+    for (a, b) in old.iter().zip(&current) {
+        assert_eq!(a.0, b.0);
+        assert_eq!(a.4, b.4);
+    }
+    assert_eq!(&old[..55], &current[..55]);
+    assert!(p.prepare_profile(1531));
+    assert_eq!(old, snapshot(&p));
+    assert!(p.prepare_profile(1750));
+    assert_eq!(current, snapshot(&p));
 }

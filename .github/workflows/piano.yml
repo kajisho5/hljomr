@@ -26,6 +26,7 @@ jobs:
       - run: python3 live-wasm/study/pitch1530/report.py && git diff --exit-code -- live-wasm/study/pitch1530
       - run: python3 live-wasm/study/pitch1531/report.py && git diff --exit-code -- live-wasm/study/pitch1531
       - run: python3 live-wasm/study/metal1532/report.py && git diff --exit-code -- live-wasm/study/metal1532
+      - run: python3 live-wasm/study/action1750/report.py && git diff --exit-code -- live-wasm/study/action1750
       - run: cargo test --locked --all-features --manifest-path physics/Cargo.toml --example bridge_matrix
       - run: cargo test --locked --all-features --manifest-path physics/Cargo.toml
       - run: node --test ../../shared/microphones/*.test.js
@@ -62,6 +63,7 @@ jobs:
       - run: node live-wasm/study/deadline/clock.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --1524
       - run: node live-wasm/study/deadline/clock.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --1527
       - run: node live-wasm/study/deadline/clock.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --1531
+      - run: node live-wasm/study/deadline/clock.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --1750
       - run: node live-wasm/study/paths/verify.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm
       - run: node live-wasm/study/reduction/perform.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --900
       - run: node live-wasm/study/reduction/perform.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --1000
@@ -76,6 +78,7 @@ jobs:
       - run: node live-wasm/study/reduction/perform.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --1524
       - run: node live-wasm/study/reduction/perform.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --1527
       - run: node live-wasm/study/reduction/perform.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --1531
+      - run: node live-wasm/study/reduction/perform.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --1750
       - run: node live-wasm/study/reduction/perform.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --1410
       - run: node live-wasm/study/reduction/perform.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --801
       - run: node live-wasm/study/reduction/perform.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm

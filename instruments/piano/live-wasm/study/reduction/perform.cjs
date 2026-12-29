@@ -1,6 +1,7 @@
 // Compare every interleaved sample. Only measurements leave this process.
 const fs = require("node:fs"), assert = require("node:assert/strict");
-const exact = process.argv.includes("--1531");
+const refined = process.argv.includes("--1750");
+const exact = refined || process.argv.includes("--1531");
 const even = exact || process.argv.includes("--1527");
 const high = even || process.argv.includes("--1524");
 const registers = high || process.argv.includes("--1518");
@@ -15,7 +16,7 @@ const soft = frame || process.argv.includes("--1100");
 const decay = soft || process.argv.includes("--1000");
 const paths = decay || process.argv.includes("--900");
 const balanced = paths || process.argv.includes("--801");
-const [current, prior] = process.argv.slice(2).filter(f=>f!=="--801" && f!=="--900" && f!=="--1000" && f!=="--1100" && f!=="--1200" && f!=="--1300" && f!=="--1400"&&f!=="--1410"&&f!=="--1500"&&f!=="--1509"&&f!=="--1512"&&f!=="--1518"&&f!=="--1524"&&f!=="--1527"&&f!=="--1531").map(p=>new WebAssembly.Module(fs.readFileSync(p)));
+const [current, prior] = process.argv.slice(2).filter(f=>f!=="--801" && f!=="--900" && f!=="--1000" && f!=="--1100" && f!=="--1200" && f!=="--1300" && f!=="--1400"&&f!=="--1410"&&f!=="--1500"&&f!=="--1509"&&f!=="--1512"&&f!=="--1518"&&f!=="--1524"&&f!=="--1527"&&f!=="--1531"&&f!=="--1750").map(p=>new WebAssembly.Module(fs.readFileSync(p)));
 function source(wasm) {
   const m = new WebAssembly.Instance(wasm).exports;
   const p = m.init(48000, 2, 1);
@@ -34,7 +35,7 @@ function source(wasm) {
   if(winding) assert(m.winding_trim(1) && !m.winding_trim(2));
   if(scale) assert(m.scale_voice(1) && !m.scale_voice(2));
   if(c5) assert(m.c5_voice(band?2:1) && !m.c5_voice(5));
-  if(registers) assert(m.register_voice(exact ? 233 : even ? 232 : high ? 231 : 7) && !m.register_voice(8));
+  if(registers) assert(m.register_voice(refined ? 234 : exact ? 233 : even ? 232 : high ? 231 : 7) && !m.register_voice(8));
   return [m, new Float32Array(m.memory.buffer,p,384)];
 }
 const keys=Array.from({length:88},(_,i)=>21+i);
@@ -94,6 +95,12 @@ function play(seq, pedal, block) {
   for(let i=0;i<12;i++){m.render(0,128);assert(y.every(x=>x===0));}
   assert(out.every(Number.isFinite)&&out.some(Boolean));
   return out;
+}
+if(process.env.PIANO_BURST_ONLY==="1"){
+  const {metrics}=burst(current,38,120);
+  console.log([refined?1750:1531,...metrics].join(","));
+  assert(exact && metrics[4]>0);
+  process.exit(0);
 }
 if(prior){
   console.log("id,period_blocks,velocity,model,mean_ms,cpu_ms,p99_ms,over,min_frames,exact");

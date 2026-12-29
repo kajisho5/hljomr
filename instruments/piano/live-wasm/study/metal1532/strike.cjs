@@ -7,7 +7,7 @@ for (const [key, velocity, period, mode, extraFrames = 0] of JSON.parse(
 )) {
   const p = new WebAssembly.Instance(wasm).exports;
   const ptr = p.init(48000, 2, 1);
-  assert(ptr && p.prepare_profile(mode === "previous" ? 1527 : 1531));
+  assert(ptr && p.prepare_profile(mode === "previous" ? 1527 : Number(process.env.PIANO_PROFILE || 1531)));
   if (mode === "projection") assert(p.projection(63));
   if (mode === "rail") assert(p.concert(2097151 ^ (1 << 19)));
   assert(

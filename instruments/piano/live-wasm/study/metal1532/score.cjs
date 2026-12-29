@@ -30,10 +30,10 @@ console.log(
   }),
 );
 const p = new WebAssembly.Instance(
-  new WebAssembly.Module(fs.readFileSync(directory + "/horizon.wasm")),
+  new WebAssembly.Module(fs.readFileSync(process.argv[5] || directory + "/horizon.wasm")),
 ).exports;
 const ptr = p.init(48000, 2, 1);
-assert(ptr && p.prepare_profile(1531) && p.action(0, 0, 0.25));
+assert(ptr && p.prepare_profile(Number(process.argv[4] || 1531)) && p.action(0, 0, 0.25));
 const samp = new Float32Array(p.memory.buffer, ptr, 384);
 const probes = [87, 99].map((k) => {
   const n = 2400,
