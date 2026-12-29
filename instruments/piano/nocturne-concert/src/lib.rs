@@ -33,11 +33,12 @@ impl Effect for Concert {
     fn prepare(&mut self, p: &Params, s: &Setup) {
         assert!(s.rate.fract() == 0.);
         let mut piano = Live::new(s.rate as u32, 2., 1.).expect("unsupported sample rate");
-        assert!(piano.prepare_profile(if p.voicing == Voicing::Even {
-            1759
-        } else {
-            1750
-        }));
+        let profile = match p.voicing.now() {
+            Voicing::Original => 1750,
+            Voicing::Even => 1759,
+            Voicing::Refined => 1761,
+        };
+        assert!(piano.prepare_profile(profile));
         if p.pitch == Pitch::_442Hz {
             piano.set_environment(20., 50., 0., 442).unwrap();
         }

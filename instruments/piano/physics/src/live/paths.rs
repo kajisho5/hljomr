@@ -25,6 +25,7 @@ impl Live {
                 | 1531
                 | 1750
                 | 1759
+                | 1761
         ) {
             return false;
         }
@@ -52,10 +53,12 @@ impl Live {
             && self.scale_voice(u32::from(model >= 1500))
             && self.c5_voice(match model {
                 1509 => 1,
-                1512 | 1518 | 1524 | 1527 | 1531 | 1750 | 1759 => 2,
+                1512 | 1518 | 1524 | 1527 | 1531 | 1750 | 1759 | 1761 => 2,
                 _ => 0,
             })
-            && self.register_voice(if model == 1759 {
+            && self.register_voice(if model == 1761 {
+                u32::from(super::register_voice::COLOUR)
+            } else if model == 1759 {
                 u32::from(super::register_voice::EVEN_READOUT)
             } else if model == 1750 {
                 u32::from(super::register_voice::REFINED)
@@ -476,4 +479,59 @@ fn audition_1759_is_reversible_and_does_not_retune() {
     assert!(after.iter().zip(&before).any(|(a, b)| a != b));
     let (_, back) = render(&mut p, 1750);
     assert!(before == back);
+}
+
+#[test]
+fn temporal_register_is_reversible() {
+    fn render(p: &mut Live, profile: u32, key: u8) -> (f64, Vec<[f32; 3]>) {
+        assert!(p.prepare_profile(profile));
+        p.control(120, 0);
+        assert!(p.score_on(key, 76));
+        let mut out = vec![[0.; 3]; 8192];
+        p.process(&mut out);
+        assert!(out.iter().flatten().all(|s| s.is_finite()));
+        (p.banks[usize::from(key - 21)].frequency[0], out)
+    }
+    let mut p = Live::new(48000, 2., 1.).unwrap();
+    let (hz, old) = render(&mut p, 1759, 87);
+    let (new_hz, new) = render(&mut p, 1761, 87);
+    let direct = |p: &Live, key: usize| {
+        let b = &p.banks[key - 21];
+        (b.frequency, b.second, b.drag, b.bloom.prompt, b.bloom.body)
+    };
+    let initial = direct(&p, 87);
+    assert_eq!(hz, new_hz);
+    assert!(old != new);
+    assert!(render(&mut p, 1759, 87).1 == old);
+    // An undamped treble string can respond through the shared bridge to C4.
+    // Preserve C4's own tuning and radiation. Bound the indirect residual.
+    let a = render(&mut p, 1759, 60).1;
+    let control = direct(&p, 60);
+    let b = render(&mut p, 1761, 60).1;
+    assert_eq!(direct(&p, 60), control);
+    let residual = a
+        .iter()
+        .flatten()
+        .zip(b.iter().flatten())
+        .map(|(x, y)| f64::from(x - y).powi(2))
+        .sum::<f64>();
+    let energy = a
+        .iter()
+        .flatten()
+        .map(|x| f64::from(*x).powi(2))
+        .sum::<f64>();
+    let db = 10. * (residual / energy).log10();
+    assert!(db < -80., "C4 residual {db:.2} dB relative to 1759");
+    p.control(120, 0);
+    for velocity in [115, 38, 76, 76] {
+        assert!(p.score_on(87, velocity));
+        if velocity == 76 {
+            assert_eq!(direct(&p, 87), initial);
+        }
+        p.process(&mut [[0.; 3]; 1800]);
+        p.control(120, 0);
+    }
+    let last = render(&mut p, 1761, 87).1;
+    assert_eq!(direct(&p, 87), initial);
+    assert!(last == new);
 }

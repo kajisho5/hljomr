@@ -6,6 +6,7 @@
 
 |実験|主題と測定記録|
 |---|---|
+|1761|[高域の第2部分音と余韻を4窓で比較](colour1761/README.md) ｜ [1759](colour1761/before.csv) ｜ [1761](colour1761/after.csv)|
 |1760|[Nocturne ConcertのVST3試作](../../nocturne-concert/DESIGN.md) ｜ [検査ホストによる測定](../../../../docs/PERFORMANCE.md#concert-1760)|
 |1759|[隣の鍵との音色の段差と1,161演奏の比較](timbre1759/README.md) ｜ [調整前](timbre1759/grid.csv) ｜ [調整後](timbre1759/post.csv)|
 |1758|[原音・客席・マイクの聴き分けとC6の測定](listening1758/README.md)|

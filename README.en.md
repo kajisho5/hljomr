@@ -12,6 +12,14 @@ The research notes and technical guides linked below are in Japanese. The measur
 
 ## Research findings
 
+### Which overtones linger in the treble?
+
+C♯6 sounded metallic while D♯6 thinned into a nearly pure tone. Model 1761 adjusts how strongly each key radiates its second partial and how quickly that partial decays. It preserves tuning and softens the initial attack on the highest keys.
+
+We measured 34 keys at three velocities over four time windows. For each key we compared the second partial with its fundamental. At medium velocity, the mean absolute difference in that ratio between adjacent keys from B5 to G6 fell from 7.17 to 2.12 dB at 350–650 ms. At high velocity it rose from 3.26 to 3.30 dB at 750–1,000 ms. Listening tests are still needed to judge how natural the result sounds.
+
+[Methods and measurements](instruments/piano/live-wasm/study/colour1761/README.md) · [Play D♯6 in the listening room (owner only)](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/studio.html?model=1761&note=87&strike=medium)
+
 ### How smoothly does the tone change from key to key?
 
 When we played C6, C♯6 and D6 at matching velocities, C♯6 stood out. In model 1759 we adjusted the direct sound of 14 keys. The ratio of high to low frequency energy on C♯6 went from 11.04 dB above the average of its neighbors to 8.82 dB above it. On G♯6, the decay came closer to its neighbors while the attack moved further away.
@@ -22,9 +30,9 @@ We rendered one excerpt from each of 1,161 performances with both models. The se
 
 ### VST3 size and processing time
 
-Nocturne Concert 0.2.0 is a VST3 prototype that switches between models 1750 and 1759. The unpacked plugin measures 1.44 MB on Windows x64, 2.89 MB for the universal macOS build and 1.55 MB on Linux x64. We verified stereo output in a Linux x64 test host. The plugin reports 12 ms of latency at 48 kHz. Even six-note chords sometimes exceeded the processing deadline on the shared machine. Testing in a DAW with an audio device is still pending.
+The Nocturne Concert 0.3.0 VST3 prototype defaults to model 1761. Models 1750 and 1759 remain available. The unpacked plugin measures 1.44 MB on Windows x64, 2.89 MB for the universal macOS build and 1.55 MB on Linux x64. We verified stereo output in a Linux x64 test host. The plugin reports 12 ms of latency at 48 kHz. Even six-note chords sometimes exceeded the processing deadline on the shared machine. Testing in a DAW with an audio device is still pending.
 
-[Build sizes and test coverage](instruments/piano/nocturne-concert/DESIGN.md) · [Processing time and memory](docs/PERFORMANCE.md#concert-1760)
+[Build sizes and test coverage](instruments/piano/nocturne-concert/DESIGN.md) · [Processing time and memory](docs/PERFORMANCE.md#concert-1761)
 
 ### Where you listen matters
 

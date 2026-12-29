@@ -1,7 +1,7 @@
 [plugin]
 id = "local.nocturne.concert"
 name = "Nocturne Concert"
-version = "0.2.0"
+version = "0.3.0"
 summary = "88鍵の連成、ハンマーと響板を演奏時に計算するピアノ"
 features = ["synthesizer"]
 [maker]
@@ -77,8 +77,8 @@ unit = "%"
 [[param]]
 id = "voicing"
 name = "Voicing"
-help = "再準備時に整音を切り替えます。Original は1750、Even は1759。"
-steps = ["Original","Even"]
-default = "Even"
+help = "再準備時に整音を切り替えます。Original は1750、Even は1759、Refined は1761。"
+steps = ["Original","Even","Refined"]
+default = "Refined"
 restart = true
 automate = false

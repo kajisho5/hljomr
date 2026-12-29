@@ -406,3 +406,13 @@ export RUSTC_WRAPPER=sccache
 RUSTFLAGS='--cfg volund_windowless' cargo build --manifest-path tools/Cargo.toml --locked --offline --release --bin check-vst
 tools/target/release/check-vst --concert 128 6 48000
 ```
+
+<a id="concert-1761"></a>
+
+## 1761　高音の余韻とVST3 0.3.0
+
+2026年12月30日 JST。[係数を適用する箇所](../instruments/piano/physics/src/live/colour.rs)。既存の第2部分音と打音の経路を使い、打鍵強度が同じなら再計算を省く。減衰率は元の係数から作り直す。密な演奏でも時間方向の間引きや追加発振器は使わない。
+
+Linux x64、48 kHz、128標本、上記の6音を同じホストで計測。共有環境で通し検査や映像制作と同時に1走。旧版との速度比較には使えない。申告576標本、初音583標本、ホストRSS増分1.875 MiB。平均スレッドCPU時間1.1543 ms。経過時間は中央値0.9310 ms、p99は25.8834 ms、最長41.8403 ms。980ブロック中119で2.667 msの処理予算を超えた。オーディオ機器への出力不足は測っていない。
+
+[実行ファイルの大きさと互換性](../instruments/piano/nocturne-concert/DESIGN.md) ／ [音色の比較](../instruments/piano/live-wasm/study/colour1761/README.md)

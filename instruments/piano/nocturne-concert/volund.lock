@@ -93,5 +93,5 @@ curve = "lin"
 n     = 11
 id    = "voicing"
 kind  = "step"
-count = 2
-steps = ["Original", "Even"]
+count = 3
+steps = ["Original", "Even", "Refined"]
