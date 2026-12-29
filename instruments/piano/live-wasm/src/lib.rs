@@ -283,3 +283,17 @@ pub extern "C" fn trace(key: u8) -> *const f32 {
         })
     })
 }
+
+#[cfg(feature = "phase-probe")]
+#[no_mangle]
+pub extern "C" fn material_probe(key: u8, kind: u8, x: f64) -> bool {
+    VOICE.with_borrow_mut(|s| {
+        s.as_mut()
+            .is_some_and(|p| p.live.material_probe(key, kind, x))
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn material(on: u32) -> bool {
+    VOICE.with_borrow_mut(|s| s.as_mut().is_some_and(|p| p.live.material(on)))
+}

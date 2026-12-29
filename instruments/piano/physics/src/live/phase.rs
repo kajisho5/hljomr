@@ -87,3 +87,20 @@ fn spacing_preserves_pair_centres_and_is_local() {
     assert!(p.phase(0));
     assert_eq!(before, read(&p, 86));
 }
+
+#[test]
+fn material_profile_changes_d6_and_restores_phase() {
+    let mut p = Live::new(48000, 2., 1.).unwrap();
+    let mut render = |id| {
+        assert!(p.prepare_profile(id));
+        assert!(p.note_on(86, 38));
+        let mut x = vec![[0.; 3]; 8192];
+        p.process(&mut x);
+        p.control(120, 0);
+        x
+    };
+    let a = render(1300);
+    let b = render(1400);
+    assert_ne!(a, b);
+    assert_eq!(a, render(1300));
+}

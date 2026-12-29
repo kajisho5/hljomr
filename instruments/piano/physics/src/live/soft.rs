@@ -107,7 +107,7 @@ impl Live {
 
 // Velocity anchors at 38, 76 and 115. The two transitions have zero
 // slope at their endpoints. Leave unaudited high notes alone at pp.
-pub(super) fn voice(k: &mut Key, b: &mut Bank, dt: f64, wear: f32, mask: u8) {
+pub(super) fn voice(k: &mut Key, b: &mut Bank, dt: f64, wear: f32, mask: u8, material: bool) {
     let key = k.midi;
     if key < 77 || mask != 3 {
         return;
@@ -120,6 +120,8 @@ pub(super) fn voice(k: &mut Key, b: &mut Bank, dt: f64, wear: f32, mask: u8) {
     // Loss of the leading pair and the uncoupled tail, relative to 1000.
     // Recompute from base_loss even on return to a loud strike.
     let (pair, third) = match key {
+        85 if material => (0.62, 0.55 * 0.46),
+        93 if material => (0.72, 0.65),
         79 => (0.72, 1.5),
         83 | 85 | 86 => (0.72, 0.55),
         88 => (1.25, 1.5),
@@ -165,6 +167,9 @@ pub(super) fn voice(k: &mut Key, b: &mut Bank, dt: f64, wear: f32, mask: u8) {
         }
     }
     // Second partial readout, after decay::readout restores the baseline.
+    if material {
+        b.second *= super::material::pickup(key, pp, ff);
+    }
     b.second *= match key {
         77 => mix(1.4, 1., 1.45),
         78 => mix(0.72, 0.48, 0.48),
