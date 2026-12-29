@@ -1,6 +1,6 @@
 # HLJOMR
 
-日本語 · [English](README.en.md)
+日本語 · [English](README.en.md) · [Apache-2.0](LICENSE)
 
 HLJOMR（ヒョームル）は、楽器が音を生み出す仕組みをRustで再現する研究プロジェクトです。名前は古ノルド語で音や旋律を意味する [hljómr](https://oldnorsedictionary.com/home/word/hljomr) に由来します。最初の楽器は88鍵のグランドピアノ **Nocturne Lab** です。
 
@@ -169,6 +169,10 @@ cargo test --locked --offline --all-features --release \
 | [人体の音響モデル](shared/human-acoustics) | 奏者や聴衆による反射、遮蔽、吸音 |
 | [初期実験](docs/PIANO.md) · [プラグイン試作](instruments/piano/nocturne-lab) | 複弦と共鳴の検証、VOLUNDを使ったCLAP・VST3の試作 |
 
-公開範囲は研究コードと測定データです。録音原本と実行バイナリは含みません。製品の配布条件は未確定です。第三者のコードや素材には[各ライセンス](instruments/piano/licenses)が適用されます。
+## ライセンス
+
+HLJOMRは[Apache License 2.0](LICENSE)で公開しているオープンソースプロジェクトです。別途表示があるものを除き、このリポジトリの独自コード、文書、測定データに適用されます。再配布の際は[NOTICE](NOTICE)もご確認ください。
+
+同梱のVOLUNDと第三者のコード・フォントには[それぞれのライセンスと帰属表示](instruments/piano/licenses)が適用されます。研究に使用した外部の録音やMIDIデータ、ビルド済みプラグインはこのリポジトリに含まれません。
 
 [開発ガイド](AGENTS.md) · [研究の変更履歴](docs/HANDOFF.md) · [マイク関連の権利調査](shared/microphones/RIGHTS.md)
