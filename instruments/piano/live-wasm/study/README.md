@@ -1,11 +1,12 @@
 # ピアノ研究の実験一覧
 
-[プロジェクト](../../../../README.md) ｜ [試奏室1400](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400) ｜ [変更履歴](../../../../docs/HANDOFF.md)
+[プロジェクト](../../../../README.md) ｜ [試奏室1531](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1531) ｜ [変更履歴](../../../../docs/HANDOFF.md)
 
 実験番号は測定条件を含む。試奏室では比較用にまとめたモデルを選べる。過去の録音比較のうち、801以降は欠測と保留を合わせた9条件を評価対象から外している。
 
 |実験|主題と測定記録|
 |---|---|
+|1531|[基音を12平均律にそろえる](pitch1531/README.md) ｜ [全88鍵の音程と余韻](pitch1531/keys.md)|
 |1528〜1530|[全88鍵の調律と高音の強さ](pitch1530/README.md) ｜ [鍵別の測定表](pitch1530/keys.md) ｜ [調律曲線](pitch1530/tuning.svg)|
 |1525〜1527|[両隣の鍵から整音係数を求める](continuity1527/README.md) ｜ [半音間の変化](continuity1527/comparison.csv)|
 |1519〜1524|[F♯5からA5のつながりとC6からの打音](treble1524/README.md) ｜ [高い倍音の変化](treble1524/boundary.svg) ｜ [半音別](treble1524/steps.csv)|

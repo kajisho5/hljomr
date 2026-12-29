@@ -18,6 +18,7 @@ pub(super) const HIGH: u8 = ALL | CROSSOVER | RING | BODY;
 
 // Profile selector, normalized to HIGH before decoding individual paths.
 pub(super) const EVEN: u8 = 232;
+pub(super) const EXACT: u8 = 233;
 const JOINT: u8 = HIGH | 8;
 pub(super) const STRONG: u8 = HIGH | 16;
 pub(super) const LIGHT: u8 = HIGH & !ALL;
@@ -38,6 +39,8 @@ impl Live {
     /// 0 restores the previous voice. Playback uses the complete preset.
     /// The study build also exposes isolated paths and earlier trials.
     pub fn register_voice(&mut self, mask: u32) -> bool {
+        let exact = mask == u32::from(EXACT);
+        let mask = if exact { u32::from(EVEN) } else { mask };
         let trial = cfg!(feature = "decay-probe")
             && [
                 BRIDGE,
@@ -61,9 +64,10 @@ impl Live {
         {
             return false;
         }
-        if self.register_voice == mask as u8 {
+        if self.register_voice == mask as u8 && self.exact_pitch == exact {
             return true;
         }
+        self.exact_pitch = exact;
         self.register_voice = mask as u8;
         let (t, h, d, a) = self.environment;
         self.set_environment(t, h, d, a).is_ok()
@@ -256,4 +260,38 @@ fn reciprocal_weights_and_course_centre_survive_retuning() {
         assert!(p.register_voice(0));
         assert_eq!(before, read(&p));
     }
+}
+
+// EXP1531. Retarget the complete series once after all geometry, climate
+// and voicing corrections. Preserve dispersion and upper partial beating.
+pub(super) fn align(key: &mut Key, a4: u16) {
+    let hz = f64::from(a4) * 2f64.powf((f64::from(key.midi) - 69.) / 12.);
+    let s = &mut key.string;
+    let target = (2. * super::PI * hz).powi(2);
+    let centre = (s.w2[0].powi(2) - s.split[0].powi(2)).sqrt();
+    let scale = target / centre;
+    for w in &mut s.w2[1..] {
+        *w *= scale;
+    }
+    s.split[1] *= scale;
+    s.w2[0] = target;
+    s.split[0] = 0.;
+}
+
+// Reduce frequency pulling by the shared bridge at the fundamental only.
+// Keep its radiation and retain the reciprocal higher-mode coupling.
+// Rescale the static reaction for the reduced return path.
+pub(super) fn stabilize(b: &mut Bank) {
+    const RETURN: f32 = 0.01;
+    for i in [0, super::K] {
+        b.correction -= (1. - RETURN) * b.bridge[i] * b.contact[i] / b.spring[i];
+        b.contact[i] *= RETURN;
+    }
+    if b.side.return_gain != 0. {
+        b.correction -= (1. - RETURN) * b.side.return_gain * b.side.load[0] / b.side.g[0];
+        b.side.load[0] *= RETURN;
+    }
+    // The orthogonal and EXP57 auxiliary oscillators also radiate near f0.
+    b.side.g[1] = b.spring[0];
+    b.course.g[2] = b.spring[0];
 }
