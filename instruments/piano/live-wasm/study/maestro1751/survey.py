@@ -52,6 +52,11 @@ def scan(name, *, args, meta, indices):
             else:
                 orphan += 1
         elif kind in (120, 123):
+            if kind == 123:
+                for pitch, at in on.items():
+                    if t - at < 576:
+                        short += 1
+                        short_hits.append((at, pitch))
             on.clear()
         elif kind == 64:
             pedals += 1
@@ -95,7 +100,14 @@ def scan(name, *, args, meta, indices):
             stop = min(frames, t + 48000)
         selected = [(t - start, k, n, v) for t, k, n, v in events if start <= t < stop]
         if start:
-            cc = {k: v for t, k, _, v in events if t < start and k in (64, 66, 67)}
+            cc = {}
+            for t, k, _, v in events:
+                if t >= start:
+                    break
+                if k in (120, 121):
+                    cc.clear()
+                elif k in (64, 66, 67):
+                    cc[k] = v
             selected = [(0, k, 0, v) for k, v in cc.items()] + selected
         end = stop - start + (0 if args.full else 1200)
         payload = (

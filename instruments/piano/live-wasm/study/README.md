@@ -6,6 +6,7 @@
 
 |実験|主題と測定記録|
 |---|---|
+|1757|[試奏室の動作検査と再生の修正](corpus1754/room.md)|
 |1754〜1756|[9年分の再打鍵と長時間再生](corpus1754/README.md) ｜ [年別集計](corpus1754/results.md)|
 |1751〜1753|[MIDIの短音と長い曲](maestro1751/README.md) ｜ [127演奏の集計](maestro1751/results.md)|
 |1533〜1750|[高音の打音と鍵盤の機構](action1750/README.md) ｜ [全88鍵と連打](action1750/results.md) ｜ [1750を試す](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1750&note=87&strike=medium)|
