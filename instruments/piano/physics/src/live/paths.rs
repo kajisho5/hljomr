@@ -9,7 +9,19 @@ impl Live {
     pub fn prepare_profile(&mut self, model: u32) -> bool {
         if !matches!(
             model,
-            801 | 900 | 1000 | 1100 | 1200 | 1300 | 1400 | 1410 | 1500 | 1509 | 1512 | 1518 | 1524
+            801 | 900
+                | 1000
+                | 1100
+                | 1200
+                | 1300
+                | 1400
+                | 1410
+                | 1500
+                | 1509
+                | 1512
+                | 1518
+                | 1524
+                | 1527
         ) {
             return false;
         }
@@ -37,10 +49,12 @@ impl Live {
             && self.scale_voice(u32::from(model >= 1500))
             && self.c5_voice(match model {
                 1509 => 1,
-                1512 | 1518 | 1524 => 2,
+                1512 | 1518 | 1524 | 1527 => 2,
                 _ => 0,
             })
-            && self.register_voice(if model == 1524 {
+            && self.register_voice(if model == 1527 {
+                u32::from(super::register_voice::EVEN)
+            } else if model == 1524 {
                 u32::from(super::register_voice::HIGH)
             } else if model == 1518 {
                 u32::from(super::register_voice::ALL)
@@ -337,4 +351,26 @@ fn high_register_restores_previous_settings() {
     }
     assert!(p.prepare_profile(1518));
     assert_eq!(old, read(&p));
+}
+
+#[test]
+fn continuity_restores_g_sharp_after_velocity_changes() {
+    let mut p = Live::new(48000, 2., 1.).unwrap();
+    let i = 80 - 21;
+    let take = |p: &mut Live, v| {
+        assert!(p.note_on(80, v));
+        (p.banks[i].second, p.banks[i].bridge)
+    };
+    assert!(p.prepare_profile(1524));
+    let old = take(&mut p, 76);
+    assert!(p.prepare_profile(1527));
+    let current = take(&mut p, 76);
+    assert!(current.0.abs() < old.0.abs() * 0.5);
+    assert_ne!(current.1, old.1);
+    for v in [38, 115, 96, 48, 66, 106, 1, 127] {
+        take(&mut p, v);
+    }
+    assert_eq!(current, take(&mut p, 76));
+    assert!(p.prepare_profile(1524));
+    assert_eq!(old, take(&mut p, 76));
 }

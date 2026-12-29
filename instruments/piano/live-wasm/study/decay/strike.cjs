@@ -15,7 +15,7 @@ const switches = new Map([
   ["noQuiet", ["afterglow", 251]],
 ]);
 const bands = new Map([["pickupBand",2], ["bridgeBand",1], ["pilot",15], ["wide",23], ["cross",39], ["ring",71], ["body",135], ["joint",239], ["strong",247], ["light",224]]);
-const profile = (model==="tailSpacing" || bands.has(model)) ? 1512 :
+const profile = model==="continuityProbe" ? 1524 : (model==="tailSpacing" || bands.has(model)) ? 1512 :
   model==="probe" ? 900 : model==="no64" || switches.has(model) ? 1500 : +model;
 const wasm=new WebAssembly.Module(fs.readFileSync(path));
 for(const [key,v,loss,split,gain,off,pedal=0] of JSON.parse(fs.readFileSync(0,"utf8"))){
@@ -35,6 +35,7 @@ for(const [key,v,loss,split,gain,off,pedal=0] of JSON.parse(fs.readFileSync(0,"u
   const data=new Float32Array(count*384);
   if (pedal) p.event(64,0,pedal);
   p.event(1,key,v);
+  if(model==="continuityProbe" && gain!==1)assert(p.soft_probe(key,2,gain,1));
   for(let i=0;i<count;i++){
     if(i===off)p.event(0,key,64);
     p.render(0,128);

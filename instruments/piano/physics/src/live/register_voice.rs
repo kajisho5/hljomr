@@ -16,6 +16,8 @@ const RING: u8 = 64;
 const BODY: u8 = 128;
 pub(super) const HIGH: u8 = ALL | CROSSOVER | RING | BODY;
 
+// Profile selector, normalized to HIGH before decoding individual paths.
+pub(super) const EVEN: u8 = 232;
 const JOINT: u8 = HIGH | 8;
 pub(super) const STRONG: u8 = HIGH | 16;
 pub(super) const LIGHT: u8 = HIGH & !ALL;
@@ -51,7 +53,12 @@ impl Live {
             ]
             .into_iter()
             .any(|x| u32::from(x) == mask);
-        if mask != 0 && mask != u32::from(ALL) && mask != u32::from(HIGH) && !trial {
+        if mask != 0
+            && mask != u32::from(ALL)
+            && mask != u32::from(HIGH)
+            && mask != u32::from(EVEN)
+            && !trial
+        {
             return false;
         }
         if self.register_voice == mask as u8 {
@@ -65,7 +72,8 @@ impl Live {
 
 pub(super) fn tune(mask: u8, k: &mut Key, unison: bool) {
     let m = f64::from(k.midi);
-    let study = mask;
+    let even = mask == EVEN;
+    let study = if even { HIGH } else { mask };
     let mask = base(mask);
     if mask & BRIDGE != 0 {
         // The earlier C5 model already applies this transfer at 71..73.
@@ -96,6 +104,9 @@ pub(super) fn tune(mask: u8, k: &mut Key, unison: bool) {
                 }
             } else {
                 cutoff -= 250. * (1. - ease((m - 65.) / 6.));
+            }
+            if even {
+                mix *= super::continuity::bridge(k.midi);
             }
             for (c, w) in k.string.bridge.iter_mut().zip(k.string.w2) {
                 let strength = c5::weight(w, cutoff);
@@ -142,6 +153,7 @@ pub(super) fn tune(mask: u8, k: &mut Key, unison: bool) {
 }
 
 pub(super) fn observe(mask: u8, b: &mut Bank, key: u8) {
+    let mask = if mask == EVEN { HIGH } else { mask };
     if base(mask) & PICKUP == 0 {
         return;
     }

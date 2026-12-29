@@ -6,6 +6,7 @@
 
 |実験|主題と測定記録|
 |---|---|
+|1525〜1527|[両隣の鍵から整音係数を求める](continuity1527/README.md) ｜ [半音間の変化](continuity1527/comparison.csv)|
 |1519〜1524|[F♯5からA5のつながりとC6からの打音](treble1524/README.md) ｜ [高い倍音の変化](treble1524/boundary.svg) ｜ [半音別](treble1524/steps.csv)|
 |1513〜1518|[C3の音程感、C4からの金属感とF♯5の余韻](registers1518/README.md) ｜ [減衰の比較](registers1518/comparison.svg) ｜ [条件](registers1518/index.csv)|
 |1506〜1512|[B4〜C♯5の複弦、駒の結合と倍音](c5_voice/README.md) ｜ [中打の比較](c5_voice/comparison.svg) ｜ [条件](c5_voice/index.csv)|
