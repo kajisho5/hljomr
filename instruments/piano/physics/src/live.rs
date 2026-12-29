@@ -5,6 +5,7 @@ use std::f64::consts::PI;
 mod action;
 mod afterglow;
 mod c5;
+mod colour;
 mod concert;
 mod continuity;
 mod continuity_data;
@@ -562,6 +563,8 @@ pub struct Live {
     register_voice: u8,
     exact_pitch: bool,
     refined: bool,
+    even_readout: bool,
+    colour: bool,
     c5: c5::Trial,
     #[cfg(feature = "decay-probe")]
     trial_material: material::Trial,
@@ -640,6 +643,8 @@ impl Live {
             register_voice: 0,
             exact_pitch: false,
             refined: false,
+            even_readout: false,
+            colour: false,
             c5: c5::Trial::OFF,
             #[cfg(feature = "decay-probe")]
             trial_material: material::Trial::default(),
@@ -1036,6 +1041,12 @@ impl Live {
                 register_voice::observe(self.register_voice, b, k.midi);
                 if self.refined {
                     action::voice(b, k.midi, 0.5, 0.5);
+                    if self.even_readout {
+                        action::even_readout(b, k.midi);
+                        if self.colour {
+                            colour::attack(b, k.midi);
+                        }
+                    }
                 }
             }
             table.pickup = [b.second, b.lobe];
@@ -1059,6 +1070,9 @@ impl Live {
                 soft::voice(k, b, self.dt, self.wear, self.decay_mask, self.material);
                 if self.scale_voice && self.decay_mask == 3 {
                     scale_voice::treble(k, b, self.register_voice == register_voice::EVEN);
+                    if self.colour {
+                        colour::partial(k, b, self.dt, self.wear);
+                    }
                 }
             }
             if self.afterglow & 1 != 0 {
@@ -1182,6 +1196,9 @@ impl Live {
                         b,
                         self.register_voice == register_voice::EVEN,
                     );
+                    if self.colour {
+                        colour::partial(&mut self.piano.keys[i], b, self.dt, self.wear);
+                    }
                 }
             }
         }

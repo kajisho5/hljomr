@@ -40,3 +40,29 @@ fn repeat_window() {
 
 #[cfg(test)]
 mod study;
+
+// EXP1759: bounded changes to the direct pickup only. No frequency, bridge,
+// hammer, timing or force changes. Each tuple is (overall, second, late).
+pub(super) fn even_readout(b: &mut Bank, key: u8) {
+    let (gain, octave, late) = match key {
+        46 => (1.08, 1., 1.06),
+        57 => (0.91, 1., 0.93),
+        59 | 65 => (1.08, 1., 1.),
+        69 => (0.94, 1., 1.),
+        73 => (1.07, 1., 1.),
+        74 => (0.94, 1., 1.),
+        80 => (1.05, 1.16, 1.),
+        81 => (0.87, 0.90, 1.),
+        85 => (1.03, 0.68, 1.),
+        86 => (1., 1.15, 1.),
+        91 => (1., 0.75, 0.88),
+        92 => (1., 1.15, 1.14),
+        93 => (1., 1., 0.92),
+        _ => return,
+    };
+    b.second *= octave;
+    b.bloom.prompt *= gain;
+    b.bloom.body *= gain;
+    b.bloom.rest *= gain * late;
+    b.bloom.clear();
+}

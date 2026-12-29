@@ -1,0 +1,97 @@
+# Written by volund. Do not edit it; commit it together with volund.toml
+format = 1
+
+[ids]
+plugin      = "local.nocturne.concert"
+maker       = "NctR"
+vst3        = "99e5273b331e577fbf1b14fe844696ec"
+au_type     = "aumu"
+au_subtype  = "V7zC"
+aax_product = "V7zC"
+
+[ids.aax_native]
+mono   = "UTFm"
+stereo = "UbDt"
+
+[[param]]
+n     = 1
+id    = "volund.bypass"
+kind  = "step"
+count = 2
+steps = ["Off", "On"]
+
+[[param]]
+n     = 2
+id    = "volund.output"
+kind  = "range"
+min   = -24.0
+max   = 24.0
+curve = "lin"
+
+[[param]]
+n     = 3
+id    = "felt"
+kind  = "range"
+min   = -100.0
+max   = 100.0
+curve = "lin"
+
+[[param]]
+n     = 4
+id    = "wear"
+kind  = "range"
+min   = 0.0
+max   = 100.0
+curve = "lin"
+
+[[param]]
+n     = 5
+id    = "action"
+kind  = "range"
+min   = 0.0
+max   = 100.0
+curve = "lin"
+
+[[param]]
+n     = 6
+id    = "pitch"
+kind  = "step"
+count = 2
+steps = ["440 Hz", "442 Hz"]
+
+[[param]]
+n     = 7
+id    = "soft"
+kind  = "range"
+min   = 0.0
+max   = 100.0
+curve = "lin"
+
+[[param]]
+n     = 8
+id    = "hold"
+kind  = "step"
+count = 2
+steps = ["Off", "On"]
+
+[[param]]
+n     = 9
+id    = "capsule"
+kind  = "step"
+count = 4
+steps = ["Direct", "Condenser", "Dynamic", "Ribbon"]
+
+[[param]]
+n     = 10
+id    = "drive"
+kind  = "range"
+min   = 0.0
+max   = 100.0
+curve = "lin"
+
+[[param]]
+n     = 11
+id    = "voicing"
+kind  = "step"
+count = 3
+steps = ["Original", "Even", "Refined"]
