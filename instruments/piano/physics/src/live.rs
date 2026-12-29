@@ -11,6 +11,7 @@ mod grand;
 pub mod horizon;
 mod modes;
 mod paths;
+mod phase;
 mod plate;
 mod projection;
 mod radiation;
@@ -540,6 +541,13 @@ pub struct Live {
     wood: concert::Wood,
     paths_mask: u8,
     support: frame::Support,
+    phase: bool,
+    #[cfg(feature = "decay-probe")]
+    phase_trial: Option<[f64; 4]>,
+    #[cfg(feature = "path-probe")]
+    pub trace_key: u8,
+    #[cfg(feature = "path-probe")]
+    pub trace: [f32; 6],
     soft_tone: bool,
     decay_mask: u8,
     #[cfg(feature = "decay-probe")]
@@ -603,6 +611,13 @@ impl Live {
             wood: concert::Wood::new(dt),
             paths_mask: 0,
             support: frame::Support::default(),
+            phase: false,
+            #[cfg(feature = "decay-probe")]
+            phase_trial: None,
+            #[cfg(feature = "path-probe")]
+            trace_key: 0,
+            #[cfg(feature = "path-probe")]
+            trace: [0.; 6],
             soft_tone: false,
             decay_mask: 0,
             #[cfg(feature = "decay-probe")]
@@ -887,6 +902,16 @@ impl Live {
                 decay::unison(&mut settings);
             }
             self.support.transfer(&mut settings);
+            let factors = phase::scale(self.phase, k.midi);
+            #[cfg(feature = "decay-probe")]
+            let factors = if k.midi == 86 {
+                self.phase_trial.or(factors)
+            } else {
+                factors
+            };
+            if let Some(v) = factors {
+                phase::tune(&mut settings, v);
+            }
             b.configure(&settings, self.dt);
             b.second = self.concert.participation(k.midi);
             b.crown_gain =
@@ -1450,6 +1475,18 @@ impl Live {
                 };
                 b.pickup.advance(&mut b.scale);
                 let bridge_sound = 0.00032 * b.scale * motion;
+                #[cfg(feature = "path-probe")]
+                if self.trace_key == k.midi {
+                    let r = 1. / dt as f32;
+                    self.trace = [
+                        b.delta[0] * r,
+                        b.delta[K] * r,
+                        b.delta[1] * r,
+                        b.delta[K + 1] * r,
+                        reaction,
+                        bridge_sound,
+                    ];
+                }
                 let mut direct = b.radiation * v + bridge_sound;
                 if b.lobe != 0. {
                     direct += b.lobe

@@ -18,3 +18,4 @@ strip = true
 
 [features]
 decay-probe = ["nocturne-physics/decay-probe"]
+phase-probe = ["decay-probe", "nocturne-physics/path-probe"]

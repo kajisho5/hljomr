@@ -1,8 +1,21 @@
 # HLJOMR 引き継ぎ
 
-2026年12月29日 JST ｜ CHG-149〜152 ｜ I-030 ｜ EXP-PNO-1101〜1200
+2026年12月29日 JST ｜ CHG-153〜156 ｜ I-031 ｜ EXP-PNO-1201〜1300
 
 ## ここから再開
+
+試奏室は本人限定の第41版 32f09d7。[和音](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1300)・[D6強打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1300&strike=bright)・[D6弱打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1300&strike=soft)で1200と1300を比較する。プラグイン化は保留。
+
+[設計資料と寸法図](../instruments/piano/live-wasm/study/phase/DESIGN.md) · [全100件](../instruments/piano/live-wasm/study/phase/index.csv) · [測定と再現方法](../instruments/piano/live-wasm/study/phase/README.md) · [88鍵](../instruments/piano/live-wasm/study/phase/keys.csv) · [高速化](PERFORMANCE.md)
+
+- CHG-153　構造から整調・調律・整音までを整理。Rustから88鍵の公称弦設計を出力し、線密度・張力・非調和係数・打弦範囲を照合。226本、張力の和は約169 kN。製作用のピン位置、荷重・湿度別の変形、響板クラウンやアクションの公差は未確定。実機の設計値と取り違えない。
+- CHG-154　1200のD6強打は200 ms後に第2部分音の位相差178.74°、速度和は−39.19 dB。1300は111.80°、−5.03 dB。基音と第2部分音の分離幅を個別に変更し基音損失を1.1倍にした。第2部分音の損失を0.35倍にした案は880 ms後に残りすぎて棄却。3強度の基音減衰誤差6.74→4.64 dB。強打の倍音比誤差は200 msで15.19→4.98 dB、440 msで2.88→9.58 dB。6和音×3強度×3位置を比較。実録和音、別個体、聴感は未確認。調整に使った単音録音とモデル内の位相を区別する。
+- CHG-155　反力の4モード並列処理と演奏時計の重みを試した。9721a70と06e52a0で連打35組の全標本一致。固定10組の打鍵直後のピーク中央値1.961→1.918 msだが期限超過622→708回。周期と強度を変えた25組でも349→412回。51a688cで候補を撤回。音色は維持。
+- CHG-156　試奏室、日英README、CIを更新。第40版は処理候補を含むので第41版を使う。1300の初期化検査は旧版で失敗、実装後に通過。Rust 71+6+2、共通Rust 7、共通JS 26。6レート、ペダル等25条件、完全消音、試奏室24通り、手弾き、A/B、停止と再開を検査。仮想出力の88鍵連打は2・4マイク各23,760打で補間と途中の無音ゼロ。36秒の演奏に36.14・40.79秒。MIDIは72区間完走。実ブラウザはプレビュー中継4173のタイムアウトで未確認。実機の無欠落も未保証。
+
+次は1301。まずD6弱打の880〜1040 msの音量が録音より16.72 dB低い原因を調べる。複弦の位相、3本目の駒への反力、響板から戻る振動を単弦・2本・3本で比較する。打弦点とハンマー接触幅は独立に動かす。連打ではマイク数と音源処理を分け、同じ端末で壁時計と出力不足を照合する。音色だけを戻すには1200を選ぶ。全体を戻すには統合コミットをrevertして0466e5f相当へ、試奏室は第39版fdce86eへ戻す。
+
+## 実験1200終了時点
 
 試奏室は本人限定の第39版 fdce86e。[和音](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1200)・[D6強打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1200&strike=bright)・[G6弱打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1200&strike=soft)で1100と1200を比較できる。プラグイン化は保留。
 
