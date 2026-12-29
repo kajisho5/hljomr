@@ -183,6 +183,8 @@ impl Group {
     pub fn run(
         &mut self,
         key: usize,
+        end: f32,
+        load: &mut f32,
         panel: &[f32; J],
         force: &mut [f32; J],
         drive: &mut [f32; 3],
@@ -194,6 +196,7 @@ impl Group {
         for j in 0..J {
             xb = xb + self.projection[j] * q(panel[j]);
         }
+        xb = xb + q(end);
         let mut s = [q(0.); 4];
         for i in 0..4 {
             let product = |j: usize| self.bridge[j] * self.x[j];
@@ -204,6 +207,7 @@ impl Group {
         self.previous = d;
         let reaction = d - self.correction * xb;
         for i in 0..4 {
+            *load += reaction.0[i];
             for j in 0..J {
                 force[j] += self.project[i][j] * reaction.0[i];
             }
