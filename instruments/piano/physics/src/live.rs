@@ -1316,6 +1316,15 @@ impl Live {
         self.release(key, 64);
     }
     pub fn release(&mut self, key: u8, speed: u8) {
+        self.lift(key, speed, false);
+    }
+    /// In a recorded performance the nonzero note-on represents a launched
+    /// hammer. A short gate can release the damper before impact. A live
+    /// finger, in contrast, can still cancel a pending key gesture.
+    pub fn score_release(&mut self, key: u8, speed: u8) {
+        self.lift(key, speed, true);
+    }
+    fn lift(&mut self, key: u8, speed: u8, recorded: bool) {
         self.packed = false;
         if (21..=108).contains(&key) && self.piano.keys[usize::from(key - 21)].held {
             if self.study & ACTION != 0 {
@@ -1324,7 +1333,11 @@ impl Live {
             }
             self.banks[usize::from(key - 21)].release = 0.5 + f64::from(speed.min(127)) / 128.;
         }
-        self.piano.note_off(key);
+        if recorded && self.pending(key) {
+            self.piano.keys[usize::from(key - 21)].held = false;
+        } else {
+            self.piano.note_off(key);
+        }
     }
     pub fn cut(&mut self, key: u8) {
         self.packed = false;
@@ -2319,6 +2332,30 @@ mod horizon_tests {
             p.note_on(60, 40);
             p.process(&mut out);
             assert!(!p.banks[39].course.silent);
+        }
+    }
+}
+
+#[test]
+fn score_keeps_short_strikes_in_flight() {
+    for rate in [44100, 48000, 96000] {
+        let mut p = Live::new(rate, 2., 1.).unwrap();
+        assert!(p.prepare_profile(1750));
+        for score in [true, false] {
+            p.reset();
+            assert!(p.note_on(87, 72));
+            p.process(&mut [[0.; 3]; 48]);
+            if score {
+                p.score_release(87, 64);
+            } else {
+                p.release(87, 64);
+            }
+            assert_eq!(p.pending(87), score);
+            assert!(!p.piano.keys[87 - 21].held);
+            let mut out = vec![[0.; 3]; rate as usize / 20];
+            p.process(&mut out);
+            assert!(out.iter().flatten().all(|x| x.is_finite()));
+            assert_eq!(p.banks[87 - 21].contact_time > 0., score);
         }
     }
 }
