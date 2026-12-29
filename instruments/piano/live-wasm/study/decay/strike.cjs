@@ -4,7 +4,8 @@ const [path,model,count]=process.argv.slice(2);
 const wasm=new WebAssembly.Module(fs.readFileSync(path));
 for(const [key,v,loss,split,gain,off] of JSON.parse(fs.readFileSync(0,"utf8"))){
   const p=new WebAssembly.Instance(wasm).exports, ptr=p.init(48000,2,1);
-  assert(ptr && p.prepare_profile(model==='probe'?900:+model) && p.action(0,.15,.25));
+  assert(ptr && p.prepare_profile(model==='probe'?900:model==='no64'?1500:+model) && p.action(0,.15,.25));
+  if(model==='no64')assert(p.horizon(0xffffffff,0x3ffff,0,1));
   if(model==='probe')assert(p.decay_probe(loss,split,gain));
   const samples=new Float32Array(p.memory.buffer,ptr,384);
   const data=new Float32Array(count*384);
