@@ -69,19 +69,27 @@ fn main() {
                 strikes += 1;
                 last_on = cursor;
             }
-            0 => {
-                // Repeated note-offs for one hammer are one release.
-                let pending = std::mem::take(&mut held[k as usize]) && p.pending(k);
-                early += u32::from(pending);
-                if legacy {
-                    p.release(k, v);
+            0 | 123 => {
+                // CC123 lifts all keys. Only CC120 cancels pending hammers.
+                let (keys, speed) = if kind == 123 {
+                    (21..=108, 64)
                 } else {
-                    p.score_release(k, v);
+                    (k..=k, v)
+                };
+                for key in keys {
+                    // Repeated note-offs for one hammer are one release.
+                    let pending = std::mem::take(&mut held[key as usize]) && p.pending(key);
+                    early += u32::from(pending);
+                    if legacy {
+                        p.release(key, speed);
+                    } else {
+                        p.score_release(key, speed);
+                    }
+                    lost += u32::from(pending && !p.pending(key));
                 }
-                lost += u32::from(pending && !p.pending(k));
             }
             _ => {
-                if matches!(kind, 120 | 123) {
+                if kind == 120 {
                     held.fill(false);
                 }
                 p.control(kind, v);
