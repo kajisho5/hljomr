@@ -553,6 +553,7 @@ pub struct Live {
     material: bool,
     scale_voice: bool,
     register_voice: u8,
+    exact_pitch: bool,
     c5: c5::Trial,
     #[cfg(feature = "decay-probe")]
     trial_material: material::Trial,
@@ -629,6 +630,7 @@ impl Live {
             material: false,
             scale_voice: false,
             register_voice: 0,
+            exact_pitch: false,
             c5: c5::Trial::OFF,
             #[cfg(feature = "decay-probe")]
             trial_material: material::Trial::default(),
@@ -960,6 +962,10 @@ impl Live {
             if self.register_voice != 0 {
                 register_voice::tune(self.register_voice, &mut settings, self.study & UNISON != 0);
             }
+            if self.exact_pitch {
+                register_voice::align(&mut settings, pitch);
+                b.course.detune = 0.;
+            }
             b.configure(&settings, self.dt);
             b.second = self.concert.participation(k.midi);
             b.crown_gain =
@@ -986,6 +992,9 @@ impl Live {
                 }
                 side.segments(profile, &settings, self.dt);
                 b.side = side;
+            }
+            if self.exact_pitch {
+                register_voice::stabilize(b);
             }
             radiation::observe(
                 self.radiation,

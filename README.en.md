@@ -12,6 +12,14 @@ The research notes and technical guides linked below are in Japanese. The measur
 
 ## Research findings
 
+### Aligning the fundamentals with equal temperament
+
+The listening room now opens on model 1531. Choose A4 at 440 or 442 Hz. The strings for each key and the auxiliary vibrations near the fundamental share a tuning target. The bridge feeds less energy back into the fundamental. Higher partials retain the effects of string stiffness.
+
+For medium strikes across all 88 keys at A4 = 440 Hz, the median absolute deviation of the peak near the fundamental fell from 2.825 to 0.034 cents. The decay also changed. On C♯6, the level from 180 to 450 milliseconds after the strike rose by about 6.7 dB.
+
+[Compare 1527 and 1531 (restricted access)](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1531&note=69&strike=medium) · [Pitch and decay by key](instruments/piano/live-wasm/study/pitch1531/keys.md) · [Methods](instruments/piano/live-wasm/study/pitch1531/README.md)
+
 ### Tuning and attack across all 88 keys
 
 With A4 set to 440 Hz, model 1527 produced a spectral peak at 440.03 Hz. After aligning A4, the model was a median 7.8 cents higher than one recorded grand across 11 keys from C2 to B2. From C3 through B5, the median difference in each octave was within 0.4 cents of zero. From C6 upward, the first 30 milliseconds stood out more as the following sound grew quieter.
@@ -60,7 +68,7 @@ Model 1500 adjusts how much sound radiates directly from the wound strings aroun
 
 ![Mean absolute errors by register for models 1400 and 1500. Shorter bars indicate a closer match.](instruments/piano/live-wasm/study/scale1500/comparison.svg)
 
-On soft strikes from A6 to C8, the tail came closer to the recordings on all 16 keys, while the overtone ratio moved further away on 12. Model 1400 remains the default pending listening tests. The owner can compare both models in the private listening room.
+On soft strikes from A6 to C8, the tail came closer to the recordings on all 16 keys, while the overtone ratio moved further away on 12. The owner can compare both models in the private listening room.
 
 [Experiments 1411–1500](instruments/piano/live-wasm/study/scale1500/README.md) · [Bass and treble at three velocities](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1500&song=extremes) · [Chromatic scale across all 88 keys](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1500&song=scale88)
 
@@ -68,7 +76,7 @@ On soft strikes from A6 to C8, the tail came closer to the recordings on all 16 
 
 For a loud E1, halving the direct contribution from the winding reduced the error in the energy ratio of partials 5–8 to partials 2–4 from 5.34 to 0.92 dB. Removing that contribution increased the error to 8.07 dB. For a soft strike, retaining 75% gave the closest match.
 
-[Model 1410](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1410&strike=bright) varies that contribution with strike velocity on E1 alone. The relative level in the first 20 ms of the loud strike moved about 0.90 dB further from the recording, so model 1400 remains the default. [Experiments 1401–1410 and key release measurements](instruments/piano/live-wasm/study/ablation/README.md)
+[Model 1410](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1410&strike=bright) varies that contribution with strike velocity on E1 alone. The relative level in the first 20 ms of the loud strike moved about 0.90 dB further from the recording, so we kept model 1400 as the default at that stage. [Experiments 1401–1410 and key release measurements](instruments/piano/live-wasm/study/ablation/README.md)
 
 ### What makes a soft D6 fade too soon?
 

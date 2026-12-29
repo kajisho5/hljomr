@@ -22,6 +22,7 @@ impl Live {
                 | 1518
                 | 1524
                 | 1527
+                | 1531
         ) {
             return false;
         }
@@ -49,10 +50,12 @@ impl Live {
             && self.scale_voice(u32::from(model >= 1500))
             && self.c5_voice(match model {
                 1509 => 1,
-                1512 | 1518 | 1524 | 1527 => 2,
+                1512 | 1518 | 1524 | 1527 | 1531 => 2,
                 _ => 0,
             })
-            && self.register_voice(if model == 1527 {
+            && self.register_voice(if model == 1531 {
+                u32::from(super::register_voice::EXACT)
+            } else if model == 1527 {
                 u32::from(super::register_voice::EVEN)
             } else if model == 1524 {
                 u32::from(super::register_voice::HIGH)
@@ -373,4 +376,44 @@ fn continuity_restores_g_sharp_after_velocity_changes() {
     assert_eq!(current, take(&mut p, 76));
     assert!(p.prepare_profile(1524));
     assert_eq!(old, take(&mut p, 76));
+}
+
+#[test]
+fn exact_pitch_all_keys() {
+    use super::{K, PI};
+    for rate in [44100, 48000, 88200, 96000, 176400, 192000] {
+        let mut p = Live::new(rate, 2., 1.).unwrap();
+        assert!(p.prepare_profile(1527));
+        let snapshot = |p: &Live| {
+            p.banks
+                .iter()
+                .map(|b| (b.spring, b.contact, b.course.g, b.side.g, b.correction))
+                .collect::<Vec<_>>()
+        };
+        let old = snapshot(&p);
+        assert!(p.prepare_profile(1531));
+        assert_ne!(snapshot(&p), old);
+        for (t, h, hours, a) in [(20., 50., 0., 440), (23., 65., 3., 442)] {
+            p.set_environment(t, h, hours, a).unwrap();
+            for (i, b) in p.banks.iter().enumerate() {
+                let k = i + 21;
+                let target = f64::from(a) * 2f64.powf((k as f64 - 69.) / 12.);
+                assert!(b.correction.is_finite());
+                assert_eq!(b.course.detune, 0.);
+                for spring in [
+                    b.spring[0],
+                    b.spring[K],
+                    b.side.g[0],
+                    b.side.g[1],
+                    b.course.g[2],
+                ] {
+                    let hz = (0.5 * f64::from(spring).sqrt()).asin() / (PI * p.dt);
+                    assert!((1200. * (hz / target).log2()).abs() < 0.0001, "{k} {hz}");
+                }
+            }
+        }
+        p.set_environment(20., 50., 0., 440).unwrap();
+        assert!(p.prepare_profile(1527));
+        assert_eq!(old, snapshot(&p));
+    }
 }
