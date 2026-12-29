@@ -12,6 +12,12 @@ The research notes and technical guides linked below are in Japanese. The measur
 
 ## Research findings
 
+### When does the fundamental of C5 dip?
+
+On a medium strike, the fundamental of C5 dipped and recovered. The first dip occurred about 0.53 seconds after onset in the reference recording and 1.48 seconds after onset in models 1400 and 1500. Tripling the frequency separation of the fundamental pair in a diagnostic build brought the dip forward to 0.55 seconds, but it was about 7 dB deeper than the reference. The change also affected neighbouring notes and remains outside the listening room.
+
+[Compare the decay of three notes](instruments/piano/live-wasm/study/c5/valleys.svg) · [Methods and results](instruments/piano/live-wasm/study/c5/README.md) · [Energy transfer through the bridge](instruments/piano/live-wasm/study/bridge_p1/README.md)
+
 ### Balancing the keyboard from the bass to the top octave
 
 Model 1500 adjusts how much sound radiates directly from the wound strings around E1. It also lets the fundamental of a softly struck treble note ring longer. We tested all 88 keys at three velocities. Across the 255 combinations with usable recordings, mean absolute error fell from 6.11 to 4.42 dB for relative level and from 4.13 to 3.62 dB for the remaining level around one second after onset.

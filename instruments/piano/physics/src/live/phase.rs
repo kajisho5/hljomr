@@ -37,10 +37,15 @@ impl Live {
     }
     #[cfg(feature = "decay-probe")]
     pub fn phase_probe(&mut self, values: [f64; 4]) -> bool {
-        if !values.iter().all(|v| (0.05..=6.).contains(v)) {
+        self.phase_probe_at(86, values)
+    }
+
+    #[cfg(feature = "decay-probe")]
+    pub fn phase_probe_at(&mut self, key: u8, values: [f64; 4]) -> bool {
+        if !(21..=108).contains(&key) || !values.iter().all(|v| (0.05..=6.).contains(v)) {
             return false;
         }
-        self.phase_trial = Some(values);
+        self.phase_trial = Some((key, values));
         let (t, h, d, a) = self.environment;
         self.set_environment(t, h, d, a).is_ok()
     }
@@ -103,4 +108,33 @@ fn material_profile_changes_d6_and_restores_phase() {
     let b = render(1400);
     assert_ne!(a, b);
     assert_eq!(a, render(1300));
+}
+
+#[cfg(all(test, feature = "decay-probe"))]
+#[test]
+fn probe_spacing_changes_only_requested_key_and_preserves_pitch_centre() {
+    let mut p = Live::new(48000, 2., 1.).unwrap();
+    assert!(p.prepare_profile(1500));
+    let read = |p: &Live, note: u8| {
+        let s = &p.piano.keys[usize::from(note - 21)].string;
+        (s.w2[0], s.split[0])
+    };
+    let original = [71, 72, 73, 86].map(|k| read(&p, k));
+    let half = [0.5, 1., 1., 1.];
+    assert!(!p.phase_probe_at(20, half));
+    assert!(!p.phase_probe_at(109, half));
+    assert!(!p.phase_probe_at(72, [f64::NAN, 1., 1., 1.]));
+    assert!(p.phase_probe_at(72, half));
+    let after = [71, 72, 73, 86].map(|k| read(&p, k));
+    for i in [0, 2, 3] {
+        assert_eq!(after[i], original[i]);
+    }
+    let (a, b) = original[1];
+    let (c, d) = after[1];
+    assert!(b.abs() > 0.);
+    assert!((2. * d / c / (b / a) - 1.).abs() < 1e-12);
+    assert!(((c * c - d * d) / (a * a - b * b) - 1.).abs() < 1e-12);
+    assert!(p.phase_probe(half));
+    assert_eq!(read(&p, 72), original[1]);
+    assert_ne!(read(&p, 86), original[3]);
 }
