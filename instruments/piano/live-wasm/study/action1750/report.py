@@ -102,6 +102,53 @@ for k, j in sorted(b):
     if not j:
         assert 0 < after < before
     lines.append(f"|{label(int(k))}|{j / 48:.3f}|{before:+.2f}|{after:+.2f}|")
+# Plot actual sample offsets, with a separate x scale for each key.
+graph = [
+    '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="418" viewBox="0 0 960 418" role="img" aria-label="Fourth strike versus first in dB for models 1531 and 1750, at 180 ms plus a fraction of a period">',
+    '<rect width="960" height="418" fill="#fbfaf7"/>',
+    '<g fill="#213247" font-family="sans-serif" font-size="15">',
+    '<text x="38" y="40" font-size="23" font-weight="bold">Fourth strike relative to the first  (dB)</text>',
+]
+for k, x, limit in [(87, 72, 0.8), (99, 535, 0.4)]:
+    graph.append(
+        f'<text x="{x}" y="86" font-size="20" font-weight="bold">{label(k)}</text>'
+    )
+    for d in range(-4, 7, 2):
+        y = 236 - d * 21
+        color = "#8c928f" if d == 0 else "#e1e0d9"
+        graph.append(
+            f'<path d="M{x} {y}h388" stroke="{color}"/><text x="{x - 14}" y="{y + 5}" text-anchor="end">{d}</text>'
+        )
+    for i in range(5):
+        graph.append(
+            f'<text x="{x + 95 * i}" y="350" text-anchor="middle">{180 + limit * i / 4:.1f}</text>'
+        )
+    for number, (model, group, color) in enumerate(
+        [(1531, a, "#97600e"), (1750, b, "#006d70")]
+    ):
+        points = [
+            (x + 380 * j / 48 / limit, 236 - group[n, j]["change_db"] * 21)
+            for n, j in sorted(group)
+            if n == k
+        ]
+        if k == 87:
+            left = 701 + 116 * number
+            graph.append(
+                f'<path d="M{left} 33h28" stroke="{color}" stroke-width="3"/><text x="{left + 37}" y="39">{model}</text>'
+            )
+        coords = " ".join(f"{px:.1f},{py:.1f}" for px, py in points)
+        graph.append(
+            f'<polyline points="{coords}" fill="none" stroke="{color}" stroke-linejoin="round" stroke-width="2.8"/>'
+        )
+        for px, py in points:
+            graph.append(
+                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="4" fill="{color}" stroke="#fbfaf7" stroke-width="1.2"/>'
+            )
+graph += [
+    '<text x="480" y="393" font-size="16" text-anchor="middle">Time between strikes (ms)   ·   MIDI velocity 72   ·   First 35 ms of each attack</text>',
+    "</g></svg>",
+]
+write("phase.svg", graph)
 a, b = [
     keyed(f + "strikes.csv", "key", "velocity", "period", "hit")
     for f in ("../metal1532/", "")
@@ -204,3 +251,7 @@ for line, k, size in zip(probes, [87, 99], [373, 296], strict=True):
     data = json.loads(values)
     assert int(key) == k and data["all"][0] == size
     assert 0 < data["plus"][2] - data["minus"][2] < {87: 7.62, 99: 6.36}[k]
+
+again = list(read("recheck.csv"))
+assert [r["model"] for r in again] == [r["model"] for r in burst]
+assert min(r["min_frames"] for r in again) > 0
