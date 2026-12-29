@@ -37,6 +37,14 @@ pub extern "C" fn environment(temp: f64, rh: f64, hours: f64, pitch: u16) -> boo
 
 // File playback only. Keep live fingers and emergency stops on event().
 #[no_mangle]
+pub extern "C" fn score_on(key: u8, velocity: u8) -> bool {
+    VOICE.with_borrow_mut(|slot| {
+        slot.as_mut()
+            .is_some_and(|p| p.live.score_on(key, velocity))
+    })
+}
+
+#[no_mangle]
 pub extern "C" fn score_release(key: u8, speed: u8) {
     VOICE.with_borrow_mut(|slot| {
         if let Some(p) = slot {

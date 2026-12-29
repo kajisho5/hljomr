@@ -6,6 +6,7 @@ import json
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -13,7 +14,7 @@ here = Path(__file__).resolve().parent
 rate = 48000
 
 
-def scan(name):
+def scan(name, *, args, meta, indices):
     with ZipFile(args.archive) as z:
         assert z.getinfo(name).file_size <= 5000000
         frames, events = json.loads(
@@ -122,6 +123,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     for key in ("archive", "metadata", "parser"):
         ap.add_argument(key, type=Path)
+    ap.add_argument("--year", type=int, default=2013)
     ap.add_argument("--player", type=Path)
     ap.add_argument("--full", action="store_true")
     ap.add_argument("--jobs", type=int, default=3)
@@ -131,10 +133,12 @@ if __name__ == "__main__":
         ap.error("full render needs --player")
     meta = json.loads(args.metadata.read_text())
     indices = {
-        n: i for i, n in meta["midi_filename"].items() if int(meta["year"][i]) == 2013
+        n: i
+        for i, n in meta["midi_filename"].items()
+        if int(meta["year"][i]) == args.year
     }
     with ZipFile(args.archive) as z:
-        assert len(indices) == 127 and set(indices) <= set(z.namelist())
+        assert indices and set(indices) <= set(z.namelist())
     header = "id frames hits velocities min max treble repeats short overlap orphan pedal peak_second fast delta_s"
     if args.player:
         header = "id frames hits early lost peak peak_frame rms end_rms max_step"
@@ -159,6 +163,6 @@ if __name__ == "__main__":
         key=lambda n: meta["duration"][indices[n]],
     )
     with ThreadPoolExecutor(args.jobs) as pool:
-        for row in pool.map(scan, jobs):
+        for row in pool.map(partial(scan, args=args, meta=meta, indices=indices), jobs):
             writer.writerow(row)
             output.flush()
