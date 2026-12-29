@@ -4,12 +4,12 @@ fn band(m: f64, a: f64, b: f64, c: f64, d: f64) -> f64 {
     ease((m - a) / (b - a)) * (1. - ease((m - c) / (d - c)))
 }
 impl Live {
-    /// Set up a new 801/900/1000/1100/1200/1300/1400/1410/1500 instance. Rebuild all coefficients once, after
+    /// Set up a new 801/900/1000/1100/1200/1300/1400/1410/1500/1509/1512 instance. Rebuild all coefficients once, after
     /// the individual switches have cleared their own transient state.
     pub fn prepare_profile(&mut self, model: u32) -> bool {
         if !matches!(
             model,
-            801 | 900 | 1000 | 1100 | 1200 | 1300 | 1400 | 1410 | 1500
+            801 | 900 | 1000 | 1100 | 1200 | 1300 | 1400 | 1410 | 1500 | 1509 | 1512
         ) {
             return false;
         }
@@ -34,7 +34,12 @@ impl Live {
             && self.phase(u32::from(model >= 1300))
             && self.material(u32::from(model >= 1400))
             && self.winding_trim(u32::from(model == 1410))
-            && self.scale_voice(u32::from(model == 1500));
+            && self.scale_voice(u32::from(model >= 1500))
+            && self.c5_voice(match model {
+                1509 => 1,
+                1512 => 2,
+                _ => 0,
+            });
         self.batching = false;
         let (t, h, d, a) = self.environment;
         self.set_environment(t, h, d, a).is_ok() && valid
@@ -232,5 +237,38 @@ fn scale_profile_restores_material_and_winding() {
         take(1410, note, 38);
         assert_eq!(new, take(1500, note, 115));
         assert_eq!(old, take(1400, note, 115));
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn c5_profile_is_local_reversible_and_audible() {
+    let mut piano = Live::new(48000, 2., 1.).unwrap();
+    assert!(piano.prepare_profile(1500));
+    let read = |p: &Live| {
+        p.piano
+            .keys
+            .iter()
+            .map(|k| (k.string.w2, k.string.split))
+            .collect::<Vec<_>>()
+    };
+    let base = read(&piano);
+    assert!(piano.prepare_profile(1509));
+    for (i, (old, new)) in base.into_iter().zip(read(&piano)).enumerate() {
+        assert_eq!(old != new, (71..=73).contains(&(i + 21)));
+    }
+    let mut take = |model, v| {
+        assert!(piano.prepare_profile(model));
+        assert!(piano.note_on(72, v));
+        let mut x = vec![[0.; 3]; 8192];
+        piano.process(&mut x);
+        assert!(x.iter().flatten().all(|a| a.is_finite()));
+        piano.control(120, 0);
+        x
+    };
+    for v in [38, 76, 115] {
+        let old = take(1500, v);
+        assert_ne!(old, take(1509, v));
+        assert_eq!(old, take(1500, v));
     }
 }

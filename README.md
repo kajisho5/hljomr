@@ -10,11 +10,15 @@ HLJOMR（ヒョームル）は、楽器が音を生み出す仕組みをRustで�
 
 ## 研究結果
 
-### C5の音の芯はいつ弱まるか
+### C5の余韻と高い倍音
 
-中くらいの強さでC5を弾くと、基音がいったん弱まり、再び膨らみます。最初に弱まったのは比較録音で約0.53秒後、モデル1400と1500で約1.48秒後でした。複弦の基音の周波数差を3倍にした試験では約0.55秒まで早まりましたが、録音より約7 dB深く沈みました。隣の鍵の余韻も変わるため、試奏室には適用していません。
+C5を中くらいの強さで弾くと、音の芯がいったん弱まり、再び膨らみます。最初に弱まる時刻は、比較録音で525 ms、モデル1500で1475 msでした。モデル1512では、3本の弦の平均音高を保って周波数差と打撃の配分を変え、575 msまで近づけました。
 
-[3鍵の減衰をグラフで比較](instruments/piano/live-wasm/study/c5/valleys.svg) · [測定条件と結果](instruments/piano/live-wasm/study/c5/README.md) · [弦から響板へ伝わるエネルギーの研究](instruments/piano/live-wasm/study/bridge_p1/README.md)
+もう一つの違いは、打った直後に高い倍音が強く出ることです。弦と駒が互いを動かす強さを周波数に応じて抑えると、B4・C5・C♯5の3段階の打鍵で、第5〜7部分音の基音比の平均絶対誤差が24.08から8.52 dBに縮まりました。強く弾いたC5では第3部分音がまだ弱く、B4では録音にある余韻の谷を捉えられていません。1512は試奏用の候補です。
+
+![C5を中打したときの基音の推移と各部分音の強さ。黒は録音、橙は1500、緑は1512](instruments/piano/live-wasm/study/c5_voice/comparison.svg)
+
+[試奏室で聴き比べる（アクセス制限あり）](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1512&note=72&strike=medium) · [実験1506〜1512](instruments/piano/live-wasm/study/c5_voice/README.md) · [前回の複弦の測定](instruments/piano/live-wasm/study/c5/README.md) · [駒の伝達](instruments/piano/live-wasm/study/bridge_p1/README.md)
 
 ### 低音から最高音まで、音量と余韻をどう揃えるか
 
