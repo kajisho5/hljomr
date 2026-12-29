@@ -6,6 +6,7 @@
 
 |実験|主題と測定記録|
 |---|---|
+|1401〜1410|[E1の巻線の直接放射とD6の減衰](ablation/README.md) ｜ [10条件](ablation/index.csv) ｜ [離鍵](ablation/release.csv)|
 |1301〜1400|[部品の寸法と材質、D6の弱打と高域の整音](material/README.md) ｜ [全100件](material/index.csv) ｜ [全鍵の比較](material/keys.csv)|
 |1201〜1300|[複弦の位相とD6の余韻、和音とマイク](phase/README.md) ｜ [弦設計](phase/DESIGN.md) ｜ [全100件](phase/index.csv) ｜ [全鍵の比較](phase/keys.csv)|
 |1101〜1200|[カポバーとアグラフ、弦と響板の反力、和音](frame/README.md) ｜ [全100件](frame/index.csv) ｜ [全鍵の比較](frame/keys.csv)|
