@@ -6,6 +6,7 @@
 
 |実験|主題と測定記録|
 |---|---|
+|1532|[高音の金属感と鍵盤の打音](metal1532/README.md) ｜ [連打の間隔と音量](metal1532/phase.svg) ｜ [測定表](metal1532/results.md)|
 |1531|[基音を12平均律にそろえる](pitch1531/README.md) ｜ [全88鍵の音程と余韻](pitch1531/keys.md)|
 |1528〜1530|[全88鍵の調律と高音の強さ](pitch1530/README.md) ｜ [鍵別の測定表](pitch1530/keys.md) ｜ [調律曲線](pitch1530/tuning.svg)|
 |1525〜1527|[両隣の鍵から整音係数を求める](continuity1527/README.md) ｜ [半音間の変化](continuity1527/comparison.csv)|
