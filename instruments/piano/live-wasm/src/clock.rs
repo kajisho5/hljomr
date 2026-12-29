@@ -92,11 +92,11 @@ impl Clock {
         // The old policy could request 160 frames in a 128-frame callback.
         // EXP500 weights the first 7 ms more heavily than the retracting
         // hammer. The due frame always wins over this scheduling hint.
-        // EXP800 repays up to 9 frames per 128. At 48 kHz, 38 blocks
-        // provide 4864 extra cost units at 17 per frame, short of the
-        // 4896 needed in the first 12 ms of each dense retrigger.
+        // EXP1100: account separately for the first millisecond of travel
+        // and the denser compression that follows. Repay up to 10 frames
+        // per 128 between strikes. The lag and the due-frame floor are fixed.
         let fast = self.realtime;
-        let mut budget = if fast { 17 * n + n / 8 } else { 5 * n };
+        let mut budget = if fast { 17 * n + n / 4 } else { 5 * n };
         while self.made < end {
             self.apply(p);
             let mut stop = end;
@@ -110,14 +110,17 @@ impl Clock {
                 } else {
                     let age = (self.made - start) * 1000;
                     let rate = self.rate as u64;
-                    let boundary = if age < 3 * rate {
-                        cost = if fast { 32 } else { 10 };
+                    let boundary = if fast && age < rate {
+                        cost = 24;
+                        1
+                    } else if age < 3 * rate {
+                        cost = if fast { 34 } else { 10 };
                         3
                     } else if age < 7 * rate {
-                        cost = if fast { 27 } else { 8 };
+                        cost = if fast { 28 } else { 8 };
                         7
                     } else if age < 12 * rate {
-                        cost = if fast { 18 } else { 6 };
+                        cost = if fast { 20 } else { 6 };
                         12
                     } else {
                         self.striking = None;

@@ -5,7 +5,6 @@ use super::{Bank, K, Key, Live, N, Row, dot, ease};
 #[repr(C, align(16))]
 pub(super) struct Contact {
     spring: Row,
-    pos: Row,
     delta: Row,
     link: Row,
     divisor: Row,
@@ -143,14 +142,13 @@ impl Bank {
         let b = &mut self.hit;
         if tick <= s.tick || self.sync {
             self.sync = false;
-            b.pos = self.x;
             let inv = 1. / sub as f32;
             for i in 0..N {
                 b.delta[i] = (self.delta[i] - 0.5 * self.spring[i] * self.x[i] * (1. - inv)) * inv;
             }
         }
         if tick <= s.tick {
-            k.pos = weight * f64::from(dot(&b.pos, &b.read)) - (s.hit * 0.001).min(0.00035);
+            k.pos = weight * f64::from(dot(&self.x, &b.read)) - (s.hit * 0.001).min(0.00035);
         }
         if b.loss != Some(loss) {
             b.loss = Some(loss);
@@ -161,7 +159,9 @@ impl Bank {
         let drive = b.link.map(|a| a * bridge);
         // Keep the modal states local across the four hammer ticks. Rounding
         // and force accumulation stay in the same order as in the reference.
-        let mut pos = b.pos;
+        // self.x is already the end position of the preceding sample.
+        // Only the substep velocity needs separate persistent storage.
+        let mut pos = self.x;
         let mut delta = b.delta;
         for t in tick..tick + u64::from(sub) {
             let b = &self.hit;
@@ -186,27 +186,31 @@ impl Bank {
             }
         }
         let b = &mut self.hit;
-        b.pos = pos;
         b.delta = delta;
         for i in 0..N {
-            self.delta[i] = b.pos[i] - self.x[i];
+            self.delta[i] = pos[i] - self.x[i];
         }
-        self.x = b.pos;
+        self.x = pos;
         let clear =
             if self.fast && k.midi <= 60 && self.course.left && k.speed < 0. && k.pos < -0.00045 {
+                // All terms in the bound are nonnegative. Once clearance
+                // fails, adding the remaining modes cannot change that decision.
                 let mut bound = 0.;
                 for i in 0..K {
                     if self.frequency[i] > 0. {
                         let (x, v) = if i < 2 && k.midi >= 31 {
                             (
-                                0.5 * (b.pos[i] + b.pos[K + i]),
+                                0.5 * (pos[i] + pos[K + i]),
                                 0.5 * (b.delta[i] + b.delta[K + i]),
                             )
                         } else {
-                            (b.pos[i], b.delta[i])
+                            (pos[i], b.delta[i])
                         };
                         bound += k.string.strike[i].abs()
                             * (x.abs() as f64 + v.abs() as f64 / (h * self.frequency[i]));
+                        if i == 1 && -k.pos <= 1.5 * bound + 0.00035 {
+                            break;
+                        }
                     }
                 }
                 -k.pos > 1.5 * bound + 0.00035

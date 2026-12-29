@@ -1,8 +1,21 @@
 # HLJOMR 引き継ぎ
 
-2026年12月29日 JST ｜ CHG-141〜144 ｜ I-028 ｜ EXP-PNO-907〜1000
+2026年12月29日 JST ｜ CHG-145〜148 ｜ I-029 ｜ EXP-PNO-1001〜1100
 
 ## ここから再開
+
+[試奏室のG6弱打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1100)・[D6強打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1100&strike=bright)は本人限定の第38版 c023c4a。1000と1100を比較できる。前回のmainは4961df3。プラグイン化は保留。
+
+[全100件](../instruments/piano/live-wasm/study/soft/index.csv) · [結果と再現方法](../instruments/piano/live-wasm/study/soft/README.md) · [全88鍵](../instruments/piano/live-wasm/study/soft/keys.csv) · [高速化](PERFORMANCE.md)
+
+- CHG-145　G6の弱打が後半で残りすぎた。3本目の損失を1.5倍にし、最初の2本を維持。1秒以降11窓の誤差5.07→2.84 dB。約1秒の1窓では悪化。高域弱打の基音は背景と10 dB以上離れた386窓で6.16→5.43 dB。
+- CHG-146　高域の直接放射には使われていない経路があり、読み出しと弦の損失を分けた。第3部分音以上の減衰を一括で増す案は200 ms以降の誤差を拡大。第3部分音を一部で残して再測定。高域の倍音比5.90→5.20 dB。23条件で悪化。同じ個体での調整と評価。
+- CHG-147　打鍵中の位置の複製を廃止。離脱判定を途中で打ち切れる条件を追加し、演奏時計は接触初期の1 msを分離。最終版でピーク指標2.16→2.05 ms、固定連打の期限超過422→481、追加25条件では97→71。先行量の最小値39→18標本。実機の安定性は未確認。
+- CHG-148　日英READMEと試奏室を更新。Rust 66+6+2、共有JS 26、6レート、ペダル等25演奏、初期化16通り、手弾きとA/B、停止・再開とMIDI終端。仮想出力は2・4マイクで各23,760打、補間と途中無音ゼロ。全鍵解析と同時に動かすと4本で64.66秒を要した。単独では35.95秒。プレビュー中継の4173が時間切れ。実ブラウザ、実機、人の耳と別個体は未確認。
+
+次は1101から。[短い弦の対照と弦端の検討](../instruments/piano/live-wasm/study/soft/BOUNDARIES.md)を参照。カポバーと弦で力をやり取りする場合の減衰と和音を比較し、実機の停止と計算負荷を分ける。戻すには試奏室を第37版1036cfbへ、音源はI-029の統合を取り消して4961df3相当へ。音色のみの比較は1000を選択。
+
+## 実験1000終了時点
 
 [試奏室1000](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1000) は本人限定の第37版1036cfb。900との比較、MIDI、[連打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1000&listen=duet&live=burst)を使用できる。前回はmainの9bdf42b。今回は [PR #35](https://github.com/kajisho5/hljomr/pull/35)。プラグイン化は保留。
 

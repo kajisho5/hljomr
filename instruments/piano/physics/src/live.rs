@@ -16,6 +16,7 @@ mod radiation;
 mod reduction;
 mod resonance;
 mod scale;
+mod soft;
 mod treble;
 mod voicing;
 use horizon::{Course, Field, Flags};
@@ -537,6 +538,7 @@ pub struct Live {
     crown: treble::Crown,
     wood: concert::Wood,
     paths_mask: u8,
+    soft_tone: bool,
     decay_mask: u8,
     #[cfg(feature = "decay-probe")]
     probe: [f64; 3],
@@ -598,6 +600,7 @@ impl Live {
             crown: treble::Crown::new(dt),
             wood: concert::Wood::new(dt),
             paths_mask: 0,
+            soft_tone: false,
             decay_mask: 0,
             #[cfg(feature = "decay-probe")]
             probe: [1.; 3],
@@ -931,6 +934,9 @@ impl Live {
             k.hammer_mass = settings.hammer_mass;
             k.string = settings.string;
             Self::age(k, b, self.wear, self.dt);
+            if self.soft_tone && self.afterglow & 64 != 0 && self.study != 0 {
+                soft::voice(k, b, self.dt, self.wear, self.decay_mask);
+            }
             if self.afterglow & 1 != 0 {
                 afterglow::second(k, b, self.wear, self.dt);
             }
@@ -1010,6 +1016,15 @@ impl Live {
                 if self.decay_mask & 1 != 0 {
                     decay::third(b, key);
                 }
+            }
+            if changed && self.soft_tone && self.afterglow & 64 != 0 && self.study != 0 {
+                soft::voice(
+                    &mut self.piano.keys[i],
+                    b,
+                    self.dt,
+                    self.wear,
+                    self.decay_mask,
+                );
             }
         }
         if let Some(s) = self.piano.keys[i].stroke.as_mut() {

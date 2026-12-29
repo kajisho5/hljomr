@@ -6,43 +6,38 @@ HLJOMR is a research project exploring how musical instruments produce sound. Th
 
 When a hammer strikes a string, vibration travels through the bridge to the soundboard. The soundboard can set other strings in motion, even when their keys are untouched. Nocturne Lab simulates this interaction and explores how microphone position and the player's posture affect what a listener hears. Recordings of a real piano serve as references for evaluating the synthesized sound.
 
-[Experiment index](instruments/piano/live-wasm/study/README.md) · [Measurements for all 88 keys](instruments/piano/live-wasm/study/decay/keys.csv) · [Real-time performance](docs/PERFORMANCE.md)
+[Experiment index](instruments/piano/live-wasm/study/README.md) · [Measurements for all 88 keys](instruments/piano/live-wasm/study/soft/keys.csv) · [Real-time performance](docs/PERFORMANCE.md)
 
 The research notes and technical guides linked below are in Japanese. The measurement tables use English column names.
 
 ## Research findings
 
-### How differently can two adjacent notes decay?
+### How does a softly struck note fade?
 
-In a recording of a grand piano struck hard, the fundamental of G6 still rings clearly after one second, while G♯6 has faded. Model 900 had the order reversed. Model 1000 adjusts the tuning spread and damping of the strings that share a key. It also changes how long the third string rings after a soft strike.
+On a soft G6, model 1000 came close to the recorded level after one second, then rang too long. Model 1100 lets the third string of the three-string unison decay faster on soft strikes. The fundamental came closer to the recording in all 11 windows starting at or after one second.
 
-| Fundamental about one second after a hard strike | Recording | Model 900 | Model 1000 |
-|---|---:|---:|---:|
-| G6 | −13.49 dB | −26.92 dB | −15.28 dB |
-| G♯6 | −34.96 dB | −24.57 dB | −30.23 dB |
+To study the metallic edge of treble notes, we measured the overtones at the attack and again as the sound faded. Increasing losses across all higher partials softened the attack but thinned the sustain. On selected keys, we now let the third partial ring longer.
 
-The levels cover 880–1,040 ms after the strike, relative to the first 20–180 ms of each note. Across both keys, three velocities, and 19 time windows extending to 2.36 seconds, mean absolute error fell from **5.88 dB to 3.87 dB**. Soft strikes on G6 still ring too long toward the end.
+| Mean absolute error against the recording | Model 1000 | Model 1100 |
+|---|---:|---:|
+| Soft G6, fundamental from one second onward | 5.07 dB | 2.84 dB |
+| Soft F5–C8, decay of the fundamental | 8.33 dB | 7.74 dB |
+| F5–C8, overtone ratio across three dynamics | 5.90 dB | 5.20 dB |
+| Full keyboard, overtone ratio across three dynamics | 5.18 dB | 4.92 dB |
 
-### Treble harmonics and the full keyboard
+Lower values indicate a closer match. We tracked soft notes across 32 keys in 19 windows per key, ending 2.36 seconds after onset. In the 386 windows where the recorded fundamental exceeded the background by at least 10 dB, the error fell from 6.16 dB to 5.43 dB.
 
-We adjusted the contribution of the second and higher partials to the radiated sound by register and strike velocity. The table shows mean absolute errors. Lower values indicate a closer match to the recordings.
+We measured all 88 keys at three velocities. Excluding nine missing, duplicate or pitch-ambiguous recordings left 255 comparisons. Of 95 treble cases, 66 improved on the overtone ratio, 23 worsened and six were unchanged. The same piano recordings informed the adjustments and the evaluation. Listening tests for perceived harshness and validation on another piano are still needed.
 
-| Measurement | Cases | Model 900 | Model 1000 |
-|---|---:|---:|---:|
-| Harmonic ratio in the treble (F5–C8) | 95 | 6.40 dB | 5.90 dB |
-| Harmonic ratio in the highest register (B6–C8) | 41 | 7.91 dB | 7.18 dB |
-| Harmonic ratio across the keyboard | 255 | 5.36 dB | 5.18 dB |
-| Relative level about one second after the strike across the keyboard | 255 | 4.28 dB | 4.17 dB |
-
-Of 88 keys at three velocities, nine cases were excluded because of missing recordings, duplicates, or uncertain pitch. Harmonic ratio error fell in 58 treble cases, rose in 32, and stayed the same at the reported precision in five. The recordings also informed the tuning of the model. Listening tests and validation on a second piano are still pending.
-
-[Methods and results for experiments 907–1000](instruments/piano/live-wasm/study/decay/README.md) · [Note comparisons](instruments/piano/live-wasm/study/decay/focus.csv) · [Recording selection](instruments/piano/live-wasm/study/reduction/BALANCE.md)
+[Methods and results for experiments 1001–1100](instruments/piano/live-wasm/study/soft/README.md) · [String termination and resonance](instruments/piano/live-wasm/study/soft/BOUNDARIES.md) · [Earlier G6 and G♯6 study](instruments/piano/live-wasm/study/decay/README.md) · [Recording selection](instruments/piano/live-wasm/study/reduction/BALANCE.md)
 
 ### Repeated strikes on all 88 keys
 
-During free vibration, the engine reuses data arranged in groups of four keys across consecutive audio blocks. Every output sample matched the original calculation. Over six runs at 48 kHz with 128-sample blocks, the median of the mean processing times fell from 0.659 ms to 0.643 ms. The number of blocks exceeding the 2.67 ms deadline rose from 97 to 102 out of 9,000. Performance on physical audio devices remains unverified. In a [second test with 25 combinations of strike velocity and timing](instruments/piano/live-wasm/study/decay/speed.csv), 14 cases ran faster, but the overall average was nearly unchanged at 0.687 ms before and 0.689 ms after the change.
+The engine stores each string position once and adjusts the amount of work per audio callback during hammer contact. With model 1100 on both sides of the optimization, the output matched sample for sample.
 
-We also struck all 88 keys together 270 times using a virtual audio output. The two- and four-microphone duet setups each played 23,760 notes without interpolation or gaps in playback.
+We ran ten paired trials at 48 kHz in blocks of 128 samples. For each block position following a strike, we estimated the typical processing time. The median of the peaks across these positions fell from 2.16 ms to 2.05 ms. The number of blocks exceeding the 2.67 ms deadline rose from 422 to 481 out of 15,000. In [25 additional tests with different velocities and intervals](instruments/piano/live-wasm/study/soft/speed.csv), misses fell from 97 to 71 out of 10,000. Performance on physical audio hardware remains unverified.
+
+With a virtual audio device, 270 strikes on all 88 keys produced 23,760 notes per run with no interpolation or gaps in either the two- or four-microphone setup. The four-microphone run took 35.95 seconds for 36 seconds of audio in isolation and 64.66 seconds while a separate full-keyboard analysis was running.
 
 ## Run the tests
 
@@ -56,7 +51,7 @@ cargo test --locked --offline --all-features --release \
 
 For the browser engine, see the [WebAssembly build and verification guide](instruments/piano/live-wasm/README.md). If you have sccache installed, set `RUSTC_WRAPPER=sccache` to reuse compilation results across builds.
 
-The listening room requires access. Authorized users can [compare models 900 and 1000](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1000) or [run the 88-key stress test](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1000&listen=duet&live=burst).
+The listening room requires access. Compare models 1000 and 1100 with [a soft G6](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1100) or [a loud D6](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1100&strike=bright), or [run the 88-key stress test](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1100&listen=duet&live=burst).
 
 ## Code and documentation
 
