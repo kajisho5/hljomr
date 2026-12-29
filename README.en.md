@@ -12,6 +12,12 @@ The research notes and technical guides linked below are in Japanese. The measur
 
 ## Research findings
 
+### Tuning and attack across all 88 keys
+
+With A4 set to 440 Hz, model 1527 produced a spectral peak at 440.03 Hz. After aligning A4, the model was a median 7.8 cents higher than one recorded grand across 11 keys from C2 to B2. From C3 through B5, the median difference in each octave was within 0.4 cents of zero. From C6 upward, the first 30 milliseconds stood out more as the following sound grew quieter.
+
+[Key-by-key results](instruments/piano/live-wasm/study/pitch1530/keys.md) · [Tuning chart and methods](instruments/piano/live-wasm/study/pitch1530/README.md)
+
 ### Voicing a key from its neighbours
 
 G♯5 still stood out in listening tests after model 1524 moved closer to the reference recording. For model 1527 we used the simulated output of G5 and A5 to calculate a target for G♯5. We then solved for a second-partial radiation gain and a bridge weight. At four velocities held out of calibration, the mean absolute deviation of the second partial from the midpoint of its neighbours fell from 7.87 to 0.28 dB. The initial sound level became slightly less even. Only G♯5 uses this correction.

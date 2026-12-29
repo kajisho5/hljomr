@@ -2120,6 +2120,40 @@ mod study_tests {
         }
     }
     #[test]
+    fn pitch_audit_1527() {
+        let mut p = Live::new(48000, 2., 1.).unwrap();
+        assert!(p.prepare_profile(1527));
+        for a in [440, 442] {
+            p.set_environment(20., 50., 0., a).unwrap();
+            for (i, b) in p.banks.iter().enumerate() {
+                let k = (i + 21) as u8;
+                let f = |g: f32| (0.5 * f64::from(g).sqrt()).asin() / (PI * p.dt);
+                let target = f64::from(a) * 2f64.powf((f64::from(k) - 69.) / 12.);
+                let mut voices = [f(b.spring[0]), f(b.spring[K]), f(b.side.third_spring())];
+                let strings = match k {
+                    21..=30 => 1,
+                    31..=48 => 2,
+                    _ => 3,
+                };
+                let voices = &mut voices[..strings];
+                voices.sort_by(f64::total_cmp);
+                let centre = voices.iter().product::<f64>().powf(1. / strings as f64);
+                let stretch = 1200. * Scale::stretch(k).log2();
+                let offset = 1200. * (centre / target).log2();
+                let span = voices[strings - 1] - voices[0];
+                // EXP250 adds a fixed treble rise over the stiffness stretch.
+                // Allow the small key-dependent stress and unison corrections.
+                let key = f64::from(k);
+                let extra = 7. * ease((key - 75.) / 9.) + 15. * ease((key - 95.) / 11.);
+                assert!((offset - stretch - extra).abs() < 0.55, "A={a}, key={k}");
+                assert!(span.is_finite() && span < 2., "A={a}, key={k}");
+                if std::env::var_os("HLJOMR_PITCH_CSV").is_some() {
+                    println!("pitch,{a},{k},{stretch:.6},{offset:.6},{span:.6}");
+                }
+            }
+        }
+    }
+    #[test]
     fn pitch_centre_and_silent_keys() {
         let mut p = Live::new(48000, 2., 1.).unwrap();
         p.registers(7);
