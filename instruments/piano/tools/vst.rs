@@ -96,15 +96,37 @@ const CHANGES_IN: Changes = Changes {
 };
 macro_rules! call{($p:ident,$($m:ident).+($($arg:expr),*))=>{((*(*$p).table).$($m).+)($p.cast(),$($arg),*)}}
 macro_rules! ok{($($a:tt)*)=>{assert_eq!(call!($($a)*),Answer::OK)}}
+mod concert_probe;
 fn main() {
     let mode = std::env::args().nth(1);
+    let concert = mode.as_deref() == Some("--concert");
+    let (size, voices, rate) = if concert {
+        let a = std::env::args()
+            .skip(2)
+            .map(|v| v.parse::<usize>().unwrap())
+            .collect::<Vec<_>>();
+        assert!(
+            a.len() == 3
+                && matches!(a[1], 0..=6 | 88)
+                && (1..=8192).contains(&a[0])
+                && (8000..=192000).contains(&a[2]),
+            "usage: check-vst --concert FRAMES NOTES(0..6 or 88) RATE"
+        );
+        (a[0], a[1], a[2])
+    } else {
+        (97, 0, 48000)
+    };
+    let rss = if concert { concert_probe::rss() } else { 0 };
+    let start = std::time::Instant::now();
     // SAFETY: open only our known local binary. The ABI source is the same one
     // used for the build. Release each acquired interface before unloading.
     unsafe {
-        let h = dlopen(
-            c"nocturne-lab/build/Nocturne Lab.vst3/Contents/x86_64-linux/Nocturne Lab.so".as_ptr(),
-            2,
-        );
+        let path = if concert {
+            c"nocturne-concert/build/Nocturne Concert.vst3/Contents/x86_64-linux/Nocturne Concert.so"
+        } else {
+            c"nocturne-lab/build/Nocturne Lab.vst3/Contents/x86_64-linux/Nocturne Lab.so"
+        };
+        let h = dlopen(path.as_ptr(), 2);
         assert!(!h.is_null());
         let symbol = |name: &std::ffi::CStr| {
             let f = dlsym(h, name.as_ptr());
@@ -135,15 +157,23 @@ fn main() {
         ok!(c, activate_bus(EVENT, INPUT, 0, 1));
         ok!(c, activate_bus(AUDIO, OUTPUT, 0, 1));
         let mut setup = ProcessSetup {
-            mode: OFFLINE,
+            mode: if concert { REALTIME } else { OFFLINE },
             sample_size: SAMPLE_32,
-            max_frames: 97,
-            rate: 48000.,
+            max_frames: size as i32,
+            rate: rate as f64,
         };
         ok!(p, setup_processing(&mut setup));
         ok!(c, set_active(1));
-        assert_eq!(call!(p, latency()), 576);
-        if let Some(mode) = mode {
+        if concert {
+            println!(
+                "load_ms={:.3} base_kib={rss} prepared_kib={} latency={}",
+                start.elapsed().as_secs_f64() * 1000.,
+                concert_probe::rss(),
+                call!(p, latency())
+            );
+            concert_probe::run(p, size, voices, rate);
+        } else if let Some(mode) = mode {
+            assert_eq!(call!(p, latency()), 576);
             assert_eq!(mode, "--velocity");
             let mut pedal = 0;
             ok!(m, assignment(0, 0, 64, &mut pedal));
@@ -164,6 +194,7 @@ fn main() {
                 }
             }
         } else {
+            assert_eq!(call!(p, latency()), 576);
             let expected = std::fs::read("results/host.f32").unwrap();
             assert_eq!(expected.len(), 3 * 115200 * 4);
             for (trial, depth) in [0u8, 64, 127].into_iter().enumerate() {

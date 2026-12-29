@@ -24,6 +24,7 @@ impl Live {
                 | 1527
                 | 1531
                 | 1750
+                | 1759
         ) {
             return false;
         }
@@ -51,10 +52,12 @@ impl Live {
             && self.scale_voice(u32::from(model >= 1500))
             && self.c5_voice(match model {
                 1509 => 1,
-                1512 | 1518 | 1524 | 1527 | 1531 | 1750 => 2,
+                1512 | 1518 | 1524 | 1527 | 1531 | 1750 | 1759 => 2,
                 _ => 0,
             })
-            && self.register_voice(if model == 1750 {
+            && self.register_voice(if model == 1759 {
+                u32::from(super::register_voice::EVEN_READOUT)
+            } else if model == 1750 {
                 u32::from(super::register_voice::REFINED)
             } else if model == 1531 {
                 u32::from(super::register_voice::EXACT)
@@ -452,4 +455,25 @@ fn action_profile_preserves_pitch_and_resets() {
     assert_eq!(old, snapshot(&p));
     assert!(p.prepare_profile(1750));
     assert_eq!(current, snapshot(&p));
+}
+
+#[test]
+fn audition_1759_is_reversible_and_does_not_retune() {
+    let mut p = Live::new(48000, 2., 1.).unwrap();
+    let render = |p: &mut Live, profile| {
+        assert!(p.prepare_profile(profile));
+        p.silence();
+        let freq = p.banks[85 - 21].frequency;
+        assert!(p.score_on(85, 80));
+        let mut data = vec![[0.; 3]; 8192];
+        p.process(&mut data);
+        assert!(data.iter().flatten().all(|x| x.is_finite()));
+        (freq, data)
+    };
+    let (freq, before) = render(&mut p, 1750);
+    let (other, after) = render(&mut p, 1759);
+    assert_eq!(freq, other);
+    assert!(after.iter().zip(&before).any(|(a, b)| a != b));
+    let (_, back) = render(&mut p, 1750);
+    assert!(before == back);
 }

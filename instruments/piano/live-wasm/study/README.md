@@ -1,11 +1,13 @@
 # ピアノ研究の実験一覧
 
-[プロジェクト](../../../../README.md) ｜ [試奏室1531](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1531) ｜ [変更履歴](../../../../docs/HANDOFF.md)
+[プロジェクト](../../../../README.md) ｜ [試奏室（所有者限定）](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/) ｜ [変更履歴](../../../../docs/HANDOFF.md)
 
 実験番号は測定条件を含む。試奏室では比較用にまとめたモデルを選べる。過去の録音比較のうち、801以降は欠測と保留を合わせた9条件を評価対象から外している。
 
 |実験|主題と測定記録|
 |---|---|
+|1760|[Nocturne ConcertのVST3試作](../../nocturne-concert/DESIGN.md) ｜ [検査ホストによる測定](../../../../docs/PERFORMANCE.md#concert-1760)|
+|1759|[隣の鍵との音色の段差と1,161演奏の比較](timbre1759/README.md) ｜ [調整前](timbre1759/grid.csv) ｜ [調整後](timbre1759/post.csv)|
 |1758|[原音・客席・マイクの聴き分けとC6の測定](listening1758/README.md)|
 |1757|[試奏室の動作検査と再生の修正](corpus1754/room.md)|
 |1754〜1756|[9年分の再打鍵と長時間再生](corpus1754/README.md) ｜ [年別集計](corpus1754/results.md)|

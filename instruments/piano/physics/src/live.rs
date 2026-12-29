@@ -562,6 +562,7 @@ pub struct Live {
     register_voice: u8,
     exact_pitch: bool,
     refined: bool,
+    even_readout: bool,
     c5: c5::Trial,
     #[cfg(feature = "decay-probe")]
     trial_material: material::Trial,
@@ -640,6 +641,7 @@ impl Live {
             register_voice: 0,
             exact_pitch: false,
             refined: false,
+            even_readout: false,
             c5: c5::Trial::OFF,
             #[cfg(feature = "decay-probe")]
             trial_material: material::Trial::default(),
@@ -1036,6 +1038,9 @@ impl Live {
                 register_voice::observe(self.register_voice, b, k.midi);
                 if self.refined {
                     action::voice(b, k.midi, 0.5, 0.5);
+                    if self.even_readout {
+                        action::even_readout(b, k.midi);
+                    }
                 }
             }
             table.pickup = [b.second, b.lobe];

@@ -12,6 +12,20 @@ The research notes and technical guides linked below are in Japanese. The measur
 
 ## Research findings
 
+### How smoothly does the tone change from key to key?
+
+When we played C6, C♯6 and D6 at matching velocities, C♯6 stood out. In model 1759 we adjusted the direct sound of 14 keys. The ratio of high to low frequency energy on C♯6 went from 11.04 dB above the average of its neighbors to 8.82 dB above it. On G♯6, the decay came closer to its neighbors while the attack moved further away.
+
+We rendered one excerpt from each of 1,161 performances with both models. The selected measure moved in the intended direction in 1,075 excerpts. Resonance from earlier notes can change the result. The listening room opens on model 1759 and lets you replay the same four seconds with either voicing.
+
+[Listening room (owner only)](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/) · [Measurements and follow-up tests](instruments/piano/live-wasm/study/timbre1759/README.md)
+
+### VST3 size and processing time
+
+Nocturne Concert 0.2.0 is a VST3 prototype that switches between models 1750 and 1759. The unpacked plugin measures 1.44 MB on Windows x64, 2.89 MB for the universal macOS build and 1.55 MB on Linux x64. We verified stereo output in a Linux x64 test host. The plugin reports 12 ms of latency at 48 kHz. Even six-note chords sometimes exceeded the processing deadline on the shared machine. Testing in a DAW with an audio device is still pending.
+
+[Build sizes and test coverage](instruments/piano/nocturne-concert/DESIGN.md) · [Processing time and memory](docs/PERFORMANCE.md#concert-1760)
+
 ### Where you listen matters
 
 We routed the same C6 strike to the direct output, three audience positions and a microphone pair. In a simulated 16 × 22 m hall, the first sound reached the front, middle and back seats about 19, 29 and 39 ms after the key press. The listening room also lets you move left or right, solo a microphone and adjust each channel’s stereo pan.
@@ -30,7 +44,7 @@ In a comparison using one excerpt from each performance, early releases cancelle
 
 Near D♯6, model 1750 reduces a resonance excited by the hammer. An octave higher, it softens the initial surge of the direct sound. Across 88 keys and four test conditions, the largest level change relative to model 1531 between 180 and 450 ms after key-down was 0.21 dB.
 
-On repeated notes, the model briefly increases string losses when the two strikes are likely to reinforce each other. We grouped medium-velocity repeats in a performance of *La Campanella* by estimated phase. The gap between the groups’ median levels near the fundamental fell from 7.62 to 5.78 dB on D♯6 and from 6.36 to 4.23 dB on D♯7. Some intervals still produce a deeper dip, so 1531 remains the default.
+On repeated notes, the model briefly increases string losses when the two strikes are likely to reinforce each other. We grouped medium-velocity repeats in a performance of *La Campanella* by estimated phase. The gap between the groups’ median levels near the fundamental fell from 7.62 to 5.78 dB on D♯6 and from 6.36 to 4.23 dB on D♯7. Some intervals still produce a deeper dip.
 
 [Compare the models (owner only)](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1750&note=87&strike=medium) · [Measurements for all 88 keys](instruments/piano/live-wasm/study/action1750/results.md) · [Key materials and clearance tests](instruments/piano/live-wasm/study/action1750/README.md)
 
@@ -42,7 +56,7 @@ At a constant velocity, the fourth strike on D♯7 was 5.43 dB louder than the f
 
 ### Aligning the fundamentals with equal temperament
 
-The listening room now opens on model 1531. Choose A4 at 440 or 442 Hz. The strings for each key and the auxiliary vibrations near the fundamental share a tuning target. The bridge feeds less energy back into the fundamental. Higher partials retain the effects of string stiffness.
+Model 1531 supports A4 at 440 or 442 Hz. The strings for each key and the auxiliary vibrations near the fundamental share a tuning target. The bridge feeds less energy back into the fundamental. Higher partials retain the effects of string stiffness.
 
 For medium strikes across all 88 keys at A4 = 440 Hz, the median absolute deviation of the peak near the fundamental fell from 2.825 to 0.034 cents. The decay also changed. On C♯6, the level from 180 to 450 milliseconds after the strike rose by about 6.7 dB.
 

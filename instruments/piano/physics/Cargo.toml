@@ -63,3 +63,7 @@ required-features = ["live"]
 [[example]]
 name = "repertoire"
 required-features = ["live"]
+
+[[example]]
+name = "tone_audit"
+required-features = ["live"]
