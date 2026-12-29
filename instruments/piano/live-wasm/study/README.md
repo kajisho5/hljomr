@@ -6,6 +6,7 @@
 
 |実験|主題と測定記録|
 |---|---|
+|1528〜1530|[全88鍵の調律と高音の強さ](pitch1530/README.md) ｜ [鍵別の測定表](pitch1530/keys.md) ｜ [調律曲線](pitch1530/tuning.svg)|
 |1525〜1527|[両隣の鍵から整音係数を求める](continuity1527/README.md) ｜ [半音間の変化](continuity1527/comparison.csv)|
 |1519〜1524|[F♯5からA5のつながりとC6からの打音](treble1524/README.md) ｜ [高い倍音の変化](treble1524/boundary.svg) ｜ [半音別](treble1524/steps.csv)|
 |1513〜1518|[C3の音程感、C4からの金属感とF♯5の余韻](registers1518/README.md) ｜ [減衰の比較](registers1518/comparison.svg) ｜ [条件](registers1518/index.csv)|

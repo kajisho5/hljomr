@@ -1,4 +1,4 @@
-// Read tuples [key,velocity,loss,split,gain,noteOffBlock]. Stream three radiators.
+// Read tuples [key,velocity,loss,split,gain,noteOffBlock,pedal?,pitch?]. Stream three radiators.
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const [path,model,count]=process.argv.slice(2);
 const switches = new Map([
@@ -18,7 +18,7 @@ const bands = new Map([["pickupBand",2], ["bridgeBand",1], ["pilot",15], ["wide"
 const profile = model==="continuityProbe" ? 1524 : (model==="tailSpacing" || bands.has(model)) ? 1512 :
   model==="probe" ? 900 : model==="no64" || switches.has(model) ? 1500 : +model;
 const wasm=new WebAssembly.Module(fs.readFileSync(path));
-for(const [key,v,loss,split,gain,off,pedal=0] of JSON.parse(fs.readFileSync(0,"utf8"))){
+for(const [key,v,loss,split,gain,off,pedal=0,pitch=0] of JSON.parse(fs.readFileSync(0,"utf8"))){
   const p=new WebAssembly.Instance(wasm).exports, ptr=p.init(48000,2,1);
   assert(ptr && p.prepare_profile(profile) && p.action(0,.15,.25));
   if(bands.has(model))assert(p.register_voice(bands.get(model)));
@@ -34,6 +34,7 @@ for(const [key,v,loss,split,gain,off,pedal=0] of JSON.parse(fs.readFileSync(0,"u
   const samples=new Float32Array(p.memory.buffer,ptr,384);
   const data=new Float32Array(count*384);
   if (pedal) p.event(64,0,pedal);
+  if(pitch) assert(p.environment(20,50,0,pitch));
   p.event(1,key,v);
   if(model==="continuityProbe" && gain!==1)assert(p.soft_probe(key,2,gain,1));
   for(let i=0;i<count;i++){
