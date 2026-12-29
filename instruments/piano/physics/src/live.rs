@@ -1382,47 +1382,55 @@ impl Live {
             }
         } else {
             for (b, k) in self.banks.iter_mut().zip(p.keys.iter_mut()) {
-                let mut target =
-                    if k.held || k.captured || k.midi >= if b.mechanism { 90 } else { 89 } {
-                        0.
-                    } else {
-                        rest
-                    };
-                if f.on(94) {
-                    target += b.course.half * target * (1. - target) * 4.;
-                }
-                if f.on(96) && self.field.tail > p.pedal as f32 {
-                    target *= 1. - 0.32 * (f64::from(self.field.tail) - p.pedal);
-                }
-                if f.on(98) && k.captured && !k.held {
-                    target = 0.028 * (1. - p.pedal);
-                }
-                if target != k.env {
-                    let next = k.env
-                        + (target - k.env).clamp(
-                            -dt / 0.007,
-                            dt * b.release * if f.on(95) { 1. + 0.018 * closing } else { 1. }
-                                / if b.mechanism {
-                                    0.022 - 0.00008 * f64::from(k.midi - 21)
-                                } else {
-                                    0.018
-                                },
-                        );
-                    if k.env < 0.68 && next >= 0.68 {
-                        self.knocks[1].v += 0.00019 * b.release as f32;
+                // A held key with an already raised damper has zero target
+                // even during half pedal, sostenuto and pedal transitions.
+                // Keep speed loss and the emergency cut active.
+                let mut loss = if k.held && k.env == 0. {
+                    b.speed_loss + if p.tick < k.cut_until { 50. } else { 0. }
+                } else {
+                    let mut target =
+                        if k.held || k.captured || k.midi >= if b.mechanism { 90 } else { 89 } {
+                            0.
+                        } else {
+                            rest
+                        };
+                    if f.on(94) {
+                        target += b.course.half * target * (1. - target) * 4.;
                     }
-                    k.env = next;
-                }
-                let mut loss = (50. * k.env * k.env) as f32
-                    + b.speed_loss
-                    + if p.tick < k.cut_until { 50. } else { 0. };
-                if f.on(95) && closing > 0. {
-                    loss *= 1. + 0.012 * closing as f32 * k.env as f32;
-                }
-                if f.on(93) && k.env > 0. {
-                    let speed = (b.delta[0] / dt as f32).abs();
-                    loss *= 0.87 + 0.32 / (1. + speed * 4.);
-                }
+                    if f.on(96) && self.field.tail > p.pedal as f32 {
+                        target *= 1. - 0.32 * (f64::from(self.field.tail) - p.pedal);
+                    }
+                    if f.on(98) && k.captured && !k.held {
+                        target = 0.028 * (1. - p.pedal);
+                    }
+                    if target != k.env {
+                        let next = k.env
+                            + (target - k.env).clamp(
+                                -dt / 0.007,
+                                dt * b.release * if f.on(95) { 1. + 0.018 * closing } else { 1. }
+                                    / if b.mechanism {
+                                        0.022 - 0.00008 * f64::from(k.midi - 21)
+                                    } else {
+                                        0.018
+                                    },
+                            );
+                        if k.env < 0.68 && next >= 0.68 {
+                            self.knocks[1].v += 0.00019 * b.release as f32;
+                        }
+                        k.env = next;
+                    }
+                    let mut loss = (50. * k.env * k.env) as f32
+                        + b.speed_loss
+                        + if p.tick < k.cut_until { 50. } else { 0. };
+                    if f.on(95) && closing > 0. {
+                        loss *= 1. + 0.012 * closing as f32 * k.env as f32;
+                    }
+                    if f.on(93) && k.env > 0. {
+                        let speed = (b.delta[0] / dt as f32).abs();
+                        loss *= 0.87 + 0.32 / (1. + speed * 4.);
+                    }
+                    loss
+                };
                 let port = usize::from(k.midi >= 77);
                 let xb = project(&b.projection, &panel) + ends[port];
                 let displacement =
