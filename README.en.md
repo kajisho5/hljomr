@@ -12,6 +12,16 @@ The research notes and technical guides linked below are in Japanese. The measur
 
 ## Research findings
 
+### Why does F♯5 fade so quickly?
+
+Even with the key held, a medium F♯5 lost much of its sound after about two seconds in model 1512. For F5 through G5, model 1518 narrows the spacing of a pair of strings and reduces damping of the fundamental while preserving the mean pitch of all three strings. At 1.9 seconds the level rose from −34.3 to −26.3 dB relative to the first window. The recording measured −21.4 dB. Its earlier swell near 0.7 seconds remains difficult to reproduce.
+
+![Relative level of a held F♯5 at velocity 76. The recording is in dark blue, model 1512 in orange and 1518 in green.](instruments/piano/live-wasm/study/registers1518/comparison.svg)
+
+We tested 35 keys from B2 to A5 at three velocities. Adjusting the coupling between strings and bridge reduced the mean absolute error in the high-frequency energy ratio from 8.90 to 5.24 dB across C4–A♯4. Across D5–G5, partials 5–7 moved closer to the recording while partials 8–10 moved further away. At C3, the fundamental peaked near 131 Hz in both the recording and the model. We boosted the second partial to strengthen the pitch cue. The high-frequency ratio error grew across C3–F♯3, so 1518 remains an experimental option.
+
+[Compare 1512 and 1518 (restricted access)](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1518&note=78&strike=medium) · [Experiments 1513–1518 and methods](instruments/piano/live-wasm/study/registers1518/README.md)
+
 ### The decay and upper partials of C5
 
 On a medium strike, the fundamental of C5 fades and then swells again. The first dip occurred 525 ms after onset in the recording and 1,475 ms in model 1500. Model 1512 brought it to 575 ms by changing the frequency separation and the distribution of the hammer impulse while preserving the geometric mean pitch of the three strings.

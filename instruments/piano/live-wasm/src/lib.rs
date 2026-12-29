@@ -343,3 +343,8 @@ pub extern "C" fn c5_probe(width: f64, angle: f32, read: f32) -> bool {
             .is_some_and(|p| p.live.c5_probe(width, angle, read))
     })
 }
+
+#[no_mangle]
+pub extern "C" fn register_voice(mask: u32) -> bool {
+    VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|p| p.live.register_voice(mask)))
+}
