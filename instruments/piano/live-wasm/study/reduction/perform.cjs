@@ -1,11 +1,12 @@
 // Compare every interleaved sample. Only measurements leave this process.
 const fs = require("node:fs"), assert = require("node:assert/strict");
-const frame = process.argv.includes("--1200");
+const phase = process.argv.includes("--1300");
+const frame = phase || process.argv.includes("--1200");
 const soft = frame || process.argv.includes("--1100");
 const decay = soft || process.argv.includes("--1000");
 const paths = decay || process.argv.includes("--900");
 const balanced = paths || process.argv.includes("--801");
-const [current, prior] = process.argv.slice(2).filter(f=>f!=="--801" && f!=="--900" && f!=="--1000" && f!=="--1100" && f!=="--1200").map(p=>new WebAssembly.Module(fs.readFileSync(p)));
+const [current, prior] = process.argv.slice(2).filter(f=>f!=="--801" && f!=="--900" && f!=="--1000" && f!=="--1100" && f!=="--1200" && f!=="--1300").map(p=>new WebAssembly.Module(fs.readFileSync(p)));
 function source(wasm) {
   const m = new WebAssembly.Instance(wasm).exports;
   const p = m.init(48000, 2, 1);
@@ -19,6 +20,7 @@ function source(wasm) {
   if(decay) assert(m.decay(3) && !m.decay(4));
   if(soft) assert(m.soft_tone(1) && !m.soft_tone(2));
   if(frame) assert(m.frame(7) && !m.frame(8));
+  if(phase) assert(m.phase(1) && !m.phase(2));
   return [m, new Float32Array(m.memory.buffer,p,384)];
 }
 const keys=Array.from({length:88},(_,i)=>21+i);

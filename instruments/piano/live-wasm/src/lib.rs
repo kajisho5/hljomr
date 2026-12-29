@@ -245,3 +245,41 @@ pub extern "C" fn receiver_motion(key: u8) -> f64 {
             .map_or(f64::NAN, |v| v.live.receiver_motion(key))
     })
 }
+
+#[no_mangle]
+pub extern "C" fn phase(value: u32) -> bool {
+    VOICE.with_borrow_mut(|s| s.as_mut().is_some_and(|p| p.live.phase(value)))
+}
+
+#[cfg(feature = "phase-probe")]
+#[no_mangle]
+pub extern "C" fn phase_probe(a: f64, b: f64, c: f64, d: f64) -> bool {
+    VOICE.with_borrow_mut(|s| s.as_mut().is_some_and(|p| p.live.phase_probe([a, b, c, d])))
+}
+
+#[cfg(feature = "phase-probe")]
+thread_local! {
+    static TRACE: RefCell<[[f32;15];BLOCK]>=const {RefCell::new([[0.;15];BLOCK])};
+}
+#[cfg(feature = "phase-probe")]
+#[no_mangle]
+pub extern "C" fn trace(key: u8) -> *const f32 {
+    VOICE.with_borrow_mut(|s| {
+        let Some(p) = s.as_mut() else {
+            return std::ptr::null();
+        };
+        p.live.trace_key = key;
+        TRACE.with_borrow_mut(|rows| {
+            for (row, y) in rows.iter_mut().zip(&mut p.output) {
+                p.live.process(std::slice::from_mut(y));
+                row[..6].copy_from_slice(&p.live.trace);
+                row[6..9].copy_from_slice(y);
+                row[9..12].copy_from_slice(&p.live.last_paths[0]);
+                for i in 0..3 {
+                    row[12 + i] = p.live.last_paths[3][i] + p.live.last_paths[7][i];
+                }
+            }
+            rows[0].as_ptr()
+        })
+    })
+}
