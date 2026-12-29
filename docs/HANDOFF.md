@@ -1,8 +1,21 @@
 # HLJOMR 引き継ぎ
 
-2026年12月29日 JST ｜ CHG-145〜148 ｜ I-029 ｜ EXP-PNO-1001〜1100
+2026年12月29日 JST ｜ CHG-149〜152 ｜ I-030 ｜ EXP-PNO-1101〜1200
 
 ## ここから再開
+
+試奏室は本人限定の第39版 fdce86e。[和音](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1200)・[D6強打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1200&strike=bright)・[G6弱打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1200&strike=soft)で1100と1200を比較できる。プラグイン化は保留。
+
+[全100件](../instruments/piano/live-wasm/study/frame/index.csv) · [測定条件と再現方法](../instruments/piano/live-wasm/study/frame/README.md) · [88鍵](../instruments/piano/live-wasm/study/frame/keys.csv) · [高速化の記録](PERFORMANCE.md)
+
+- CHG-149　弦端の反力を駒と共有するフレームを追加。アグラフとカポバーを6モードの両側から駆動。2095 HzがC7の余韻を削るので周波数を再配置し、結合を弱めた。弦端や金具の個体実測はない。24和音条件で後半の単音和に対する残差の変化は平均絶対値0.115 dB。受動弦の変化は小さい。実録和音と聴感は未検証。
+- CHG-150　駒の結合を調整するだけでは弱打を損なうので第2部分音の励起も校正。高域の倍音比は95条件で誤差5.2035→4.8325 dB。改善46、悪化47、同値2。D6強打の出だしは7.63→5.05 dB、200 ms後は9.29→15.19 dB。初期化の検査は旧版で失敗し、実装後に通過。調整にも使った1台の録音で、別個体は未確認。
+- CHG-151　完全に上がったダンパーの押鍵中の再計算を省いた。07355ccとd8ecb8bで35組の全標本一致。期限超過は周期・強度を変えた25条件で136→82回、固定10組では159→166回。全条件での高速化は未確認。6レートとペダル等25条件、完全消音を確認。
+- CHG-152　本人限定の試奏室と日英のREADMEを更新。Rust 69+6+2、共通Rust 7、共通JS 26、初期化20通り、手弾き、A/B、停止・再開、MIDI完走。仮想出力の連打は2・4マイクで各23,760打、補間と途中の無音ゼロ。MIDIの準備は単独で約2.13秒、解析と同時で約14.86秒。実ブラウザはプレビュー中継4173がタイムアウト。実機未確認。
+
+次の番号は1201。D6の追加48条件では駒の結合と定数損失だけで出だしと200 ms後の両目標に届かなかった。まず第2部分音の弦速度・駒反力・響板・マイク出力を同じ時刻で記録し、位相による相殺と実際の減衰を分ける。実測と仮説を区別する。高速化のみを戻す場合はd8ecb8bを取り消す。全体を戻す場合は統合コミットをrevertしてc9c9d1b相当へ、試奏室は第38版c023c4aへ戻す。
+
+## 実験1100終了時点
 
 [試奏室のG6弱打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1100)・[D6強打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1100&strike=bright)は本人限定の第38版 c023c4a。1000と1100を比較できる。前回のmainは4961df3。プラグイン化は保留。
 
