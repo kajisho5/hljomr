@@ -110,6 +110,7 @@ if __name__ == "__main__":
     settings = {
         "1527": [(440, 76), (440, 38), (440, 115), (442, 76)],
         "1531": [(440, 76), (440, 38), (440, 115), (442, 76)],
+        "1750": [(440, 76), (440, 38), (440, 115), (442, 76)],
         "1400": [(440, 76)],
     }[model]
     cols = [
@@ -133,7 +134,7 @@ if __name__ == "__main__":
         )
     out = csv.writer(sys.stdout, lineterminator="\n")
     out.writerow(cols)
-    keys = range(21, 109) if model == "1531" else range(108, 20, -1)
+    keys = range(21, 109) if model in ("1531", "1750") else range(108, 20, -1)
     pairs = [(k, v, hz) for hz, v in settings for k in keys]
     with ThreadPoolExecutor(3) as pool:
         for rr in pool.map(batch, [pairs[i : i + 8] for i in range(0, len(pairs), 8)]):

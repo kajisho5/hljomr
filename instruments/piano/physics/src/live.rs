@@ -2,6 +2,7 @@
 use super::{J, K, Key, Piano, Voicing, climate::Climate};
 use std::f64::consts::PI;
 
+mod action;
 mod afterglow;
 mod c5;
 mod concert;
@@ -63,6 +64,7 @@ struct Bank {
     pickup: radiation::Pickup,
     bloom: voicing::Bloom,
     speed_loss: f32,
+    overlap: f32,
     impulse: f32,
     side: scale::Satellites,
     course: Course,
@@ -269,6 +271,11 @@ impl Bank {
             return false;
         }
         let h = dt / f64::from(sub);
+        // Additional loss only during the first 0.8 ms of a restrike.
+        if self.overlap != 0. && (tick.saturating_sub(s.tick) as f64) * h >= 0.0008 {
+            self.overlap = 0.;
+        }
+        let loss = loss + self.overlap;
         if tick <= s.tick {
             self.landing = s.hit as f32;
             self.refresh_winding();
@@ -554,6 +561,7 @@ pub struct Live {
     scale_voice: bool,
     register_voice: u8,
     exact_pitch: bool,
+    refined: bool,
     c5: c5::Trial,
     #[cfg(feature = "decay-probe")]
     trial_material: material::Trial,
@@ -631,6 +639,7 @@ impl Live {
             scale_voice: false,
             register_voice: 0,
             exact_pitch: false,
+            refined: false,
             c5: c5::Trial::OFF,
             #[cfg(feature = "decay-probe")]
             trial_material: material::Trial::default(),
@@ -732,6 +741,7 @@ impl Live {
             b.last_hit = None;
             b.released = None;
             b.speed_loss = 0.;
+            b.overlap = 0.;
         }
         for u in &mut self.extra {
             u.clear();
@@ -967,6 +977,7 @@ impl Live {
                 b.course.detune = 0.;
             }
             b.configure(&settings, self.dt);
+            b.overlap = 0.;
             b.second = self.concert.participation(k.midi);
             b.crown_gain =
                 (settings.radiation_gain / settings.string.mass * ease((midi - 76.) / 29.)) as f32;
@@ -1023,6 +1034,9 @@ impl Live {
             }
             if self.register_voice != 0 {
                 register_voice::observe(self.register_voice, b, k.midi);
+                if self.refined {
+                    action::voice(b, k.midi, 0.5, 0.5);
+                }
             }
             table.pickup = [b.second, b.lobe];
             if course_trial {
@@ -1109,6 +1123,7 @@ impl Live {
             return false;
         }
         let i = usize::from(key - 21);
+        self.banks[i].overlap = 0.;
         if velocity != 0 && self.piano.keys[i].stroke.is_some() {
             let b = &mut self.banks[i];
             self.projection.strike(key);
@@ -1162,8 +1177,12 @@ impl Live {
                 }
                 if f.on(69) {
                     if let Some(t) = b.released {
-                        let lift = 1. - (-age(t) / 0.006).exp();
-                        s.hit *= 0.72 + 0.28 * (lift / 0.64).min(1.);
+                        let elapsed = age(t);
+                        // Once lift reaches 0.64 the multiplier is exactly one.
+                        if elapsed < 0.007 {
+                            let lift = 1. - (-elapsed / 0.006).exp();
+                            s.hit *= 0.72 + 0.28 * (lift / 0.64).min(1.);
+                        }
                     }
                 }
                 if f.on(70) {
@@ -1188,7 +1207,9 @@ impl Live {
                     }
                     self.field.last_note = Some((key, now));
                 }
-                if f.on(100) {
+                // The moving contact already samples the string during compression.
+                // Do not predict its velocity from the treble state at key-down.
+                if f.on(100) && !(self.refined && key >= 77) {
                     s.hit *= 1. + 0.06 * (f64::from(b.delta[0]) / self.dt).clamp(-1., 1.);
                 }
                 if f.on(101) {
@@ -1249,6 +1270,14 @@ impl Live {
                     let tick = self.piano.tick;
                     let age = |t: u64| tick.saturating_sub(t) as f64 * dt;
                     if let Some(t) = b.last_hit {
+                        if self.refined && key > 78 {
+                            b.overlap = action::overlap(
+                                key,
+                                age(t),
+                                b.frequency[0],
+                                self.piano.keys[i].string.pad[0] as f32,
+                            );
+                        }
                         s.stiffness *= 1. + 0.16 * (-age(t) / 0.085).exp();
                     }
                     if let Some(t) = b.released {
@@ -1345,6 +1374,7 @@ impl Live {
             b.last_hit = None;
             b.released = None;
             b.speed_loss = 0.;
+            b.overlap = 0.;
             b.impact = 0.;
             b.contact_time = 0.;
             b.rebound = 0.;

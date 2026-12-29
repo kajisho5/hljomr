@@ -19,6 +19,7 @@ pub(super) const HIGH: u8 = ALL | CROSSOVER | RING | BODY;
 // Profile selector, normalized to HIGH before decoding individual paths.
 pub(super) const EVEN: u8 = 232;
 pub(super) const EXACT: u8 = 233;
+pub(super) const REFINED: u8 = 234;
 const JOINT: u8 = HIGH | 8;
 pub(super) const STRONG: u8 = HIGH | 16;
 pub(super) const LIGHT: u8 = HIGH & !ALL;
@@ -39,7 +40,8 @@ impl Live {
     /// 0 restores the previous voice. Playback uses the complete preset.
     /// The study build also exposes isolated paths and earlier trials.
     pub fn register_voice(&mut self, mask: u32) -> bool {
-        let exact = mask == u32::from(EXACT);
+        let refined = mask == u32::from(REFINED);
+        let exact = refined || mask == u32::from(EXACT);
         let mask = if exact { u32::from(EVEN) } else { mask };
         let trial = cfg!(feature = "decay-probe")
             && [
@@ -64,10 +66,12 @@ impl Live {
         {
             return false;
         }
-        if self.register_voice == mask as u8 && self.exact_pitch == exact {
+        if self.register_voice == mask as u8 && self.exact_pitch == exact && self.refined == refined
+        {
             return true;
         }
         self.exact_pitch = exact;
+        self.refined = refined;
         self.register_voice = mask as u8;
         let (t, h, d, a) = self.environment;
         self.set_environment(t, h, d, a).is_ok()

@@ -6,6 +6,7 @@
 
 |実験|主題と測定記録|
 |---|---|
+|1533〜1750|[高音の打音と鍵盤の機構](action1750/README.md) ｜ [全88鍵と連打](action1750/results.md) ｜ [1750を試す](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1750&note=87&strike=medium)|
 |1532|[高音の金属感と鍵盤の打音](metal1532/README.md) ｜ [連打の間隔と音量](metal1532/phase.svg) ｜ [測定表](metal1532/results.md)|
 |1531|[基音を12平均律にそろえる](pitch1531/README.md) ｜ [全88鍵の音程と余韻](pitch1531/keys.md)|
 |1528〜1530|[全88鍵の調律と高音の強さ](pitch1530/README.md) ｜ [鍵別の測定表](pitch1530/keys.md) ｜ [調律曲線](pitch1530/tuning.svg)|

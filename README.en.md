@@ -12,6 +12,14 @@ The research notes and technical guides linked below are in Japanese. The measur
 
 ## Research findings
 
+### Shaping treble attacks and repeated notes separately
+
+Near D♯6, model 1750 reduces a resonance excited by the hammer. An octave higher, it softens the initial surge of the direct sound. Across 88 keys and four test conditions, the largest level change relative to model 1531 between 180 and 450 ms after key-down was 0.21 dB.
+
+On repeated notes, the model briefly increases string losses when the two strikes are likely to reinforce each other. We grouped medium-velocity repeats in a performance of *La Campanella* by estimated phase. The gap between the groups’ median levels near the fundamental fell from 7.62 to 5.78 dB on D♯6 and from 6.36 to 4.23 dB on D♯7. Some intervals still produce a deeper dip, so 1531 remains the default.
+
+[Compare the models (owner only)](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1750&note=87&strike=medium) · [Measurements for all 88 keys](instruments/piano/live-wasm/study/action1750/results.md) · [Key materials and clearance tests](instruments/piano/live-wasm/study/action1750/README.md)
+
 ### Why repeated treble notes can stand out
 
 At a constant velocity, the fourth strike on D♯7 was 5.43 dB louder than the first at 180 ms intervals. Extending each interval by about 0.21 ms made it 3.60 dB quieter than the first. At a fundamental near 2,489 Hz, that small change alters how each strike overlaps the preceding vibration. On D♯6, a separate resonance driven by hammer impact also affected the upper spectrum.
