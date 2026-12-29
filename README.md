@@ -6,29 +6,28 @@ HLJOMR（ヒョームル）は、楽器が音を生み出す仕組みをRustで�
 
 鍵を一つ押すと、ハンマーが弦を打ち、振動が駒から響板へ伝わります。その振動は、打っていない弦にも伝わります。Nocturne Lab ではこの相互作用を計算し、マイクの位置や奏者の姿勢によって聴こえ方がどう変わるかを調べています。実際のピアノの録音は、合成した音との比較に使います。
 
-[実験一覧](instruments/piano/live-wasm/study/README.md) · [全88鍵の測定データ](instruments/piano/live-wasm/study/phase/keys.csv) · [リアルタイム処理の検証](docs/PERFORMANCE.md)
+[実験一覧](instruments/piano/live-wasm/study/README.md) · [全88鍵の測定データ](instruments/piano/live-wasm/study/material/keys.csv) · [リアルタイム処理の検証](docs/PERFORMANCE.md)
 
 ## 研究結果
 
-### D6が一度弱まり、また響くのはなぜか
+### 弱く弾いた高音のレが、早く消えるのはなぜか
 
-高音のレ（D6）には3本の弦があります。弦が振動を続けていても、駒を押す力が打ち消し合うと、響板には振動が伝わりにくくなります。モデル1200でD6を強く弾くと、約0.2秒後に第2部分音で2本の弦がほぼ逆向きに動いていました。モデル1300では、弦同士の振動数の差を基音と第2部分音で別々に調整し、基音の減衰も少し速めました。
+高音のレ（D6）を弱く弾くと、約1秒後の音量が録音より16.72 dBも低くなりました。原因を探るために、部品の寸法や材質など12項目を一つずつ変えました。ハンマーの質量を基準から8%軽くした場合と8%重くした場合で、出だしの倍音比には2.21 dBの差がありました。ところが約1秒後の相対音量の差はわずか0.005 dBで、駒を介した振動の伝わり方のほうが余韻に大きく影響しました。
 
-[弦の寸法図](instruments/piano/live-wasm/study/phase/scale.svg)には226本の弦の長さと、D6をハンマーが打つ位置を示しています。寸法はモデルの設計値です。[設計と調整の考え方](instruments/piano/live-wasm/study/phase/DESIGN.md)に、実機で確かめる項目をまとめました。
+モデル1400では響板の寸法を保ち、D6の打弦点を弦端から16.05 mmの位置から17.18 mmへ移しました。3本の弦の位相がずれていく速さを調整し、一部の高音では打鍵の強さに応じて第2部分音の量も変えました。
 
-| 録音との絶対誤差 | モデル1200 | モデル1300 |
+| 録音との平均絶対誤差 | 1300 | 1400 |
 |---|---:|---:|
-| D6の基音の減衰（3強度、19区間の平均） | 6.74 dB | 4.64 dB |
-| D6強打の倍音比（200〜360 ms） | 15.19 dB | 4.98 dB |
-| D6強打の倍音比（440〜600 ms） | 2.88 dB | 9.58 dB |
-| F5〜C8の出だしの倍音比（95条件の平均） | 4.83 dB | 4.86 dB |
-| F5〜C8の出だしに対する音量（880〜1040 ms） | 6.00 dB | 6.23 dB |
+| D6の弱打で約1秒後に残る音量、1条件 | 16.72 dB | 6.71 dB |
+| F5〜C8の出だしの倍音比、95条件 | 4.86 dB | 4.45 dB |
+| 高音の弱打の基音、推定雑音床を10 dB以上上回る386区間 | 5.39 dB | 5.29 dB |
+| D6の1秒以降の基音、3強度の33区間 | 4.45 dB | 5.16 dB |
 
-D6が一度弱まるところは録音に近づきましたが、弱打では音が早く消えすぎます。88鍵を各3強度で調べ、調整に使ったピアノの録音のうち255条件を採点しました。レ・ファ♯・ラの和音では、全体の音量が下がり続ける中でレの帯域が再び強くなりました。マイクを3か所に移しても同じ傾向でした。実機の同じ和音との比較と聴感評価は今後の課題です。
+D6の弱打は全体の音量が録音に近づいた一方で、基音の後半には課題が残りました。高音の出だしの倍音比は41条件で改善、25条件で悪化、29条件で同値です。調整と評価に同じ録音を使ったため、別のピアノとの比較や聴感による検証が必要です。
 
-88鍵同時連打の高速化案は全標本が一致しましたが、処理期限の超過が増えたため、試奏室では従来の計算方法を維持しています。
+88鍵同時連打では、ハンマーが弦から離れた間の計算を省き、打鍵直後の処理時間のピークの中央値を2.36 msから2.02 msに短縮しました。同じ1400の高速化前後で35組の全標本が一致しました。処理時間の99パーセンタイルは、目標の2.67 msを超えています。
 
-[実験1201〜1300の手順と結果](instruments/piano/live-wasm/study/phase/README.md) · [和音の測定](instruments/piano/live-wasm/study/phase/chords.csv) · [フレームと弦の支持部](instruments/piano/live-wasm/study/frame/README.md) · [録音の選定基準](instruments/piano/live-wasm/study/reduction/BALANCE.md)
+[実験1301〜1400の手順と結果](instruments/piano/live-wasm/study/material/README.md) · [弦の寸法図](instruments/piano/live-wasm/study/phase/scale.svg) · [部品ごとの影響](instruments/piano/live-wasm/study/material/sensitivity.csv) · [和音の測定](instruments/piano/live-wasm/study/material/chord_summary.csv)
 
 ## 手元で検証する
 
@@ -42,7 +41,7 @@ cargo test --locked --offline --all-features --release \
 
 ブラウザ向けの音源は[WebAssemblyのビルドと検証手順](instruments/piano/live-wasm/README.md)を参照してください。ビルドを繰り返す場合は `RUSTC_WRAPPER=sccache` を設定すると、コンパイル結果を再利用できます。
 
-試奏室はアクセス制限付きです。モデル1200と1300を[高域の和音](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1300)、[D6の強打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1300&strike=bright)、[D6の弱打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1300&strike=soft)で比較できます。[88鍵の連打テスト](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1300&listen=duet&live=burst)も試せます。
+試奏室はアクセス制限付きです。モデル1300と1400を[高域の和音](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400)、[D6の強打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400&strike=bright)、[D6の弱打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400&strike=soft)で比較できます。[88鍵の連打テスト](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400&listen=duet&live=burst)も試せます。
 
 ## コードと資料
 

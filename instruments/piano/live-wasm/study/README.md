@@ -1,11 +1,12 @@
 # ピアノ研究の実験一覧
 
-[プロジェクト](../../../../README.md) ｜ [試奏室1300](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1300) ｜ [変更履歴](../../../../docs/HANDOFF.md)
+[プロジェクト](../../../../README.md) ｜ [試奏室1400](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400) ｜ [変更履歴](../../../../docs/HANDOFF.md)
 
 実験番号は測定条件を含む。試奏室では比較用にまとめたモデルを選べる。過去の録音比較のうち、801以降は欠測と保留を合わせた9条件を評価対象から外している。
 
 |実験|主題と測定記録|
 |---|---|
+|1301〜1400|[部品の寸法と材質、D6の弱打と高域の整音](material/README.md) ｜ [全100件](material/index.csv) ｜ [全鍵の比較](material/keys.csv)|
 |1201〜1300|[複弦の位相とD6の余韻、和音とマイク](phase/README.md) ｜ [弦設計](phase/DESIGN.md) ｜ [全100件](phase/index.csv) ｜ [全鍵の比較](phase/keys.csv)|
 |1101〜1200|[カポバーとアグラフ、弦と響板の反力、和音](frame/README.md) ｜ [全100件](frame/index.csv) ｜ [全鍵の比較](frame/keys.csv)|
 |1001〜1100|[弱打の余韻、高域の金属感、打鍵直後の負荷](soft/README.md) ｜ [全100件](soft/index.csv) ｜ [全鍵の比較](soft/keys.csv)|

@@ -1,8 +1,23 @@
 # HLJOMR 引き継ぎ
 
-2026年12月29日 JST ｜ CHG-153〜156 ｜ I-031 ｜ EXP-PNO-1201〜1300
+2026年12月29日 JST ｜ CHG-157〜160 ｜ I-032 ｜ EXP-PNO-1301〜1400
 
 ## ここから再開
+
+試奏室は本人限定の[第42版](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/) 548851f。[D6弱打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400&strike=soft)・[強打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400&strike=bright)・[和音](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400)・[連打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400&listen=duet&live=burst)。
+
+[設計と結果](../instruments/piano/live-wasm/study/material/README.md) · [100条件](../instruments/piano/live-wasm/study/material/index.csv) · [88鍵](../instruments/piano/live-wasm/study/material/keys.csv) · [性能](PERFORMANCE.md)
+
+- CHG-157　弦・打弦・駒・板の12要因を216打鍵で検査。D6の消え際にはハンマー質量より駒と板が効く。3本目の反力だけを増幅する案は受動性を保証できず、板全体の変更も他鍵に及ぶので見送った。
+- CHG-158　D6の打弦点、複弦の分離幅と損失、高域の第2部分音の出力を調整。D6弱打の約1秒後の相対音量誤差は16.72→6.71 dB。高域の初期倍音比は4.8557→4.4487 dB。D6の1秒以降の基音は4.4478→5.1555 dBと悪化。整音に使った録音による評価なので聴感と別個体への適用は保留。モデル切替と再打鍵で設定が累積しないことを検査。
+- CHG-159　ハンマーが離れている間の積和を省略。74d0d7eと16c3167で速度比較35組の全標本が一致。固定10組の期限超過は875→552。仮想連打で補間ゼロでも36秒の演奏に37.21〜38.98秒かかった。実機の遅延と音切れは未解決。
+- CHG-160　トップが14で開き、112より後を選べない問題を再現。通常URLは1400が初期値、1300も同じ一覧から選択可能。専用URLを維持した。提供MIDIは試奏室内で選曲時に解析する。曲目表と演奏の調性が違うものを動画からの推定採譜と混同しない。提供資料・MIDI・音声・実行ファイルは公開リポジトリに含めない。
+
+Rust 73+6+2、共通Rust 7、共通JS 26、試奏室の初期化28通り、再生11件、仮想出力の手弾き・停止・再開・A/Bを確認。通常URLの検査は修正前に14と1400の不一致で失敗し、修正後は異なる音声2本を確認した。試奏室の配信は成功。ブラウザ検証はプレビュー中継4173のタイムアウトにより未実施。戻す場合は試奏室第41版 32f09d7、研究コードは統合前32e3eb6との差分を戻す。音色だけなら1300を選ぶ。
+
+次は1401。モデルを複雑にする前に、音量を合わせた同じ演奏とマイクで変更を一つずつ外す。D6の後半とE1の第5〜8倍音、離鍵と和音を調べる。校正に使わない別録音とブラインドで評価し、改善が再現しない要素は減らす。
+
+## 実験1300終了時点
 
 試奏室は本人限定の第41版 32f09d7。[和音](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1300)・[D6強打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1300&strike=bright)・[D6弱打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1300&strike=soft)で1200と1300を比較する。プラグイン化は保留。
 

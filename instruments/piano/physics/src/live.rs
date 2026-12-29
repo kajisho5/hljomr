@@ -9,6 +9,7 @@ mod flight;
 mod frame;
 mod grand;
 pub mod horizon;
+mod material;
 mod modes;
 mod paths;
 mod phase;
@@ -542,6 +543,9 @@ pub struct Live {
     paths_mask: u8,
     support: frame::Support,
     phase: bool,
+    material: bool,
+    #[cfg(feature = "decay-probe")]
+    trial_material: material::Trial,
     #[cfg(feature = "decay-probe")]
     phase_trial: Option<[f64; 4]>,
     #[cfg(feature = "path-probe")]
@@ -612,6 +616,9 @@ impl Live {
             paths_mask: 0,
             support: frame::Support::default(),
             phase: false,
+            material: false,
+            #[cfg(feature = "decay-probe")]
+            trial_material: material::Trial::default(),
             #[cfg(feature = "decay-probe")]
             phase_trial: None,
             #[cfg(feature = "path-probe")]
@@ -856,6 +863,18 @@ impl Live {
                 }
             }
             let table = &mut self.strikes[usize::from(k.midi - 21)];
+            if k.midi == 86 {
+                table.geometry = Scale::model(k.midi);
+                if self.material {
+                    table.geometry.location *= 1.07;
+                }
+            }
+            #[cfg(feature = "decay-probe")]
+            if self.trial_material.0 == k.midi {
+                table.geometry = Scale::model(k.midi);
+                self.trial_material
+                    .adjust(&mut table.geometry, &mut settings);
+            }
             let scale = table.geometry;
             if self.study != 0 {
                 scale.apply(&mut settings, self.study, self.wear, self.mask & 4 != 0);
@@ -902,7 +921,11 @@ impl Live {
                 decay::unison(&mut settings);
             }
             self.support.transfer(&mut settings);
-            let factors = phase::scale(self.phase, k.midi);
+            let factors = if self.material && k.midi == 86 {
+                Some([1.62, 0.9, 1.95, 1.])
+            } else {
+                phase::scale(self.phase, k.midi)
+            };
             #[cfg(feature = "decay-probe")]
             let factors = if k.midi == 86 {
                 self.phase_trial.or(factors)
@@ -965,7 +988,7 @@ impl Live {
             k.string = settings.string;
             Self::age(k, b, self.wear, self.dt);
             if self.soft_tone && self.afterglow & 64 != 0 && self.study != 0 {
-                soft::voice(k, b, self.dt, self.wear, self.decay_mask);
+                soft::voice(k, b, self.dt, self.wear, self.decay_mask, self.material);
             }
             if self.afterglow & 1 != 0 {
                 afterglow::second(k, b, self.wear, self.dt);
@@ -1054,6 +1077,7 @@ impl Live {
                     self.dt,
                     self.wear,
                     self.decay_mask,
+                    self.material,
                 );
             }
         }
