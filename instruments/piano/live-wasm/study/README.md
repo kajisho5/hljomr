@@ -6,6 +6,7 @@
 
 |実験|主題と測定記録|
 |---|---|
+|1513〜1518|[C3の音程感、C4からの金属感とF♯5の余韻](registers1518/README.md) ｜ [減衰の比較](registers1518/comparison.svg) ｜ [条件](registers1518/index.csv)|
 |1506〜1512|[B4〜C♯5の複弦、駒の結合と倍音](c5_voice/README.md) ｜ [中打の比較](c5_voice/comparison.svg) ｜ [条件](c5_voice/index.csv)|
 |1504〜1505|[C5周辺の倍音と複弦のうなり](c5/README.md) ｜ [基音の変化](c5/valleys.svg) ｜ [条件](c5/index.csv)|
 |1502〜1503|[駒でのエネルギー伝達と高次モードの縮約](bridge_p1/README.md) ｜ [駆動点の応答](bridge_p1/bridge.svg) ｜ [条件](bridge_p1/index.csv)|

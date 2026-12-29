@@ -4,12 +4,12 @@ fn band(m: f64, a: f64, b: f64, c: f64, d: f64) -> f64 {
     ease((m - a) / (b - a)) * (1. - ease((m - c) / (d - c)))
 }
 impl Live {
-    /// Set up a new 801/900/1000/1100/1200/1300/1400/1410/1500/1509/1512 instance. Rebuild all coefficients once, after
+    /// Set up a named study profile. Rebuild all coefficients once, after
     /// the individual switches have cleared their own transient state.
     pub fn prepare_profile(&mut self, model: u32) -> bool {
         if !matches!(
             model,
-            801 | 900 | 1000 | 1100 | 1200 | 1300 | 1400 | 1410 | 1500 | 1509 | 1512
+            801 | 900 | 1000 | 1100 | 1200 | 1300 | 1400 | 1410 | 1500 | 1509 | 1512 | 1518
         ) {
             return false;
         }
@@ -37,8 +37,13 @@ impl Live {
             && self.scale_voice(u32::from(model >= 1500))
             && self.c5_voice(match model {
                 1509 => 1,
-                1512 => 2,
+                1512 | 1518 => 2,
                 _ => 0,
+            })
+            && self.register_voice(if model == 1518 {
+                u32::from(super::register_voice::ALL)
+            } else {
+                0
             });
         self.batching = false;
         let (t, h, d, a) = self.environment;
@@ -271,4 +276,28 @@ fn c5_profile_is_local_reversible_and_audible() {
         assert_ne!(old, take(1509, v));
         assert_eq!(old, take(1500, v));
     }
+}
+
+#[cfg(test)]
+#[test]
+fn register_voicing_preserves_the_c5_courses_and_resets() {
+    let mut p = Live::new(48000, 2., 1.).unwrap();
+    let read = |p: &Live| {
+        p.banks
+            .iter()
+            .map(|b| (b.spring, b.contact, b.bridge, b.second, b.lobe))
+            .collect::<Vec<_>>()
+    };
+    assert!(p.prepare_profile(1512));
+    let before = read(&p);
+    assert!(p.prepare_profile(1518));
+    let after = read(&p);
+    for key in [21, 36, 43, 71, 72, 73, 84, 97, 108] {
+        assert_eq!(before[key - 21], after[key - 21]);
+    }
+    for key in [48, 54, 60, 69, 70, 74, 78] {
+        assert_ne!(before[key - 21], after[key - 21]);
+    }
+    assert!(p.prepare_profile(1512));
+    assert_eq!(before, read(&p));
 }

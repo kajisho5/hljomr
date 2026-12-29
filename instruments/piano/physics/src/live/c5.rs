@@ -23,9 +23,20 @@ enum Filter {
 
 // Sixth-order magnitude only. Apply to modal coefficients at setup or
 // when the contact shape changes. No time-domain filter or extra delay.
-fn weight(w2: f64, cutoff: f64) -> f64 {
+pub(super) fn weight(w2: f64, cutoff: f64) -> f64 {
     let x = w2 / (std::f64::consts::TAU * cutoff).powi(2);
     1. / (1. + x.powi(6)).sqrt()
+}
+
+pub(super) fn spread(key: &mut Key, width: f64) {
+    let ratio = |k: &Key| (k.string.split[0] / k.string.w2[0]).atanh();
+    let old = ratio(key);
+    phase::tune(key, [width, 1., 1., 1.]);
+    // Satellites::tune puts string 3 at -1.5 * 0.105 * atanh(split/w2)
+    // relative to the pair. Restore the log mean of all three strings.
+    let centre = (0.105 * (ratio(key) - old)).exp();
+    key.string.w2[0] *= centre;
+    key.string.split[0] *= centre;
 }
 
 impl Trial {
@@ -46,14 +57,7 @@ impl Trial {
                 *c *= weight(w, 1850.);
             }
         }
-        let ratio = |k: &Key| (k.string.split[0] / k.string.w2[0]).atanh();
-        let old = ratio(key);
-        phase::tune(key, [self.width, 1., 1., 1.]);
-        // Satellites::tune puts string 3 at -1.5 * 0.105 * atanh(split/w2)
-        // relative to the pair. Restore the log mean of all three strings.
-        let centre = (0.105 * (ratio(key) - old)).exp();
-        key.string.w2[0] *= centre;
-        key.string.split[0] *= centre;
+        spread(key, self.width);
     }
     #[cfg(feature = "decay-probe")]
     pub fn shape(self, strike: &mut [f64], w2: &[f64], velocity: f64) {

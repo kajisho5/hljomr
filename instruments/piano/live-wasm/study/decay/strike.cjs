@@ -14,11 +14,15 @@ const switches = new Map([
   ["noSecondTrim", ["afterglow", 254]],
   ["noQuiet", ["afterglow", 251]],
 ]);
-const profile = model==="probe" ? 900 : model==="no64" || switches.has(model) ? 1500 : +model;
+const bands = new Map([["pickupBand",2], ["bridgeBand",1], ["pilot",15], ["wide",23]]);
+const profile = (model==="tailSpacing" || bands.has(model)) ? 1512 :
+  model==="probe" ? 900 : model==="no64" || switches.has(model) ? 1500 : +model;
 const wasm=new WebAssembly.Module(fs.readFileSync(path));
-for(const [key,v,loss,split,gain,off] of JSON.parse(fs.readFileSync(0,"utf8"))){
+for(const [key,v,loss,split,gain,off,pedal=0] of JSON.parse(fs.readFileSync(0,"utf8"))){
   const p=new WebAssembly.Instance(wasm).exports, ptr=p.init(48000,2,1);
   assert(ptr && p.prepare_profile(profile) && p.action(0,.15,.25));
+  if(bands.has(model))assert(p.register_voice(bands.get(model)));
+  if(model==="tailSpacing")assert(p.fundamental_spacing_probe(key,split));
   if (switches.has(model)) {
     const [method, mask] = switches.get(model);
     if(model==="materialTrial") assert(p.material_probe(key, loss, gain));
@@ -29,6 +33,7 @@ for(const [key,v,loss,split,gain,off] of JSON.parse(fs.readFileSync(0,"utf8"))){
   if(model==='probe')assert(p.decay_probe(loss,split,gain));
   const samples=new Float32Array(p.memory.buffer,ptr,384);
   const data=new Float32Array(count*384);
+  if (pedal) p.event(64,0,pedal);
   p.event(1,key,v);
   for(let i=0;i<count;i++){
     if(i===off)p.event(0,key,64);
