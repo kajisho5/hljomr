@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 430" role="img" aria-labelledby="title">
+<title id="title">C5 at velocity 76. Fundamental over time and partial levels relative to the fundamental.</title>
+<rect width="940" height="430" fill="#faf9f5" rx="10"/>
+<g font-family="Arial, sans-serif">
+<text x="24" y="37" font-size="24" font-weight="700" text-anchor="start" fill="#183747">C5   /   Medium strike</text>
+<text x="24" y="85" font-size="18" font-weight="700" text-anchor="start" fill="#183747">Fundamental over time</text>
+<text x="488" y="85" font-size="18" font-weight="700" text-anchor="start" fill="#183747">Partial levels at 20–180 ms</text>
+<text x="64" y="111" font-size="14" font-weight="400" text-anchor="start" fill="#183747">dB relative to 100 ms</text>
+<polyline points="64.00,136.00 444.00,136.00" stroke="#d3d8d7" fill="none" stroke-width="1"/>
+<text x="55" y="141" font-size="14" font-weight="400" text-anchor="end" fill="#183747">0</text>
+<polyline points="64.00,179.00 444.00,179.00" stroke="#d3d8d7" fill="none" stroke-width="1"/>
+<text x="55" y="184" font-size="14" font-weight="400" text-anchor="end" fill="#183747">-10</text>
+<polyline points="64.00,222.00 444.00,222.00" stroke="#d3d8d7" fill="none" stroke-width="1"/>
+<text x="55" y="227" font-size="14" font-weight="400" text-anchor="end" fill="#183747">-20</text>
+<polyline points="64.00,265.00 444.00,265.00" stroke="#d3d8d7" fill="none" stroke-width="1"/>
+<text x="55" y="270" font-size="14" font-weight="400" text-anchor="end" fill="#183747">-30</text>
+<polyline points="64.00,308.00 444.00,308.00" stroke="#d3d8d7" fill="none" stroke-width="1"/>
+<text x="55" y="313" font-size="14" font-weight="400" text-anchor="end" fill="#183747">-40</text>
+<polyline points="64.00,351.00 444.00,351.00" stroke="#d3d8d7" fill="none" stroke-width="1"/>
+<text x="55" y="356" font-size="14" font-weight="400" text-anchor="end" fill="#183747">-50</text>
+<text x="254" y="408" font-size="14" font-weight="400" text-anchor="middle" fill="#183747">Seconds from onset</text>
+<text x="526" y="111" font-size="14" font-weight="400" text-anchor="start" fill="#183747">dB relative to fundamental</text>
+<polyline points="526.00,136.00 906.00,136.00" stroke="#d3d8d7" fill="none" stroke-width="1"/>
+<text x="517" y="141" font-size="14" font-weight="400" text-anchor="end" fill="#183747">0</text>
+<polyline points="526.00,179.00 906.00,179.00" stroke="#d3d8d7" fill="none" stroke-width="1"/>
+<text x="517" y="184" font-size="14" font-weight="400" text-anchor="end" fill="#183747">-20</text>
+<polyline points="526.00,222.00 906.00,222.00" stroke="#d3d8d7" fill="none" stroke-width="1"/>
+<text x="517" y="227" font-size="14" font-weight="400" text-anchor="end" fill="#183747">-40</text>
+<polyline points="526.00,265.00 906.00,265.00" stroke="#d3d8d7" fill="none" stroke-width="1"/>
+<text x="517" y="270" font-size="14" font-weight="400" text-anchor="end" fill="#183747">-60</text>
+<polyline points="526.00,308.00 906.00,308.00" stroke="#d3d8d7" fill="none" stroke-width="1"/>
+<text x="517" y="313" font-size="14" font-weight="400" text-anchor="end" fill="#183747">-80</text>
+<polyline points="526.00,351.00 906.00,351.00" stroke="#d3d8d7" fill="none" stroke-width="1"/>
+<text x="517" y="356" font-size="14" font-weight="400" text-anchor="end" fill="#183747">-100</text>
+<text x="716" y="408" font-size="14" font-weight="400" text-anchor="middle" fill="#183747">Partial number</text>
+<text x="64.0" y="377" font-size="14" font-weight="400" text-anchor="middle" fill="#183747">0.1</text>
+<text x="140.0" y="377" font-size="14" font-weight="400" text-anchor="middle" fill="#183747">0.5</text>
+<text x="235.0" y="377" font-size="14" font-weight="400" text-anchor="middle" fill="#183747">1.0</text>
+<text x="330.0" y="377" font-size="14" font-weight="400" text-anchor="middle" fill="#183747">1.5</text>
+<text x="425.0" y="377" font-size="14" font-weight="400" text-anchor="middle" fill="#183747">2.0</text>
+<text x="551" y="377" font-size="14" font-weight="400" text-anchor="middle" fill="#183747">2</text>
+<text x="606" y="377" font-size="14" font-weight="400" text-anchor="middle" fill="#183747">3</text>
+<text x="661" y="377" font-size="14" font-weight="400" text-anchor="middle" fill="#183747">4</text>
+<text x="716" y="377" font-size="14" font-weight="400" text-anchor="middle" fill="#183747">5</text>
+<text x="771" y="377" font-size="14" font-weight="400" text-anchor="middle" fill="#183747">6</text>
+<text x="826" y="377" font-size="14" font-weight="400" text-anchor="middle" fill="#183747">7</text>
+<text x="881" y="377" font-size="14" font-weight="400" text-anchor="middle" fill="#183747">8</text>
+<polyline points="463.00,32.00 488.00,32.00" stroke="#183747" fill="none" stroke-width="3"/>
+<text x="495" y="37" font-size="15" font-weight="700" text-anchor="start" fill="#183747">Recording</text>
+<polyline points="64.00,136.00 68.75,141.06 73.50,146.51 78.25,149.85 83.00,152.73 87.75,156.69 92.50,161.65 97.25,166.67 102.00,172.14 106.75,178.18 111.50,184.98 116.25,191.87 121.00,199.23 125.75,206.68 130.50,215.47 135.25,223.88 140.00,230.79 144.75,234.01 149.50,233.80 154.25,230.73 159.00,226.42 163.75,222.19 168.50,218.51 173.25,215.41 178.00,212.71 182.75,210.34 187.50,208.63 192.25,207.52 197.00,206.88 201.75,206.68 206.50,206.73 211.25,207.07 216.00,207.54 220.75,208.31 225.50,209.02 230.25,209.90 235.00,210.87 239.75,211.96 244.50,213.03 249.25,214.05 254.00,214.97 258.75,215.84 263.50,216.73 268.25,217.45 273.00,218.07 277.75,218.58 282.50,219.02 287.25,219.47 292.00,219.86 296.75,220.22 301.50,220.56 306.25,220.88 311.00,221.26 315.75,221.67 320.50,222.18 325.25,222.81 330.00,223.55 334.75,224.41 339.50,225.49 344.25,226.76 349.00,228.11 353.75,229.55 358.50,231.34 363.25,233.32 368.00,235.44 372.75,237.74 377.50,240.20 382.25,242.88 387.00,245.92 391.75,249.07 396.50,252.50 401.25,256.12 406.00,259.91 410.75,263.97 415.50,268.37 420.25,272.72 425.00,277.14 429.75,281.52 434.50,285.82 439.25,289.84 444.00,293.17" stroke="#183747" fill="none" stroke-width="2.5"/>
+<polyline points="541.00,136.00 541.00,183.94" stroke="#183747" fill="none" stroke-width="8"/>
+<polyline points="596.00,136.00 596.00,180.18" stroke="#183747" fill="none" stroke-width="8"/>
+<polyline points="651.00,136.00 651.00,203.06" stroke="#183747" fill="none" stroke-width="8"/>
+<polyline points="706.00,136.00 706.00,235.59" stroke="#183747" fill="none" stroke-width="8"/>
+<polyline points="761.00,136.00 761.00,266.35" stroke="#183747" fill="none" stroke-width="8"/>
+<polyline points="816.00,136.00 816.00,308.40" stroke="#183747" fill="none" stroke-width="8"/>
+<polyline points="871.00,136.00 871.00,313.88" stroke="#183747" fill="none" stroke-width="8"/>
+<polyline points="615.00,32.00 640.00,32.00" stroke="#b64b21" fill="none" stroke-width="3"/>
+<text x="647" y="37" font-size="15" font-weight="700" text-anchor="start" fill="#b64b21">Model 1500</text>
+<polyline points="64.00,136.00 68.75,144.19 73.50,150.14 78.25,158.12 83.00,161.43 87.75,165.11 92.50,171.48 97.25,173.74 102.00,175.24 106.75,178.29 111.50,180.64 116.25,183.35 121.00,185.83 125.75,187.97 130.50,190.55 135.25,193.05 140.00,195.13 144.75,197.20 149.50,199.14 154.25,201.11 159.00,203.15 163.75,205.17 168.50,207.24 173.25,209.42 178.00,211.65 182.75,213.91 187.50,216.16 192.25,218.45 197.00,220.76 201.75,223.10 206.50,225.46 211.25,227.84 216.00,230.26 220.75,232.73 225.50,235.24 230.25,237.80 235.00,240.40 239.75,243.07 244.50,245.83 249.25,248.67 254.00,251.59 258.75,254.61 263.50,257.78 268.25,261.09 273.00,264.54 277.75,268.17 282.50,272.00 287.25,276.04 292.00,280.25 296.75,284.62 301.50,289.09 306.25,293.46 311.00,297.40 315.75,300.52 320.50,302.34 325.25,302.54 330.00,301.18 334.75,298.73 339.50,295.68 344.25,292.38 349.00,289.07 353.75,285.91 358.50,282.98 363.25,280.28 368.00,277.80 372.75,275.55 377.50,273.52 382.25,271.69 387.00,270.03 391.75,268.54 396.50,267.23 401.25,266.06 406.00,265.03 410.75,264.12 415.50,263.35 420.25,262.69 425.00,262.14 429.75,261.70 434.50,261.35 439.25,261.11 444.00,260.96" stroke="#b64b21" fill="none" stroke-width="2.5"/>
+<polyline points="551.00,136.00 551.00,173.53" stroke="#b64b21" fill="none" stroke-width="8"/>
+<polyline points="606.00,136.00 606.00,193.71" stroke="#b64b21" fill="none" stroke-width="8"/>
+<polyline points="661.00,136.00 661.00,193.96" stroke="#b64b21" fill="none" stroke-width="8"/>
+<polyline points="716.00,136.00 716.00,186.90" stroke="#b64b21" fill="none" stroke-width="8"/>
+<polyline points="771.00,136.00 771.00,185.80" stroke="#b64b21" fill="none" stroke-width="8"/>
+<polyline points="826.00,136.00 826.00,194.74" stroke="#b64b21" fill="none" stroke-width="8"/>
+<polyline points="881.00,136.00 881.00,278.31" stroke="#b64b21" fill="none" stroke-width="8"/>
+<polyline points="767.00,32.00 792.00,32.00" stroke="#007468" fill="none" stroke-width="3"/>
+<text x="799" y="37" font-size="15" font-weight="700" text-anchor="start" fill="#007468">Model 1512</text>
+<polyline points="64.00,136.00 68.75,144.99 73.50,151.74 78.25,160.89 83.00,164.89 87.75,169.79 92.50,178.64 97.25,183.22 102.00,186.85 106.75,192.60 111.50,197.80 116.25,204.06 121.00,209.93 125.75,215.34 130.50,221.35 135.25,227.14 140.00,232.12 144.75,235.92 149.50,237.97 154.25,238.64 159.00,237.70 163.75,235.92 168.50,233.62 173.25,231.03 178.00,228.59 182.75,226.42 187.50,224.53 192.25,222.93 197.00,221.60 201.75,220.53 206.50,219.73 211.25,219.15 216.00,218.78 220.75,218.61 225.50,218.61 230.25,218.78 235.00,219.11 239.75,219.57 244.50,220.15 249.25,220.85 254.00,221.65 258.75,222.53 263.50,223.47 268.25,224.47 273.00,225.51 277.75,226.56 282.50,227.61 287.25,228.63 292.00,229.61 296.75,230.53 301.50,231.38 306.25,232.14 311.00,232.83 315.75,233.43 320.50,233.95 325.25,234.42 330.00,234.86 334.75,235.28 339.50,235.71 344.25,236.17 349.00,236.70 353.75,237.32 358.50,238.05 363.25,238.92 368.00,239.96 372.75,241.20 377.50,242.66 382.25,244.38 387.00,246.39 391.75,248.74 396.50,251.47 401.25,254.64 406.00,258.33 410.75,262.64 415.50,267.65 420.25,273.45 425.00,280.05 429.75,287.13 434.50,293.29 439.25,295.70 444.00,292.62" stroke="#007468" fill="none" stroke-width="2.5"/>
+<polyline points="561.00,136.00 561.00,178.09" stroke="#007468" fill="none" stroke-width="8"/>
+<polyline points="616.00,136.00 616.00,190.68" stroke="#007468" fill="none" stroke-width="8"/>
+<polyline points="671.00,136.00 671.00,204.56" stroke="#007468" fill="none" stroke-width="8"/>
+<polyline points="726.00,136.00 726.00,217.95" stroke="#007468" fill="none" stroke-width="8"/>
+<polyline points="781.00,136.00 781.00,233.20" stroke="#007468" fill="none" stroke-width="8"/>
+<polyline points="836.00,136.00 836.00,271.00" stroke="#007468" fill="none" stroke-width="8"/>
+<polyline points="891.00,136.00 891.00,316.17" stroke="#007468" fill="none" stroke-width="8"/>
+</g>
+</svg>

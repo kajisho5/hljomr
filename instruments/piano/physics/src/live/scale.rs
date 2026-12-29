@@ -226,6 +226,12 @@ impl Satellites {
     pub fn third_spring(&self) -> f32 {
         self.g[0]
     }
+    pub(super) fn rotate_hit(&mut self, angle: f32) {
+        let (s, c) = angle.sin_cos();
+        let (a, b) = (self.hit[0], self.hit[1]);
+        self.hit[0] = a * c - b * s;
+        self.hit[1] = a * s + b * c;
+    }
     pub fn offset_hit(&mut self, middle: f32) {
         self.hit[0] *= 1. - 0.14 * middle;
     }

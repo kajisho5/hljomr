@@ -329,3 +329,17 @@ pub extern "C" fn winding_trim(enabled: u32) -> bool {
 pub extern "C" fn scale_voice(enabled: u32) -> bool {
     VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|p| p.live.scale_voice(enabled)))
 }
+
+#[no_mangle]
+pub extern "C" fn c5_voice(enabled: u32) -> bool {
+    VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|p| p.live.c5_voice(enabled)))
+}
+
+#[cfg(feature = "phase-probe")]
+#[no_mangle]
+pub extern "C" fn c5_probe(width: f64, angle: f32, read: f32) -> bool {
+    VOICE.with_borrow_mut(|slot| {
+        slot.as_mut()
+            .is_some_and(|p| p.live.c5_probe(width, angle, read))
+    })
+}

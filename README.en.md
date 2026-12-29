@@ -12,11 +12,15 @@ The research notes and technical guides linked below are in Japanese. The measur
 
 ## Research findings
 
-### When does the fundamental of C5 dip?
+### The decay and upper partials of C5
 
-On a medium strike, the fundamental of C5 dipped and recovered. The first dip occurred about 0.53 seconds after onset in the reference recording and 1.48 seconds after onset in models 1400 and 1500. Tripling the frequency separation of the fundamental pair in a diagnostic build brought the dip forward to 0.55 seconds, but it was about 7 dB deeper than the reference. The change also affected neighbouring notes and remains outside the listening room.
+On a medium strike, the fundamental of C5 fades and then swells again. The first dip occurred 525 ms after onset in the recording and 1,475 ms in model 1500. Model 1512 brought it to 575 ms by changing the frequency separation and the distribution of the hammer impulse while preserving the geometric mean pitch of the three strings.
 
-[Compare the decay of three notes](instruments/piano/live-wasm/study/c5/valleys.svg) · [Methods and results](instruments/piano/live-wasm/study/c5/README.md) · [Energy transfer through the bridge](instruments/piano/live-wasm/study/bridge_p1/README.md)
+The upper partials also stood out too strongly. Reducing the coupling between the strings and the bridge at higher frequencies brought the mean absolute error of partials 5–7 relative to the fundamental down from 24.08 to 8.52 dB across B4, C5 and C♯5 at three strike strengths. The third partial of a loud C5 is still weak, and B4 lacks the distinct dip heard in the reference. Model 1512 remains a listening candidate.
+
+![Fundamental over time and relative partial levels for a medium C5. The recording is in dark blue, model 1500 in orange and 1512 in green.](instruments/piano/live-wasm/study/c5_voice/comparison.svg)
+
+[Compare in the listening room (restricted access)](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1512&note=72&strike=medium) · [Experiments 1506–1512](instruments/piano/live-wasm/study/c5_voice/README.md) · [Earlier unison tests](instruments/piano/live-wasm/study/c5/README.md) · [Energy transfer through the bridge](instruments/piano/live-wasm/study/bridge_p1/README.md)
 
 ### Balancing the keyboard from the bass to the top octave
 

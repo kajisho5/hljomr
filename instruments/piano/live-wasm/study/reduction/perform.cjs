@@ -1,6 +1,8 @@
 // Compare every interleaved sample. Only measurements leave this process.
 const fs = require("node:fs"), assert = require("node:assert/strict");
-const scale = process.argv.includes("--1500");
+const band = process.argv.includes("--1512");
+const c5 = band || process.argv.includes("--1509");
+const scale = c5 || process.argv.includes("--1500");
 const winding = process.argv.includes("--1410");
 const material = scale || winding || process.argv.includes("--1400");
 const phase = material || process.argv.includes("--1300");
@@ -9,7 +11,7 @@ const soft = frame || process.argv.includes("--1100");
 const decay = soft || process.argv.includes("--1000");
 const paths = decay || process.argv.includes("--900");
 const balanced = paths || process.argv.includes("--801");
-const [current, prior] = process.argv.slice(2).filter(f=>f!=="--801" && f!=="--900" && f!=="--1000" && f!=="--1100" && f!=="--1200" && f!=="--1300" && f!=="--1400"&&f!=="--1410"&&f!=="--1500").map(p=>new WebAssembly.Module(fs.readFileSync(p)));
+const [current, prior] = process.argv.slice(2).filter(f=>f!=="--801" && f!=="--900" && f!=="--1000" && f!=="--1100" && f!=="--1200" && f!=="--1300" && f!=="--1400"&&f!=="--1410"&&f!=="--1500"&&f!=="--1509"&&f!=="--1512").map(p=>new WebAssembly.Module(fs.readFileSync(p)));
 function source(wasm) {
   const m = new WebAssembly.Instance(wasm).exports;
   const p = m.init(48000, 2, 1);
@@ -27,6 +29,7 @@ function source(wasm) {
   if(material) assert(m.material(1) && !m.material(2));
   if(winding) assert(m.winding_trim(1) && !m.winding_trim(2));
   if(scale) assert(m.scale_voice(1) && !m.scale_voice(2));
+  if(c5) assert(m.c5_voice(band?2:1) && !m.c5_voice(5));
   return [m, new Float32Array(m.memory.buffer,p,384)];
 }
 const keys=Array.from({length:88},(_,i)=>21+i);

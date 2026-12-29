@@ -4,6 +4,11 @@ const [path,model,count]=process.argv.slice(2);
 const switches = new Map([
   ["noThird", ["study", 509]],
   ["spacing", ["fundamental_spacing_probe"]],
+  ["materialTrial", ["material_probe"]],
+  ["fixed", ["c5_voice",3]],
+  ["bridge", ["c5_voice",2]],
+  ["variable", ["c5_voice",4]],
+  ["voiceTrial", ["c5_probe"]],
   ["noMiddle", ["paths", 61]],
   ["noThirdTrim", ["afterglow", 191]],
   ["noSecondTrim", ["afterglow", 254]],
@@ -16,7 +21,9 @@ for(const [key,v,loss,split,gain,off] of JSON.parse(fs.readFileSync(0,"utf8"))){
   assert(ptr && p.prepare_profile(profile) && p.action(0,.15,.25));
   if (switches.has(model)) {
     const [method, mask] = switches.get(model);
-    assert(model==="spacing" ? p[method](key,split) : p[method](mask));
+    if(model==="materialTrial") assert(p.material_probe(key, loss, gain));
+    else if(model==="voiceTrial") assert(p.c5_probe(loss,split,gain));
+    else assert(model==="spacing" ? p[method](key,split) : p[method](mask));
   }
   if(model==='no64')assert(p.horizon(0xffffffff,0x3ffff,0,1));
   if(model==='probe')assert(p.decay_probe(loss,split,gain));

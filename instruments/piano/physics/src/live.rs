@@ -3,6 +3,7 @@ use super::{J, K, Key, Piano, Voicing, climate::Climate};
 use std::f64::consts::PI;
 
 mod afterglow;
+mod c5;
 mod concert;
 mod decay;
 mod flight;
@@ -548,6 +549,7 @@ pub struct Live {
     phase: bool,
     material: bool,
     scale_voice: bool,
+    c5: c5::Trial,
     #[cfg(feature = "decay-probe")]
     trial_material: material::Trial,
     #[cfg(feature = "decay-probe")]
@@ -622,6 +624,7 @@ impl Live {
             phase: false,
             material: false,
             scale_voice: false,
+            c5: c5::Trial::OFF,
             #[cfg(feature = "decay-probe")]
             trial_material: material::Trial::default(),
             #[cfg(feature = "decay-probe")]
@@ -943,6 +946,12 @@ impl Live {
             if self.scale_voice && k.midi < 77 {
                 scale_voice::damp(&mut settings);
             }
+            let course_trial = self.c5 != c5::Trial::OFF
+                && self.study & UNISON != 0
+                && (71..=73).contains(&k.midi);
+            if course_trial {
+                self.c5.tune(&mut settings);
+            }
             b.configure(&settings, self.dt);
             b.second = self.concert.participation(k.midi);
             b.crown_gain =
@@ -985,7 +994,13 @@ impl Live {
             if self.scale_voice {
                 scale_voice::configure(b, k.midi);
             }
+            if course_trial {
+                self.c5.observe(b);
+            }
             table.pickup = [b.second, b.lobe];
+            if course_trial {
+                self.c5.strike(b, table.pickup[1]);
+            }
             if self.decay_mask & 2 != 0 {
                 decay::readout(b, k.midi, table.pickup);
             }
@@ -1072,6 +1087,9 @@ impl Live {
             self.projection.strike(key);
             let changed = b.pickup.velocity != velocity;
             b.pickup.strike(velocity, self.dt, &mut b.scale);
+            if changed && self.study & UNISON != 0 && (71..=73).contains(&key) {
+                self.c5.strike(b, self.strikes[i].pickup[1]);
+            }
             if changed && self.decay_mask & 2 != 0 {
                 decay::readout(b, key, self.strikes[i].pickup);
             }
@@ -1187,6 +1205,10 @@ impl Live {
                             };
                     }
                     m.strike[1] *= self.support.excitation(key, velocity);
+                    #[cfg(feature = "decay-probe")]
+                    if self.study & UNISON != 0 && (71..=73).contains(&key) {
+                        self.c5.shape(&mut m.strike, &m.w2, v);
+                    }
                 }
                 if self.study & BASS != 0 && key < 49 {
                     b.speed_loss = 0.16 * f32::from(velocity) / 127.;
