@@ -12,11 +12,13 @@ The research notes and technical guides linked below are in Japanese. The measur
 
 ## Research findings
 
-### Why short notes went missing
+### When a strong strike sounds faint
 
-In 127 performances from the 2013 portion of MAESTRO, 4,946 of 546,061 key presses ended before the simulated hammer reached the string. For recorded MIDI, the engine now lets the hammer complete its flight after an early key release. Across one excerpt from each performance, cancellations fell from 207 to zero. Live players can still cancel a pending strike by lifting a finger early.
+We examined 6.18 million keystrokes in 1,161 MAESTRO performances spanning nine years. In one case, a weak note-on arrived about 2.6 milliseconds after a strong one on the same key and almost erased the first strike. For recorded MIDI, the engine now keeps the stronger strike when two commands arrive during one hammer flight. Live playing is unchanged.
 
-[Results by performance](instruments/piano/live-wasm/study/maestro1751/results.md) · [Method](instruments/piano/live-wasm/study/maestro1751/README.md)
+In a comparison using one excerpt from each performance, early releases cancelled 1,342 strikes in the old engine and none in the revised engine.
+
+[Results by year](instruments/piano/live-wasm/study/corpus1754/results.md) · [Method and reproduction](instruments/piano/live-wasm/study/corpus1754/README.md)
 
 ### Shaping treble attacks and repeated notes separately
 

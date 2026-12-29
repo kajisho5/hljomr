@@ -5,6 +5,7 @@ use std::io::{self, Read};
 
 fn main() {
     let legacy = std::env::args().any(|s| s == "--legacy");
+    let previous = legacy || std::env::args().any(|s| s == "--previous");
     let mut p = Live::new(48000, 2., 1.).unwrap();
     assert!(p.prepare_profile(1750) && p.action(0., 0., 0.25));
     let mut input = String::new();
@@ -13,11 +14,12 @@ fn main() {
         .split_ascii_whitespace()
         .map(|s| s.parse::<u32>().unwrap());
     let end = numbers.next().unwrap();
-    assert!((1..=48000 * 1810).contains(&end));
+    assert!((1..=48000 * 3610).contains(&end));
     let mut buf = [[0.; 3]; 128];
     let (mut energy, mut peak, mut tail, mut step) = (0f64, 0f32, 0f64, 0f32);
     let mut last = [0f32; 3];
     let (mut cursor, mut strikes, mut early, mut lost) = (0, 0, 0, 0);
+    let mut held = [false; 128];
     let mut last_on = 0;
     let mut peak_time = 0;
     let mut tail_frames = 0;
@@ -55,12 +57,21 @@ fn main() {
         let (kind, k, v) = (byte(), byte(), byte());
         match kind {
             1 => {
-                assert!(v > 0 && p.note_on(k, v));
+                assert!(
+                    v > 0
+                        && if previous {
+                            p.note_on(k, v)
+                        } else {
+                            p.score_on(k, v)
+                        }
+                );
+                held[k as usize] = true;
                 strikes += 1;
                 last_on = cursor;
             }
             0 => {
-                let pending = p.pending(k);
+                // Repeated note-offs for one hammer are one release.
+                let pending = std::mem::take(&mut held[k as usize]) && p.pending(k);
                 early += u32::from(pending);
                 if legacy {
                     p.release(k, v);
@@ -69,7 +80,12 @@ fn main() {
                 }
                 lost += u32::from(pending && !p.pending(k));
             }
-            _ => p.control(kind, v),
+            _ => {
+                if matches!(kind, 120 | 123) {
+                    held.fill(false);
+                }
+                p.control(kind, v);
+            }
         }
     }
     assert!(strikes > 0 && cursor == end && end > last_on + p.latency() as u32);

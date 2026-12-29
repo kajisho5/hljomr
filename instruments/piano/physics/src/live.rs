@@ -1117,6 +1117,28 @@ impl Live {
         }
         true
     }
+    /// A second score event during the same hammer flight cannot create
+    /// another hammer. Keep the stronger command at its original time.
+    /// Live fingers and retriggers after arrival still use note_on directly.
+    pub fn score_on(&mut self, key: u8, velocity: u8) -> bool {
+        if !(1..=127).contains(&velocity) {
+            return false;
+        }
+        if self.pending(key) {
+            let i = usize::from(key - 21);
+            let b = &mut self.banks[i];
+            b.released = None;
+            if velocity <= b.pickup.velocity {
+                self.packed = false;
+                self.piano.keys[i].held = true;
+                b.release = 1.;
+                return true;
+            }
+            // The replaced launch never reached the string.
+            b.last_hit = None;
+        }
+        self.note_on(key, velocity)
+    }
     pub fn note_on(&mut self, key: u8, velocity: u8) -> bool {
         self.packed = false;
         if velocity > 127 || !self.piano.note_on(key, f64::from(velocity) / 127.) {
@@ -2357,5 +2379,31 @@ fn score_keeps_short_strikes_in_flight() {
             assert!(out.iter().flatten().all(|x| x.is_finite()));
             assert_eq!(p.banks[87 - 21].contact_time > 0., score);
         }
+    }
+}
+
+#[test]
+fn repeated_score_event_preserves_stronger_pending_hammer() {
+    let mut p = Live::new(48000, 2., 1.).unwrap();
+    assert!(p.prepare_profile(1750));
+    for (first, second) in [(59, 5), (16, 37), (77, 77)] {
+        p.reset();
+        assert!(p.note_on(87, first));
+        let start = p.piano.keys[66].stroke.unwrap();
+        p.process(&mut [[0.; 3]; 125]);
+        p.score_release(87, 64);
+        assert!(p.score_on(87, second));
+        let k = &p.piano.keys[66];
+        assert!(k.held);
+        assert_eq!(p.banks[66].pickup.velocity, first.max(second));
+        if first >= second {
+            let hit = k.stroke.unwrap();
+            assert_eq!(hit.tick, start.tick);
+            assert_eq!(hit.hit, start.hit);
+        }
+        p.process(&mut [[0.; 3]; 1500]);
+        assert!(p.banks[66].contact_time > 0.);
+        p.score_release(87, 64);
+        assert!(!p.piano.keys[66].held);
     }
 }
