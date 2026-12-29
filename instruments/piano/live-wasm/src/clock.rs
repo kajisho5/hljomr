@@ -114,13 +114,13 @@ impl Clock {
                         cost = 24;
                         1
                     } else if age < 3 * rate {
-                        cost = if fast { 34 } else { 10 };
+                        cost = if fast { 32 } else { 10 };
                         3
                     } else if age < 7 * rate {
-                        cost = if fast { 28 } else { 8 };
+                        cost = if fast { 27 } else { 8 };
                         7
                     } else if age < 12 * rate {
-                        cost = if fast { 20 } else { 6 };
+                        cost = if fast { 22 } else { 6 };
                         12
                     } else {
                         self.striking = None;
