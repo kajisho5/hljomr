@@ -12,6 +12,12 @@ The research notes and technical guides linked below are in Japanese. The measur
 
 ## Research findings
 
+### Voicing a key from its neighbours
+
+G♯5 still stood out in listening tests after model 1524 moved closer to the reference recording. For model 1527 we used the simulated output of G5 and A5 to calculate a target for G♯5. We then solved for a second-partial radiation gain and a bridge weight. At four velocities held out of calibration, the mean absolute deviation of the second partial from the midpoint of its neighbours fell from 7.87 to 0.28 dB. The initial sound level became slightly less even. Only G♯5 uses this correction.
+
+[Compare 1524 and 1527 (restricted access)](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1527&note=80&strike=medium) · [Equations and results for experiments 1525–1527](instruments/piano/live-wasm/study/continuity1527/README.md)
+
 ### The jump in brightness between G5 and G♯5
 
 A listener noticed a sudden change exactly where model 1518 stopped adjusting high-frequency coupling at the bridge. At medium velocity, the ratio of upper to lower band energy rose by 28.66 dB from G5 to G♯5. The recording showed a rise of 14.76 dB. Model 1524 spreads the transition across several keys, bringing the rise to 12.13 dB. Across three velocities, the mean absolute error in changes between adjacent keys from F♯5 to A5 fell from 7.55 to 2.26 dB. At medium velocity, brightness still falls too little from G♯5 to A5.

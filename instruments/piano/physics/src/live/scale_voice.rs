@@ -120,11 +120,14 @@ pub(super) fn damp(k: &mut Key) {
 }
 
 // Called after soft::voice has restored the current fundamental and pickup.
-pub(super) fn treble(k: &mut Key, b: &mut Bank) {
+pub(super) fn treble(k: &mut Key, b: &mut Bank, even: bool) {
     if k.midi < 77 {
         return;
     }
     let m = f64::from(k.midi);
+    if even {
+        b.second *= super::continuity::pickup(k.midi, b.pickup.velocity);
+    }
     let v = f64::from(b.pickup.velocity);
     let pp = 1. - ease((v - 38.) / 38.);
     let ff = ease((v - 76.) / 39.);

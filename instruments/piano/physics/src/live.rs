@@ -5,6 +5,8 @@ use std::f64::consts::PI;
 mod afterglow;
 mod c5;
 mod concert;
+mod continuity;
+mod continuity_data;
 mod decay;
 mod flight;
 mod frame;
@@ -1033,7 +1035,7 @@ impl Live {
             if self.soft_tone && self.afterglow & 64 != 0 && self.study != 0 {
                 soft::voice(k, b, self.dt, self.wear, self.decay_mask, self.material);
                 if self.scale_voice && self.decay_mask == 3 {
-                    scale_voice::treble(k, b);
+                    scale_voice::treble(k, b, self.register_voice == register_voice::EVEN);
                 }
             }
             if self.afterglow & 1 != 0 {
@@ -1129,7 +1131,11 @@ impl Live {
                     self.material,
                 );
                 if self.scale_voice && self.decay_mask == 3 {
-                    scale_voice::treble(&mut self.piano.keys[i], b);
+                    scale_voice::treble(
+                        &mut self.piano.keys[i],
+                        b,
+                        self.register_voice == register_voice::EVEN,
+                    );
                 }
             }
         }
