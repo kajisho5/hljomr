@@ -12,6 +12,12 @@ The research notes and technical guides linked below are in Japanese. The measur
 
 ## Research findings
 
+### How much of the wound string should reach the listener?
+
+For a loud E1, halving the direct contribution from the winding reduced the error in the energy ratio of partials 5–8 to partials 2–4 from 5.34 to 0.92 dB. Removing that contribution increased the error to 8.07 dB. For a soft strike, retaining 75% gave the closest match.
+
+[Model 1410](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1410&strike=bright) varies that contribution with strike velocity on E1 alone. The relative level in the first 20 ms of the loud strike moved about 0.90 dB further from the recording, so model 1400 remains the default. [Experiments 1401–1410 and key release measurements](instruments/piano/live-wasm/study/ablation/README.md)
+
 ### What makes a soft D6 fade too soon?
 
 On a softly played D6, the sound level about a second after the strike fell 16.72 dB further than in the recording. We varied twelve properties of the simulated instrument, one at a time. Changing the hammer mass by ±8% shifted the initial overtone ratio by 2.21 dB between the two settings, yet changed the relative level after a second by just 0.005 dB. The bridge coupling had a much stronger effect on the decay.

@@ -53,6 +53,7 @@ struct Bank {
     lobe: f32,
     winding: f32,
     wound_gain: f32,
+    trim_winding: bool,
     pickup: radiation::Pickup,
     bloom: voicing::Bloom,
     speed_loss: f32,
@@ -264,7 +265,7 @@ impl Bank {
         let h = dt / f64::from(sub);
         if tick <= s.tick {
             self.landing = s.hit as f32;
-            self.winding = reduction::load(self.wound_gain, self.pickup.velocity);
+            self.refresh_winding();
             self.bloom.excite(self.pickup.velocity);
             self.last_gap = 0.;
             self.course.left = false;

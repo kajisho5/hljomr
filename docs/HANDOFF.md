@@ -1,8 +1,20 @@
 # HLJOMR 引き継ぎ
 
-2026年12月29日 JST ｜ CHG-157〜160 ｜ I-032 ｜ EXP-PNO-1301〜1400
+2026年12月29日 JST ｜ CHG-161〜163 ｜ I-033 ｜ EXP-PNO-1401〜1410
 
 ## ここから再開
+
+試奏室は本人限定の第43版 33cfe26。[トップ](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/)は1400を維持。1410はE1の[強打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1410&strike=bright)・[弱打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1410&strike=soft)・[和音](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1410)で比較できる。
+
+[実験1401〜1410](../instruments/piano/live-wasm/study/ablation/README.md) · [条件一覧](../instruments/piano/live-wasm/study/ablation/index.csv) · [誤差](../instruments/piano/live-wasm/study/ablation/summary.csv)
+
+- CHG-161　1400から1要因ずつ戻した。D6の弱打で基音の分離幅を戻すと1秒以降の基音の誤差は6.10→4.66 dB、約1秒後の全体音量は6.71→15.76 dB。D6は維持。E1で巻線の追加放射を除くと強打の倍音帯域比の誤差が5.34→8.07 dBに悪化した。
+- CHG-162　1410はE1の既存の放射量に弱打75%、中打以上50%を乗じる。帯域比の誤差は強打で5.34→0.92 dB、当回の照合用中打で3.67→0.65 dB。強打の最初の20 msの音量比の誤差は6.14→7.04 dBに増え、離鍵直後の音量にも差があるため比較用に留めた。実装前に設定1410の試験が失敗、実装後は復帰と近隣鍵の不変を確認。
+- CHG-163　本人限定の試奏室に候補を追加。日英READMEとCIを更新。Rust 74+6+2、25通りの発音と消音、試奏室32通りの設定、再生11件、仮想の手弾きとA/Bを確認。プレビュー中継4173がタイムアウト。実ブラウザ、端末、別個体と主観評価は未確認。新たな実時間性能の主張はしない。研究コードは統合前64b990bとの差分を戻し、試奏室は第42版548851fで復帰できる。
+
+次は1411。E1強打の最初の20 msを接触音と放射に分け、打鍵前の雑音床と開始時刻のずれを検査する。E1だけが周囲より小さくならないか、同じ強度のD♯1〜F1を聴き比べる。音量合わせ前後の離鍵の差と併せて評価する。
+
+## 実験1400終了時点
 
 試奏室は本人限定の[第42版](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/) 548851f。[D6弱打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400&strike=soft)・[強打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400&strike=bright)・[和音](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400)・[連打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400&listen=duet&live=burst)。
 

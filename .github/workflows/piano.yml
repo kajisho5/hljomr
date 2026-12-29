@@ -14,6 +14,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 live-wasm/study/material/report.py && git diff --exit-code -- live-wasm/study/material/
+      - run: python3 live-wasm/study/ablation/report.py && git diff --exit-code -- live-wasm/study/ablation
       - run: cargo test --locked --all-features --manifest-path physics/Cargo.toml
       - run: node --test ../../shared/microphones/*.test.js
       - run: rustup target add wasm32-unknown-unknown
@@ -49,6 +50,7 @@ jobs:
       - run: node live-wasm/study/reduction/perform.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --1200
       - run: node live-wasm/study/reduction/perform.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --1300
       - run: node live-wasm/study/reduction/perform.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --1400
+      - run: node live-wasm/study/reduction/perform.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --1410
       - run: node live-wasm/study/reduction/perform.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm --801
       - run: node live-wasm/study/reduction/perform.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm
       - run: node live-wasm/study/projection/octaves.cjs live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm

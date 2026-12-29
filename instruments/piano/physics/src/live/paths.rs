@@ -4,10 +4,10 @@ fn band(m: f64, a: f64, b: f64, c: f64, d: f64) -> f64 {
     ease((m - a) / (b - a)) * (1. - ease((m - c) / (d - c)))
 }
 impl Live {
-    /// Set up a new 801/900/1000/1100/1200/1300/1400 instance. Rebuild all coefficients once, after
+    /// Set up a new 801/900/1000/1100/1200/1300/1400/1410 instance. Rebuild all coefficients once, after
     /// the individual switches have cleared their own transient state.
     pub fn prepare_profile(&mut self, model: u32) -> bool {
-        if !matches!(model, 801 | 900 | 1000 | 1100 | 1200 | 1300 | 1400) {
+        if !matches!(model, 801 | 900 | 1000 | 1100 | 1200 | 1300 | 1400 | 1410) {
             return false;
         }
         self.batching = true;
@@ -29,7 +29,8 @@ impl Live {
             && self.soft_tone(u32::from(model >= 1100))
             && self.frame(if model >= 1200 { 7 } else { 0 })
             && self.phase(u32::from(model >= 1300))
-            && self.material(u32::from(model == 1400));
+            && self.material(u32::from(model >= 1400))
+            && self.winding_trim(u32::from(model == 1410));
         self.batching = false;
         let (t, h, d, a) = self.environment;
         self.set_environment(t, h, d, a).is_ok() && valid

@@ -132,7 +132,7 @@ impl Design {
             let copper = 1. - 7850. * super::PI * g.core * g.core / (4. * density);
             let mix = (copper.clamp(0., 1.) * (1. - ease((f64::from(key) - 37.) / 11.))) as f32;
             b.wound_gain = b.lobe * self.high * mix;
-            b.winding = load(b.wound_gain, b.pickup.velocity);
+            b.refresh_winding();
             let low = 1. - mix * (1. - self.low);
             b.lobe *= low;
             b.second *= low;
@@ -164,12 +164,41 @@ pub(super) fn balance(b: &mut Bank, key: u8) {
     let k = f64::from(key);
     let bass = 1. - ease((k - 25.) / 5.);
     b.wound_gain *= 1. - 0.40 * bass as f32;
-    b.winding = load(b.wound_gain, b.pickup.velocity);
+    b.refresh_winding();
     let body = ease((k - 57.) / 10.) * (1. - ease((k - 71.) / 8.));
     let shoulder = ease((k - 84.) / 6.) * (1. - ease((k - 92.) / 5.));
     let gain = (1. - 0.40 * body - 0.29 * shoulder) as f32;
     b.lobe *= gain;
     b.second *= gain;
+}
+
+// EXP1410. Apply only to E1 and only to the directly excited pickup.
+// Always start from the unscaled gain, including on reconfiguration.
+impl Bank {
+    pub(super) fn refresh_winding(&mut self) {
+        let v = self.pickup.velocity;
+        self.winding = load(self.wound_gain, v);
+        if self.trim_winding {
+            self.winding *= (0.75 - 0.25 * ease((f64::from(v) - 38.) / 38.)) as f32;
+        }
+    }
+}
+
+impl Live {
+    pub fn winding_trim(&mut self, enabled: u32) -> bool {
+        if enabled > 1 {
+            return false;
+        }
+        let b = &mut self.banks[28 - 21];
+        if b.trim_winding != (enabled == 1) {
+            b.trim_winding = enabled == 1;
+            if b.winding != 0. {
+                b.refresh_winding();
+                self.packed = false;
+            }
+        }
+        true
+    }
 }
 
 #[cfg(test)]
@@ -234,5 +263,31 @@ mod tests {
         b.control(120, 0);
         assert!(b.balance(0));
         assert_eq!(chord(&mut a), chord(&mut b));
+    }
+}
+
+#[test]
+fn profile_1410_changes_only_e1_winding_and_restores_1400() {
+    let mut p = Live::new(48000, 2., 1.).unwrap();
+    let mut take = |id, key, velocity| {
+        assert!(p.prepare_profile(id));
+        assert!(p.note_on(key, velocity));
+        let mut x = vec![[0.; 3]; 8192];
+        p.process(&mut x);
+        let gain = p.banks[7].winding;
+        p.control(120, 0);
+        (x, gain)
+    };
+    for v in [38, 76, 115] {
+        let (a, original) = take(1400, 28, v);
+        let (b, revised) = take(1410, 28, v);
+        assert!(original > 0.);
+        let target = if v == 38 { 0.75 } else { 0.5 };
+        assert!((revised / original - target).abs() < 1e-6);
+        assert_ne!(a, b);
+        assert_eq!((a, original), take(1400, 28, v));
+    }
+    for key in [27, 29, 86] {
+        assert_eq!(take(1400, key, 115), take(1410, key, 115));
     }
 }

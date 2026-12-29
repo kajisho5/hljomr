@@ -297,3 +297,21 @@ pub extern "C" fn material_probe(key: u8, kind: u8, x: f64) -> bool {
 pub extern "C" fn material(on: u32) -> bool {
     VOICE.with_borrow_mut(|s| s.as_mut().is_some_and(|p| p.live.material(on)))
 }
+
+/// One held bass note on a fresh study instance, after note-on.
+#[cfg(feature = "phase-probe")]
+#[no_mangle]
+pub extern "C" fn winding_probe(key: u8, gain: f32) -> bool {
+    if !(21..=36).contains(&key) || !(0.0..=1.0).contains(&gain) {
+        return false;
+    }
+    VOICE.with_borrow_mut(|slot| {
+        slot.as_mut()
+            .is_some_and(|p| p.live.winding_probe(key, gain).is_finite())
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn winding_trim(enabled: u32) -> bool {
+    VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|p| p.live.winding_trim(enabled)))
+}
