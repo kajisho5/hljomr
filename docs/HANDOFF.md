@@ -1,8 +1,17 @@
 # HLJOMR 引き継ぎ
 
-2026年12月29日 JST ｜ CHG-164〜167 ｜ I-034 ｜ EXP-PNO-1411〜1500
+2026年12月29日 JST ｜ CHG-168 ｜ I-035 ｜ EXP-PNO-1501
 
 ## ここから再開
+
+[高域の打音と響板の診断 P0](../instruments/piano/live-wasm/study/treble_p0/README.md) · [結果](../instruments/piano/live-wasm/study/treble_p0/summary.csv)
+
+- CHG-168　高域の改善計画を受け、9モード以外の経路も調査。現行の一方向の64モードは最高781 Hz。既存の計算を外す価値があるかを調べるため、1500からこの層だけを外す対照を測定用に追加。試奏室は第44版、初期設定1400を維持。
+- 1400、1500、対照で95条件ずつ、最初の50 msをERB尺度の帯域ごとに比較。A6〜C8の1500と対照の距離は平均0.00029。今後の照合用8鍵では対照の方が録音から遠くなり、実装の削除は保留。過去に使った録音を分けたため、別個体での検証は残る。
+- 対照名 no64 は実装前に初期化失敗を確認。実装後の実出力285件で有限値を確認し、既存モデルの3指標を各95条件で再現。Python 3で live-wasm/study/treble_p0/report.py を実行。戻す場合は5a4748fとの差分のみを取り消す。音源の変更はない。
+- 次は1502。新たな鍵別補正は加えず、P1で板の低次と高次の収束、リブ・駒を加えたときの駆動点アドミタンスを調べる。高次成分を足す前に打音の測定窓、調律差への感度も確認する。人のブラインド評価と実機性能は継続。
+
+## 実験1500終了時点　CHG-164〜167 ｜ I-034 ｜ EXP-PNO-1411〜1500
 
 試奏室は本人限定の第44版 127a7dc。初期設定1400を維持。1500は[高低音を3強度](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1500&song=extremes)・[半音階](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1500&song=scale88)・[C7の弱打を1400と比較](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1500&note=96&strike=soft)から試せる。
 
