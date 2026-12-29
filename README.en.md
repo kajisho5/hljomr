@@ -12,6 +12,12 @@ The research notes and technical guides linked below are in Japanese. The measur
 
 ## Research findings
 
+### Why short notes went missing
+
+In 127 performances from the 2013 portion of MAESTRO, 4,946 of 546,061 key presses ended before the simulated hammer reached the string. For recorded MIDI, the engine now lets the hammer complete its flight after an early key release. Across one excerpt from each performance, cancellations fell from 207 to zero. Live players can still cancel a pending strike by lifting a finger early.
+
+[Results by performance](instruments/piano/live-wasm/study/maestro1751/results.md) · [Method](instruments/piano/live-wasm/study/maestro1751/README.md)
+
 ### Shaping treble attacks and repeated notes separately
 
 Near D♯6, model 1750 reduces a resonance excited by the hammer. An octave higher, it softens the initial surge of the direct sound. Across 88 keys and four test conditions, the largest level change relative to model 1531 between 180 and 450 ms after key-down was 0.21 dB.

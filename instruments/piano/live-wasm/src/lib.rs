@@ -35,6 +35,16 @@ pub extern "C" fn environment(temp: f64, rh: f64, hours: f64, pitch: u16) -> boo
     })
 }
 
+// File playback only. Keep live fingers and emergency stops on event().
+#[no_mangle]
+pub extern "C" fn score_release(key: u8, speed: u8) {
+    VOICE.with_borrow_mut(|slot| {
+        if let Some(p) = slot {
+            p.live.score_release(key, speed);
+        }
+    });
+}
+
 // MIDI note on/off are 1 and 0. CCs use their actual controller number.
 #[no_mangle]
 pub extern "C" fn event(kind: u8, key: u8, value: u8) {

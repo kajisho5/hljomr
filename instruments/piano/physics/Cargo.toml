@@ -59,3 +59,7 @@ required-features = ["live"]
 [[example]]
 name = "bridge_matrix"
 required-features = ["live"]
+
+[[example]]
+name = "repertoire"
+required-features = ["live"]
