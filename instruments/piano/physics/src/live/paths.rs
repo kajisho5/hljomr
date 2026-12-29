@@ -4,10 +4,13 @@ fn band(m: f64, a: f64, b: f64, c: f64, d: f64) -> f64 {
     ease((m - a) / (b - a)) * (1. - ease((m - c) / (d - c)))
 }
 impl Live {
-    /// Set up a new 801/900/1000/1100/1200/1300/1400/1410 instance. Rebuild all coefficients once, after
+    /// Set up a new 801/900/1000/1100/1200/1300/1400/1410/1500 instance. Rebuild all coefficients once, after
     /// the individual switches have cleared their own transient state.
     pub fn prepare_profile(&mut self, model: u32) -> bool {
-        if !matches!(model, 801 | 900 | 1000 | 1100 | 1200 | 1300 | 1400 | 1410) {
+        if !matches!(
+            model,
+            801 | 900 | 1000 | 1100 | 1200 | 1300 | 1400 | 1410 | 1500
+        ) {
             return false;
         }
         self.batching = true;
@@ -30,7 +33,8 @@ impl Live {
             && self.frame(if model >= 1200 { 7 } else { 0 })
             && self.phase(u32::from(model >= 1300))
             && self.material(u32::from(model >= 1400))
-            && self.winding_trim(u32::from(model == 1410));
+            && self.winding_trim(u32::from(model == 1410))
+            && self.scale_voice(u32::from(model == 1500));
         self.batching = false;
         let (t, h, d, a) = self.environment;
         self.set_environment(t, h, d, a).is_ok() && valid
@@ -207,5 +211,26 @@ impl Live {
                 b.x.iter().map(|&x| f64::from(x).powi(2)).sum::<f64>()
             })
             .sum()
+    }
+}
+
+#[test]
+fn scale_profile_restores_material_and_winding() {
+    let mut piano = Live::new(48000, 2., 1.).unwrap();
+    let mut take = |model, note, velocity| {
+        assert!(piano.prepare_profile(model));
+        assert!(piano.note_on(note, velocity));
+        let mut samples = vec![[0.; 3]; 8192];
+        piano.process(&mut samples);
+        piano.control(120, 0);
+        samples
+    };
+    for note in [21, 28, 52, 65, 86, 97, 108] {
+        let old = take(1400, note, 115);
+        let new = take(1500, note, 115);
+        assert_ne!(old, new);
+        take(1410, note, 38);
+        assert_eq!(new, take(1500, note, 115));
+        assert_eq!(old, take(1400, note, 115));
     }
 }

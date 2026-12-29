@@ -2,7 +2,8 @@
 // calls never enter the four-key kernel. No test audio or golden file.
 const assert = require("node:assert/strict"),
   fs = require("node:fs");
-const material = process.argv.includes("--1400");
+const scale = process.argv.includes("--1500");
+const material = scale || process.argv.includes("--1400");
 const phase = material || process.argv.includes("--1300");
 const frame = phase || process.argv.includes("--1200");
 const soft = frame || process.argv.includes("--1100");
@@ -14,7 +15,7 @@ const spatial = reduced || process.argv.includes("--500");
 const latest = spatial || process.argv.includes("--450");
 const [current, prior] = process.argv
   .slice(2)
-  .filter((f) => f !== "--450" && f !== "--500" && f !== "--800" && f !== "--801" && f !== "--900" && f !== "--1000" && f !== "--1100" && f !== "--1200" && f !== "--1300" && f !== "--1400")
+  .filter((f) => f !== "--450" && f !== "--500" && f !== "--800" && f !== "--801" && f !== "--900" && f !== "--1000" && f !== "--1100" && f !== "--1200" && f !== "--1300" && f !== "--1400" && f !== "--1500")
   .map((f) => new WebAssembly.Module(fs.readFileSync(f)));
 function source(wasm, rate, voice) {
   const m = new WebAssembly.Instance(wasm).exports;
@@ -42,7 +43,8 @@ function source(wasm, rate, voice) {
   if (frame || (soft && voice)) assert(m.soft_tone(1) && !m.soft_tone(2));
   if (phase || (frame && voice)) assert(m.frame(7) && !m.frame(8));
   if (material || (phase && voice)) assert(m.phase(1) && !m.phase(2));
-  if(material && voice) assert(m.material(1) && !m.material(2));
+  if(scale || (material && voice)) assert(m.material(1) && !m.material(2));
+  if(scale && voice) assert(m.scale_voice(1) && !m.scale_voice(2));
   assert(m.environment(22, 60, 4, 442) && m.action(0, 0.15, 0.25));
   return { m, view: new Float32Array(m.memory.buffer, ptr, 384) };
 }
@@ -106,8 +108,8 @@ function play(wasm, rate, voice, live) {
     min,
   };
 }
-const model = material ? 1400 : phase ? 1300 : frame ? 1200 : soft ? 1100 : decay ? 1000 : paths ? 900 : balanced ? 801 : reduced ? 800 : spatial ? 500 : latest ? 450 : 400;
-const previous = material ? 1300 : phase ? 1200 : frame ? 1100 : soft ? 1000 : decay ? 900 : paths ? 801 : balanced ? 800 : reduced ? 500 : model - 50;
+const model = scale ? 1500 : material ? 1400 : phase ? 1300 : frame ? 1200 : soft ? 1100 : decay ? 1000 : paths ? 900 : balanced ? 801 : reduced ? 800 : spatial ? 500 : latest ? 450 : 400;
+const previous = scale ? 1400 : material ? 1300 : phase ? 1200 : frame ? 1100 : soft ? 1000 : decay ? 900 : paths ? 801 : balanced ? 800 : reduced ? 500 : model - 50;
 console.log(`rate,frames,lag,first,minimum,exact${model},exact${previous}`);
 for (const rate of [44100, 48000, 88200, 96000, 176400, 192000]) {
   const now = play(current, rate, 63, true),

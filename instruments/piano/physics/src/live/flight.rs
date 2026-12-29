@@ -224,10 +224,16 @@ impl Group {
             }
         }
         let bridge = self.scale * motion;
-        let mut direct = self.radiation * velocity
-            + bridge
-            + self.lobe
-                * (self.v[2] - q(0.84) * self.v[3] + q(0.64) * self.v[4] - q(0.45) * self.v[5]);
+        let mut direct = self.radiation * velocity + bridge;
+        // radiation::observe ends this pickup at MIDI 73, exactly on a
+        // SIMD boundary. The modes still drive the soundboard.
+        if key < 73 {
+            direct = direct
+                + self.lobe
+                    * (self.v[2] - q(0.84) * self.v[3] + q(0.64) * self.v[4] - q(0.45) * self.v[5]);
+        } else {
+            debug_assert!(self.lobe.0.iter().all(|&a| a == 0.));
+        }
         if key < 49 && self.winding.0.iter().any(|x| *x != 0.) {
             let v = &self.v;
             direct = direct
