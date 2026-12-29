@@ -12,6 +12,12 @@ The research notes and technical guides linked below are in Japanese. The measur
 
 ## Research findings
 
+### Where you listen matters
+
+We routed the same C6 strike to the direct output, three audience positions and a microphone pair. In a simulated 16 × 22 m hall, the first sound reached the front, middle and back seats about 19, 29 and 39 ms after the key press. The listening room also lets you move left or right, solo a microphone and adjust each channel’s stereo pan.
+
+[Listener model and C6 measurements](instruments/piano/live-wasm/study/listening1758/README.md)
+
 ### When a strong strike sounds faint
 
 We examined 6.18 million keystrokes in 1,161 MAESTRO performances spanning nine years. In one case, a weak note-on arrived about 2.6 milliseconds after a strong one on the same key and almost erased the first strike. For recorded MIDI, the engine now keeps the stronger strike when two commands arrive during one hammer flight. Live playing is unchanged.

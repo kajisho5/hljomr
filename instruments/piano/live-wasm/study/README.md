@@ -6,6 +6,7 @@
 
 |実験|主題と測定記録|
 |---|---|
+|1758|[原音・客席・マイクの聴き分けとC6の測定](listening1758/README.md)|
 |1757|[試奏室の動作検査と再生の修正](corpus1754/room.md)|
 |1754〜1756|[9年分の再打鍵と長時間再生](corpus1754/README.md) ｜ [年別集計](corpus1754/results.md)|
 |1751〜1753|[MIDIの短音と長い曲](maestro1751/README.md) ｜ [127演奏の集計](maestro1751/results.md)|
