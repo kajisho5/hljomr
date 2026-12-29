@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="380" viewBox="0 0 940 380" role="img" aria-labelledby="title">
+<title id="title">Upper band energy relative to the lower band, 20 to 180 ms after onset, velocity 76</title>
+<rect width="940" height="380" fill="#faf9f5"/>
+<g font-family="sans-serif" font-size="15" fill="#253644">
+<text x="27" y="36" font-size="21" text-anchor="start">Upper / lower band    ·    velocity 76</text>
+<text x="28" y="78" font-size="15" text-anchor="start">dB</text>
+<rect x="359" y="82" width="230" height="240" fill="#e9ebe5"/>
+<path d="M70 82H904" stroke="#d6dcda"/>
+<text x="56" y="87" font-size="15" text-anchor="end">-25</text>
+<path d="M70 130H904" stroke="#d6dcda"/>
+<text x="56" y="135" font-size="15" text-anchor="end">-35</text>
+<path d="M70 178H904" stroke="#d6dcda"/>
+<text x="56" y="183" font-size="15" text-anchor="end">-45</text>
+<path d="M70 226H904" stroke="#d6dcda"/>
+<text x="56" y="231" font-size="15" text-anchor="end">-55</text>
+<path d="M70 274H904" stroke="#d6dcda"/>
+<text x="56" y="279" font-size="15" text-anchor="end">-65</text>
+<path d="M70 322H904" stroke="#d6dcda"/>
+<text x="56" y="327" font-size="15" text-anchor="end">-75</text>
+<text x="80" y="350" font-size="17" text-anchor="middle">E5</text>
+<text x="194" y="350" font-size="17" text-anchor="middle">F5</text>
+<text x="308" y="350" font-size="17" text-anchor="middle">F#5</text>
+<text x="422" y="350" font-size="17" text-anchor="middle">G5</text>
+<text x="536" y="350" font-size="17" text-anchor="middle">G#5</text>
+<text x="650" y="350" font-size="17" text-anchor="middle">A5</text>
+<text x="764" y="350" font-size="17" text-anchor="middle">A#5</text>
+<text x="878" y="350" font-size="17" text-anchor="middle">B5</text>
+<path d="M495 31h30" stroke="#263843" stroke-width="3"/>
+<text x="535" y="36" font-size="15" text-anchor="start">Recording</text>
+<polyline points="80,153.35 194,182.77 308,214.99 422,244.1 536,173.27 650,217.44 764,273.82 878,233.16" fill="none" stroke="#263843" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="80" cy="153.35" r="5" fill="#263843" stroke="white"/>
+<circle cx="194" cy="182.77" r="5" fill="#263843" stroke="white"/>
+<circle cx="308" cy="214.99" r="5" fill="#263843" stroke="white"/>
+<circle cx="422" cy="244.1" r="5" fill="#263843" stroke="white"/>
+<circle cx="536" cy="173.27" r="5" fill="#263843" stroke="white"/>
+<circle cx="650" cy="217.44" r="5" fill="#263843" stroke="white"/>
+<circle cx="764" cy="273.82" r="5" fill="#263843" stroke="white"/>
+<circle cx="878" cy="233.16" r="5" fill="#263843" stroke="white"/>
+<path d="M650 31h30" stroke="#be5a1e" stroke-width="3"/>
+<text x="690" y="36" font-size="15" text-anchor="start">1518</text>
+<polyline points="80,185.0 194,202.62 308,205.57 422,247.92 536,110.37 650,131.94 764,188.52 878,217.9" fill="none" stroke="#be5a1e" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="80" cy="185.0" r="5" fill="#be5a1e" stroke="white"/>
+<circle cx="194" cy="202.62" r="5" fill="#be5a1e" stroke="white"/>
+<circle cx="308" cy="205.57" r="5" fill="#be5a1e" stroke="white"/>
+<circle cx="422" cy="247.92" r="5" fill="#be5a1e" stroke="white"/>
+<circle cx="536" cy="110.37" r="5" fill="#be5a1e" stroke="white"/>
+<circle cx="650" cy="131.94" r="5" fill="#be5a1e" stroke="white"/>
+<circle cx="764" cy="188.52" r="5" fill="#be5a1e" stroke="white"/>
+<circle cx="878" cy="217.9" r="5" fill="#be5a1e" stroke="white"/>
+<path d="M805 31h30" stroke="#007d72" stroke-width="3"/>
+<text x="845" y="36" font-size="15" text-anchor="start">1524</text>
+<polyline points="80,184.97 194,202.6 308,201.45 422,219.42 536,161.21 650,178.44 764,225.16 878,239.55" fill="none" stroke="#007d72" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="80" cy="184.97" r="5" fill="#007d72" stroke="white"/>
+<circle cx="194" cy="202.6" r="5" fill="#007d72" stroke="white"/>
+<circle cx="308" cy="201.45" r="5" fill="#007d72" stroke="white"/>
+<circle cx="422" cy="219.42" r="5" fill="#007d72" stroke="white"/>
+<circle cx="536" cy="161.21" r="5" fill="#007d72" stroke="white"/>
+<circle cx="650" cy="178.44" r="5" fill="#007d72" stroke="white"/>
+<circle cx="764" cy="225.16" r="5" fill="#007d72" stroke="white"/>
+<circle cx="878" cy="239.55" r="5" fill="#007d72" stroke="white"/>
+</g></svg>

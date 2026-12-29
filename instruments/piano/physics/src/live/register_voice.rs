@@ -1,4 +1,4 @@
-//! EXP1513–1518. Register transitions around the three C5 courses.
+//! EXP1513–1524. Register transitions around C5 and C6.
 //! No new modes or sample-rate work. Rebuild at instrument setup.
 use super::{Bank, Key, Live, c5, ease};
 
@@ -10,15 +10,48 @@ pub(super) const ALL: u8 = BRIDGE | PICKUP | TAIL;
 const PILOT: u8 = ALL | 8;
 const WIDE: u8 = ALL | 16;
 
+// EXP1519–1524. Only complete presets are selectable in playback builds.
+const CROSSOVER: u8 = 32;
+const RING: u8 = 64;
+const BODY: u8 = 128;
+pub(super) const HIGH: u8 = ALL | CROSSOVER | RING | BODY;
+
+const JOINT: u8 = HIGH | 8;
+pub(super) const STRONG: u8 = HIGH | 16;
+pub(super) const LIGHT: u8 = HIGH & !ALL;
+
+fn refined(mask: u8) -> bool {
+    matches!(mask, HIGH | STRONG | LIGHT)
+}
+
+fn base(mask: u8) -> u8 {
+    if mask & (CROSSOVER | RING | BODY) != 0 {
+        ALL
+    } else {
+        mask
+    }
+}
+
 impl Live {
     /// 0 restores the previous voice. Playback uses the complete preset.
-    /// The study build also exposes the two isolated paths and the pilot.
+    /// The study build also exposes isolated paths and earlier trials.
     pub fn register_voice(&mut self, mask: u32) -> bool {
         let trial = cfg!(feature = "decay-probe")
-            && [BRIDGE, PICKUP, PILOT, WIDE]
-                .into_iter()
-                .any(|x| u32::from(x) == mask);
-        if mask != 0 && mask != u32::from(ALL) && !trial {
+            && [
+                BRIDGE,
+                PICKUP,
+                PILOT,
+                WIDE,
+                ALL | CROSSOVER,
+                ALL | RING,
+                ALL | BODY,
+                JOINT,
+                STRONG,
+                LIGHT,
+            ]
+            .into_iter()
+            .any(|x| u32::from(x) == mask);
+        if mask != 0 && mask != u32::from(ALL) && mask != u32::from(HIGH) && !trial {
             return false;
         }
         if self.register_voice == mask as u8 {
@@ -32,11 +65,14 @@ impl Live {
 
 pub(super) fn tune(mask: u8, k: &mut Key, unison: bool) {
     let m = f64::from(k.midi);
+    let study = mask;
+    let mask = base(mask);
     if mask & BRIDGE != 0 {
         // The earlier C5 model already applies this transfer at 71..73.
         // Blend at the two outer limits in log gain, not in frequency.
         let mix = match k.midi {
             58..=70 => ease((m - 57.) / 4.),
+            77..=84 if study & CROSSOVER != 0 => 1. - ease((m - 77.) / 8.),
             74..=79 => 1.,
             80..=81 if mask != ALL => 1. - ease((m - 79.) / 3.),
             _ => 0.,
@@ -50,6 +86,13 @@ pub(super) fn tune(mask: u8, k: &mut Key, unison: bool) {
                     mix *= 0.62 + 0.38 * ease((m - 65.) / 5.);
                 } else {
                     mix *= 1. - 0.2 * ease((m - 74.) / 3.);
+                    if study & CROSSOVER != 0 {
+                        if study == HIGH {
+                            // Keep a rise at G#5. The uniform ramp flattened G#5 and A5.
+                            mix *= 1. - 0.39 * ease(m - 79.) * (1. - ease((m - 80.) / 2.));
+                        }
+                        cutoff += 820. * ease((m - 78.) / 4.);
+                    }
                 }
             } else {
                 cutoff -= 250. * (1. - ease((m - 65.) / 6.));
@@ -64,6 +107,30 @@ pub(super) fn tune(mask: u8, k: &mut Key, unison: bool) {
             }
         }
     }
+    if study & RING != 0 && unison {
+        let low = ease((m - 77.) / 2.) * (1. - ease((m - 79.) / 3.));
+        let high = ease((m - 82.) / 3.) * (1. - ease((m - 85.) / 5.));
+        if refined(study) {
+            // The C#6 notch moved earlier when the spacing narrowed.
+            // Retain the old spacing there, including D6's phase study.
+            let blend = if study != STRONG {
+                low * (1. - ease(m - 79.))
+            } else {
+                low
+            };
+            if blend > 0. {
+                c5::spread(k, 1. - 0.16 * blend);
+            }
+            let centre = ease((m - 83.) / 2.) * (1. - ease((m - 85.) / 2.));
+            k.string.damping[0] *= 1. - 0.10 * low - 0.22 * centre;
+            if study != STRONG {
+                k.string.damping[0] *= 1. - 0.16 * ease(m - 79.) * (1. - ease((m - 80.) / 2.));
+            }
+        } else if low + high > 0. {
+            c5::spread(k, 1. - 0.21 * low - 0.16 * high);
+            k.string.damping[0] *= 1. - 0.12 * low - 0.13 * high;
+        }
+    }
     if mask & TAIL != 0 && unison && (77..=79).contains(&k.midi) {
         if mask != PILOT {
             c5::spread(k, 0.8);
@@ -75,10 +142,44 @@ pub(super) fn tune(mask: u8, k: &mut Key, unison: bool) {
 }
 
 pub(super) fn observe(mask: u8, b: &mut Bank, key: u8) {
-    if mask & PICKUP == 0 {
+    if base(mask) & PICKUP == 0 {
         return;
     }
     let m = f64::from(key);
+    if mask & BODY != 0 && (78..=91).contains(&key) {
+        // Ease the 16 ms component into the sustained direct response.
+        let top = (ease((m - 82.) / 2.) * (1. - ease((m - 87.) / 5.))) as f32;
+        let relief = if refined(mask) {
+            // Keep the onset at C#6, where the recording has a pronounced attack.
+            match key {
+                85 => 0.,
+                86 => 0.7,
+                87.. => 0.48,
+                _ => 1.,
+            }
+        } else {
+            1.
+        };
+        let transition = if refined(mask) {
+            (ease((m - 76.) / 2.) * (1. - ease((m - 79.) / 2.))) as f32
+        } else {
+            0.
+        };
+        b.bloom.prompt -= 0.39 * top * relief + 0.25 * transition;
+        b.bloom.rest += 0.10 * top * relief + 0.045 * transition;
+        b.bloom.clear();
+        let shoulder = (ease((m - 78.) / 2.) * (1. - ease((m - 80.) / 2.))) as f32;
+        if refined(mask) {
+            b.second *= 1. - 0.12 * shoulder;
+            if mask == HIGH {
+                let octave = ease((m - 83.) / 2.) * (1. - ease((m - 85.) / 2.));
+                b.second *= 1. + 2. * octave as f32;
+            }
+        } else {
+            b.second *= 1. + 0.42 * top - 0.19 * shoulder;
+        }
+    }
+    let mask = base(mask);
     // At the wound/plain transition restore octave support while easing
     // the shared third-to-sixth partial readout. Leave the bridge alone.
     let neck = ease((m - 46.) / 2.) * (1. - ease((m - 49.) / 4.));
@@ -93,6 +194,22 @@ pub(super) fn observe(mask: u8, b: &mut Bank, key: u8) {
         b.second *= (1. + 0.7 * neck) as f32;
         b.lobe *= (1. - 0.60 * low - 0.24 * mid - 0.27 * upper) as f32;
     }
+}
+
+// Weight the existing hammer projection before the velocity shape is cached.
+// Rebuilding the table restores the original anti-alias weights first.
+#[cfg(feature = "decay-probe")]
+pub(super) fn contact(mask: u8, key: u8, band: &mut [f64; super::K]) {
+    let m = f64::from(key);
+    let centre = ease((m - 82.) / 3.) * (1. - ease((m - 85.) / 2.));
+    // A heavier second-mode contact does not necessarily increase
+    // the radiated partial. Its phase relative to the bridge matters.
+    band[1] *= if mask == STRONG {
+        1. + 0.38 * centre
+    } else {
+        1. - 0.41 * centre
+    };
+    band[2] *= 1. + 0.23 * centre * centre;
 }
 
 #[test]

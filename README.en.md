@@ -12,6 +12,16 @@ The research notes and technical guides linked below are in Japanese. The measur
 
 ## Research findings
 
+### The jump in brightness between G5 and G♯5
+
+A listener noticed a sudden change exactly where model 1518 stopped adjusting high-frequency coupling at the bridge. At medium velocity, the ratio of upper to lower band energy rose by 28.66 dB from G5 to G♯5. The recording showed a rise of 14.76 dB. Model 1524 spreads the transition across several keys, bringing the rise to 12.13 dB. Across three velocities, the mean absolute error in changes between adjacent keys from F♯5 to A5 fell from 7.55 to 2.26 dB. At medium velocity, brightness still falls too little from G♯5 to A5.
+
+![Band ratios at medium velocity. Shading marks G5 and G♯5. Dark blue shows the recording, orange shows 1518 and green shows 1524.](instruments/piano/live-wasm/study/treble1524/boundary.svg)
+
+Short, percussive attacks stood out around C6. We softened the initial response at C6 and increased direct radiation of the second partial at C♯6. Decay errors across C6–G6 barely changed. Model 1524 remains an experimental option.
+
+[Compare 1518 and 1524 (restricted access)](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1524&note=84&strike=medium) · [Experiments 1519–1524 and methods](instruments/piano/live-wasm/study/treble1524/README.md)
+
 ### Why does F♯5 fade so quickly?
 
 Even with the key held, a medium F♯5 lost much of its sound after about two seconds in model 1512. For F5 through G5, model 1518 narrows the spacing of a pair of strings and reduces damping of the fundamental while preserving the mean pitch of all three strings. At 1.9 seconds the level rose from −34.3 to −26.3 dB relative to the first window. The recording measured −21.4 dB. Its earlier swell near 0.7 seconds remains difficult to reproduce.

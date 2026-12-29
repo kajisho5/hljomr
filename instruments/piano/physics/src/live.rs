@@ -968,6 +968,13 @@ impl Live {
             table.band = b
                 .frequency
                 .map(|w| 1. - ease((w / (2. * PI) - 15000.) / 3000.));
+            #[cfg(feature = "decay-probe")]
+            if matches!(
+                self.register_voice,
+                register_voice::LIGHT | register_voice::STRONG
+            ) {
+                register_voice::contact(self.register_voice, k.midi, &mut table.band);
+            }
             b.mechanism = self.study & ACTION != 0;
             if self.study != 0 {
                 let mut side = std::mem::take(&mut b.side);
