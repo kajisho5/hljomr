@@ -19,6 +19,7 @@ mod radiation;
 mod reduction;
 mod resonance;
 mod scale;
+mod scale_voice;
 mod soft;
 mod treble;
 mod voicing;
@@ -54,6 +55,7 @@ struct Bank {
     winding: f32,
     wound_gain: f32,
     trim_winding: bool,
+    winding_depth: f32,
     pickup: radiation::Pickup,
     bloom: voicing::Bloom,
     speed_loss: f32,
@@ -545,6 +547,7 @@ pub struct Live {
     support: frame::Support,
     phase: bool,
     material: bool,
+    scale_voice: bool,
     #[cfg(feature = "decay-probe")]
     trial_material: material::Trial,
     #[cfg(feature = "decay-probe")]
@@ -618,6 +621,7 @@ impl Live {
             support: frame::Support::default(),
             phase: false,
             material: false,
+            scale_voice: false,
             #[cfg(feature = "decay-probe")]
             trial_material: material::Trial::default(),
             #[cfg(feature = "decay-probe")]
@@ -936,6 +940,9 @@ impl Live {
             if let Some(v) = factors {
                 phase::tune(&mut settings, v);
             }
+            if self.scale_voice && k.midi < 77 {
+                scale_voice::damp(&mut settings);
+            }
             b.configure(&settings, self.dt);
             b.second = self.concert.participation(k.midi);
             b.crown_gain =
@@ -965,6 +972,7 @@ impl Live {
                 self.afterglow,
             );
             self.projection.configure(b, midi, self.dt);
+            b.winding_depth = 0.;
             self.design.voice(b, k.midi, scale);
             if self.balance {
                 reduction::balance(b, k.midi);
@@ -973,6 +981,9 @@ impl Live {
                 paths::project(self.paths_mask, b, midi, self.dt);
                 #[cfg(feature = "decay-probe")]
                 decay::project(b, k.midi, self.probe);
+            }
+            if self.scale_voice {
+                scale_voice::configure(b, k.midi);
             }
             table.pickup = [b.second, b.lobe];
             if self.decay_mask & 2 != 0 {
@@ -990,6 +1001,9 @@ impl Live {
             Self::age(k, b, self.wear, self.dt);
             if self.soft_tone && self.afterglow & 64 != 0 && self.study != 0 {
                 soft::voice(k, b, self.dt, self.wear, self.decay_mask, self.material);
+                if self.scale_voice && self.decay_mask == 3 {
+                    scale_voice::treble(k, b);
+                }
             }
             if self.afterglow & 1 != 0 {
                 afterglow::second(k, b, self.wear, self.dt);
@@ -1080,6 +1094,9 @@ impl Live {
                     self.decay_mask,
                     self.material,
                 );
+                if self.scale_voice && self.decay_mask == 3 {
+                    scale_voice::treble(&mut self.piano.keys[i], b);
+                }
             }
         }
         if let Some(s) = self.piano.keys[i].stroke.as_mut() {

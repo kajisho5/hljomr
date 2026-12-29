@@ -315,3 +315,8 @@ pub extern "C" fn winding_probe(key: u8, gain: f32) -> bool {
 pub extern "C" fn winding_trim(enabled: u32) -> bool {
     VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|p| p.live.winding_trim(enabled)))
 }
+
+#[no_mangle]
+pub extern "C" fn scale_voice(enabled: u32) -> bool {
+    VOICE.with_borrow_mut(|slot| slot.as_mut().is_some_and(|p| p.live.scale_voice(enabled)))
+}

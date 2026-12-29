@@ -178,7 +178,10 @@ impl Bank {
     pub(super) fn refresh_winding(&mut self) {
         let v = self.pickup.velocity;
         self.winding = load(self.wound_gain, v);
-        if self.trim_winding {
+        if self.winding_depth != 0. {
+            self.winding *=
+                1. - self.winding_depth * (0.32 + 0.68 * ease((f64::from(v) - 38.) / 51.) as f32);
+        } else if self.trim_winding {
             self.winding *= (0.75 - 0.25 * ease((f64::from(v) - 38.) / 38.)) as f32;
         }
     }
