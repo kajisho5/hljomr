@@ -2,7 +2,8 @@
 // calls never enter the four-key kernel. No test audio or golden file.
 const assert = require("node:assert/strict"),
   fs = require("node:fs");
-const decay = process.argv.includes("--1000");
+const soft = process.argv.includes("--1100");
+const decay = soft || process.argv.includes("--1000");
 const paths = decay || process.argv.includes("--900");
 const balanced = paths || process.argv.includes("--801");
 const reduced = balanced || process.argv.includes("--800");
@@ -10,7 +11,7 @@ const spatial = reduced || process.argv.includes("--500");
 const latest = spatial || process.argv.includes("--450");
 const [current, prior] = process.argv
   .slice(2)
-  .filter((f) => f !== "--450" && f !== "--500" && f !== "--800" && f !== "--801" && f !== "--900" && f !== "--1000")
+  .filter((f) => f !== "--450" && f !== "--500" && f !== "--800" && f !== "--801" && f !== "--900" && f !== "--1000" && f !== "--1100")
   .map((f) => new WebAssembly.Module(fs.readFileSync(f)));
 function source(wasm, rate, voice) {
   const m = new WebAssembly.Instance(wasm).exports;
@@ -34,7 +35,8 @@ function source(wasm, rate, voice) {
   if (latest && !voice) assert(m.voicing(63));
   if (paths || (balanced && voice)) assert(m.balance(1) && !m.balance(2));
   if (decay || (paths && voice)) assert(m.paths(63) && !m.paths(64));
-  if (decay && voice) assert(m.decay(3) && !m.decay(4));
+  if (soft || (decay && voice)) assert(m.decay(3) && !m.decay(4));
+  if (soft && voice) assert(m.soft_tone(1) && !m.soft_tone(2));
   assert(m.environment(22, 60, 4, 442) && m.action(0, 0.15, 0.25));
   return { m, view: new Float32Array(m.memory.buffer, ptr, 384) };
 }
@@ -98,8 +100,8 @@ function play(wasm, rate, voice, live) {
     min,
   };
 }
-const model = decay ? 1000 : paths ? 900 : balanced ? 801 : reduced ? 800 : spatial ? 500 : latest ? 450 : 400;
-const previous = decay ? 900 : paths ? 801 : balanced ? 800 : reduced ? 500 : model - 50;
+const model = soft ? 1100 : decay ? 1000 : paths ? 900 : balanced ? 801 : reduced ? 800 : spatial ? 500 : latest ? 450 : 400;
+const previous = soft ? 1000 : decay ? 900 : paths ? 801 : balanced ? 800 : reduced ? 500 : model - 50;
 console.log(`rate,frames,lag,first,minimum,exact${model},exact${previous}`);
 for (const rate of [44100, 48000, 88200, 96000, 176400, 192000]) {
   const now = play(current, rate, 63, true),
