@@ -6,11 +6,21 @@ HLJOMR is a research project exploring how musical instruments produce sound. Th
 
 When a hammer strikes a string, vibration travels through the bridge to the soundboard. The soundboard can set other strings in motion, even when their keys are untouched. Nocturne Lab simulates this interaction and explores how microphone position and the player's posture affect what a listener hears. Recordings of a real piano serve as references for evaluating the synthesized sound.
 
-[Experiment index](instruments/piano/live-wasm/study/README.md) · [Measurements for all 88 keys](instruments/piano/live-wasm/study/material/keys.csv) · [Real-time performance](docs/PERFORMANCE.md)
+[Experiment index](instruments/piano/live-wasm/study/README.md) · [Measurements for all 88 keys](instruments/piano/live-wasm/study/scale1500/keys.csv) · [Real-time performance](docs/PERFORMANCE.md)
 
 The research notes and technical guides linked below are in Japanese. The measurement tables use English column names.
 
 ## Research findings
+
+### Balancing the keyboard from the bass to the top octave
+
+Model 1500 adjusts how much sound radiates directly from the wound strings around E1. It also lets the fundamental of a softly struck treble note ring longer. We tested all 88 keys at three velocities. Across the 255 combinations with usable recordings, mean absolute error fell from 6.11 to 4.42 dB for relative level and from 4.13 to 3.62 dB for the remaining level around one second after onset.
+
+![Mean absolute errors by register for models 1400 and 1500. Shorter bars indicate a closer match.](instruments/piano/live-wasm/study/scale1500/comparison.svg)
+
+On soft strikes from A6 to C8, the tail came closer to the recordings on all 16 keys, while the overtone ratio moved further away on 12. Model 1400 remains the default pending listening tests. The owner can compare both models in the private listening room.
+
+[Experiments 1411–1500](instruments/piano/live-wasm/study/scale1500/README.md) · [Bass and treble at three velocities](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1500&song=extremes) · [Chromatic scale across all 88 keys](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1500&song=scale88)
 
 ### How much of the wound string should reach the listener?
 

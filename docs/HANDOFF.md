@@ -1,8 +1,21 @@
 # HLJOMR 引き継ぎ
 
-2026年12月29日 JST ｜ CHG-161〜163 ｜ I-033 ｜ EXP-PNO-1401〜1410
+2026年12月29日 JST ｜ CHG-164〜167 ｜ I-034 ｜ EXP-PNO-1411〜1500
 
 ## ここから再開
+
+試奏室は本人限定の第44版 127a7dc。初期設定1400を維持。1500は[高低音を3強度](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1500&song=extremes)・[半音階](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1500&song=scale88)・[C7の弱打を1400と比較](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1500&note=96&strike=soft)から試せる。
+
+[実験1411〜1500](../instruments/piano/live-wasm/study/scale1500/README.md) · [索引](../instruments/piano/live-wasm/study/scale1500/index.csv) · [グラフ](../instruments/piano/live-wasm/study/scale1500/comparison.svg) · [連打](PERFORMANCE.md)
+
+- CHG-164　1鍵を1条件として88鍵×3強度×左右を初案と修正案の2回測定。録音と比較できる255条件で1400→1500の平均絶対誤差は音量6.11→4.42、倍音帯域比4.63→4.34、約1秒の減衰4.13→3.62、最初の20 msは2.17→2.20 dB。A0の全強度を含む9条件は比較から除外。
+- CHG-165　1410のE1だけを抑える案から周辺鍵を含む巻線放射の調整に変更。強打で隣の2鍵との差が−3.43→+0.05 dB。最高音域の初期放射を初案から戻し、弱打の基音の減衰を緩めた。1500を設定するテストは実装前に失敗、実装後に旧モデルへの復帰を含めて成功。
+- CHG-166　SIMDの自由振動で係数ゼロの項だけ省略。経路フラグを保存する案は棄却。10組で出力のビット一致、平均時間の中央値0.966→0.939 ms、予算超過は773→824ブロック。実時間保証は保留。
+- CHG-167　日英README・CI・比較用打鍵を更新。Rust 75+6+2、人体7、共通JS 26、演奏時計6周波数、発音と消音25通り、試奏室の設定36通り、再生11件、仮想手弾き、単音4件と和音1件のA/B、1400・1500で2列の全長出力を確認。プレビューのポート4173が時間切れ。実ブラウザ、実機、別個体、人の聴感は未確認。
+- 復帰は研究コードを統合前4154ddc、試奏室を第43版33cfe26へ。再検査は instruments/piano から live-wasm/study/scale1500/report.py と chart.py をPython 3で実行し、live-wasm/README.md の手順でWasmを検査する。
+- 次は1501。聴感を優先し、A6〜C8で弱打16鍵すべての尾が録音に近づく一方で12鍵の倍音比の誤差が増えた点をブラインドで聴き比べる。F♯4→G4の段差はマイク左右と打鍵強度で分ける。高次成分の追加や標準の変更は結果を待つ。
+
+## 実験1410終了時点
 
 試奏室は本人限定の第43版 33cfe26。[トップ](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/)は1400を維持。1410はE1の[強打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1410&strike=bright)・[弱打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1410&strike=soft)・[和音](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1410)で比較できる。
 

@@ -6,9 +6,19 @@ HLJOMR（ヒョームル）は、楽器が音を生み出す仕組みをRustで�
 
 鍵を一つ押すと、ハンマーが弦を打ち、振動が駒から響板へ伝わります。その振動は、打っていない弦にも伝わります。Nocturne Lab ではこの相互作用を計算し、マイクの位置や奏者の姿勢によって聴こえ方がどう変わるかを調べています。実際のピアノの録音は、合成した音との比較に使います。
 
-[実験一覧](instruments/piano/live-wasm/study/README.md) · [全88鍵の測定データ](instruments/piano/live-wasm/study/material/keys.csv) · [リアルタイム処理の検証](docs/PERFORMANCE.md)
+[実験一覧](instruments/piano/live-wasm/study/README.md) · [全88鍵の測定データ](instruments/piano/live-wasm/study/scale1500/keys.csv) · [リアルタイム処理の検証](docs/PERFORMANCE.md)
 
 ## 研究結果
+
+### 低音から最高音まで、音量と余韻をどう揃えるか
+
+モデル1500では、低音のミと前後の鍵で巻線から直接届く音の量を調整し、弱く弾いた高音は基音がゆっくり消えるようにしました。88鍵を3段階の強さで測り、録音と比較できる255条件を集計しました。モデル1400に比べ、鍵ごとの相対音量の平均絶対誤差は6.11から4.42 dBに、約1秒後の余韻は4.13から3.62 dBに縮まりました。
+
+![音域別に比べたモデル1400と1500の録音との差。棒が短いほど誤差が小さい](instruments/piano/live-wasm/study/scale1500/comparison.svg)
+
+A6〜C8の弱打は16鍵すべてで余韻が録音に近づいた一方、12鍵で倍音帯域比の誤差が増えました。聴き比べのため1500は候補として残し、初期設定は1400を維持しています。試奏室は所有者限定です。
+
+[実験1411〜1500の方法と結果](instruments/piano/live-wasm/study/scale1500/README.md) · [高低音の比較](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1500&song=extremes) · [全88鍵の半音階](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1500&song=scale88)
 
 ### 低音のミにどれだけ巻線の音を残すか
 

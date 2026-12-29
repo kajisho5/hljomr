@@ -1,6 +1,6 @@
 # Nocturne Live ｜ 88鍵のリアルタイム物理計算
 
-[研究一覧](study/README.md) ｜ [試奏モデル1400](study/material/README.md) ｜ [全鍵の比較](study/material/keys.csv) ｜ [処理時間](../../../docs/PERFORMANCE.md)
+[研究一覧](study/README.md) ｜ [試奏モデル1400](study/material/README.md) ｜ [比較モデル1500](study/scale1500/README.md) ｜ [全鍵の比較](study/scale1500/keys.csv) ｜ [処理時間](../../../docs/PERFORMANCE.md)
 
 試奏室と同じRust音源をWasmにビルドする。手弾き、MIDI、A/Bの比較に使う画面は別管理。次のコマンドは instruments/piano から実行する。Node.js、sccache、Rustと wasm32-unknown-unknown ターゲットを使用する。
 
@@ -12,6 +12,8 @@ wasm=live-wasm/target/wasm32-unknown-unknown/release/nocturne_live.wasm
 node live-wasm/study/paths/verify.cjs "$wasm"
 node live-wasm/study/deadline/clock.cjs "$wasm" --1400
 node live-wasm/study/reduction/perform.cjs "$wasm" --1400
+node live-wasm/study/deadline/clock.cjs "$wasm" --1500
+node live-wasm/study/reduction/perform.cjs "$wasm" --1500
 ```
 
 ## 実験33〜51の記録
