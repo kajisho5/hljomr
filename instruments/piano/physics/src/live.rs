@@ -551,7 +551,7 @@ pub struct Live {
     #[cfg(feature = "decay-probe")]
     trial_material: material::Trial,
     #[cfg(feature = "decay-probe")]
-    phase_trial: Option<[f64; 4]>,
+    phase_trial: Option<(u8, [f64; 4])>,
     #[cfg(feature = "path-probe")]
     pub trace_key: u8,
     #[cfg(feature = "path-probe")]
@@ -932,11 +932,11 @@ impl Live {
                 phase::scale(self.phase, k.midi)
             };
             #[cfg(feature = "decay-probe")]
-            let factors = if k.midi == 86 {
-                self.phase_trial.or(factors)
-            } else {
-                factors
-            };
+            let factors = self
+                .phase_trial
+                .filter(|(note, _)| *note == k.midi)
+                .map(|(_, values)| values)
+                .or(factors);
             if let Some(v) = factors {
                 phase::tune(&mut settings, v);
             }

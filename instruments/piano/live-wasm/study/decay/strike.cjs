@@ -1,10 +1,23 @@
 // Read tuples [key,velocity,loss,split,gain,noteOffBlock]. Stream three radiators.
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const [path,model,count]=process.argv.slice(2);
+const switches = new Map([
+  ["noThird", ["study", 509]],
+  ["spacing", ["fundamental_spacing_probe"]],
+  ["noMiddle", ["paths", 61]],
+  ["noThirdTrim", ["afterglow", 191]],
+  ["noSecondTrim", ["afterglow", 254]],
+  ["noQuiet", ["afterglow", 251]],
+]);
+const profile = model==="probe" ? 900 : model==="no64" || switches.has(model) ? 1500 : +model;
 const wasm=new WebAssembly.Module(fs.readFileSync(path));
 for(const [key,v,loss,split,gain,off] of JSON.parse(fs.readFileSync(0,"utf8"))){
   const p=new WebAssembly.Instance(wasm).exports, ptr=p.init(48000,2,1);
-  assert(ptr && p.prepare_profile(model==='probe'?900:model==='no64'?1500:+model) && p.action(0,.15,.25));
+  assert(ptr && p.prepare_profile(profile) && p.action(0,.15,.25));
+  if (switches.has(model)) {
+    const [method, mask] = switches.get(model);
+    assert(model==="spacing" ? p[method](key,split) : p[method](mask));
+  }
   if(model==='no64')assert(p.horizon(0xffffffff,0x3ffff,0,1));
   if(model==='probe')assert(p.decay_probe(loss,split,gain));
   const samples=new Float32Array(p.memory.buffer,ptr,384);

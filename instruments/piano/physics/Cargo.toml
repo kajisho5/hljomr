@@ -55,3 +55,7 @@ required-features = ["live", "path-probe"]
 [[example]]
 name = "scale_sheet"
 required-features = ["live"]
+
+[[example]]
+name = "bridge_matrix"
+required-features = ["live"]

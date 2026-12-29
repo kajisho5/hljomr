@@ -258,6 +258,15 @@ pub extern "C" fn phase_probe(a: f64, b: f64, c: f64, d: f64) -> bool {
 }
 
 #[cfg(feature = "phase-probe")]
+#[no_mangle]
+pub extern "C" fn fundamental_spacing_probe(key: u8, width: f64) -> bool {
+    VOICE.with_borrow_mut(|s| {
+        s.as_mut()
+            .is_some_and(|p| p.live.phase_probe_at(key, [width, 1., 1., 1.]))
+    })
+}
+
+#[cfg(feature = "phase-probe")]
 thread_local! {
     static TRACE: RefCell<[[f32;15];BLOCK]>=const {RefCell::new([[0.;15];BLOCK])};
 }
