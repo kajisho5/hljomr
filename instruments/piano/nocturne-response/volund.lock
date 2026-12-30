@@ -116,3 +116,10 @@ id    = "bridge"
 kind  = "step"
 count = 3
 steps = ["Off", "Modal", "Field"]
+
+[[param]]
+n     = 15
+id    = "history"
+kind  = "step"
+count = 6
+steps = ["Off", "Felt", "Course", "Plate", "Pedal", "Live"]

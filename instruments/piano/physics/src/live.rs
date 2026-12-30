@@ -71,6 +71,16 @@ struct Bank {
     segment_goal: f32,
     footprint: [f32; 5],
     compression: f64,
+    // Work over compression and unloading, in joules. No per-note random state.
+    felt_work: f64,
+    last_force: f64,
+    fourth: [f32; 2],
+    fourth_g: f32,
+    fourth_d: f32,
+    fourth_link: f32,
+    slope: f32,
+    aperture: [f32; 4],
+    key_fall: Option<u64>,
     winding: f32,
     wound_gain: f32,
     trim_winding: bool,
@@ -250,6 +260,12 @@ impl Bank {
             self.course.left = true;
             self.course.rebound += *speed as f32 * 0.003;
         }
+        if active {
+            // Trapezoidal force integral, signed so recoil returns work.
+            self.felt_work += 0.5 * (self.last_force + force)
+                * (gap.max(0.) - self.last_gap.max(0.));
+            self.last_force = force;
+        }
         self.last_gap = gap;
         if active {
             if self.mechanism {
@@ -295,6 +311,8 @@ impl Bank {
             self.refresh_winding();
             self.bloom.excite(self.pickup.velocity);
             self.last_gap = 0.;
+            self.last_force = 0.;
+            self.felt_work = 0.;
             self.course.left = false;
             self.course.touches = 0;
             self.course.memory = 0.;
@@ -567,6 +585,7 @@ pub struct Live {
     timber: bool,
     modal_loss: bool,
     field_pickup: bool,
+    history: u8,
     board: [Knock; 10],
     #[cfg(feature = "path-probe")]
     /// Incremental three-point radiation at the last processed sample.
@@ -662,6 +681,13 @@ impl Live {
         self.field_pickup = field;
     }
 
+    /// Research ablations. Bits: contact work, fourth mode, projection, damper.
+    /// Select once on a fresh engine before preparing the profile.
+    pub fn history_response(&mut self, mask: u8) {
+        self.bridge_response(true);
+        self.history = mask & 15;
+    }
+
     /// Select Study voicing before preparing a profile.
     pub fn study_response(&mut self, release: bool, touch: bool, balance: bool) {
         self.study_stage = false;
@@ -671,6 +697,7 @@ impl Live {
         self.timber = false;
         self.modal_loss = false;
         self.field_pickup = false;
+        self.history = 0;
         self.study_balance = balance;
         self.study_release = release;
         self.study_touch = touch;
@@ -703,6 +730,7 @@ impl Live {
             timber: false,
             modal_loss: false,
             field_pickup: false,
+            history: 0,
             board: [
                 (103., 0.32),
                 (142., 0.26),
@@ -1106,6 +1134,9 @@ impl Live {
             b.transverse_g = 0.;
             b.transverse_d = 0.;
             b.rail_weight = 0.;
+            b.fourth_link = 0.;
+            b.slope = 0.;
+            b.aperture = [1.; 4];
             b.segment = 0.;
             b.segment_goal = 0.;
             b.footprint = [0.45, 0.55, 0.62, 0.67, 0.70];
@@ -1114,6 +1145,26 @@ impl Live {
                 let plain = band * ease((midi - 44.) / 13.);
                 // Only add loss as the octave enters the upper midrange.
                 // Lower notes already have deep H2 cancellation.
+                if self.history & 2 != 0 && h.w2[3] > 0. {
+                    // A weak transverse branch of equal effective mass.
+                    // Its frequency offset grows in proportion to stiffness.
+                    let w = h.w2[3].sqrt();
+                    let stretch = (w - 4. * h.w2[0].sqrt()).max(0.);
+                    let dw = (0.035 * stretch + 0.00015 * w).min(4.);
+                    b.fourth_g = (4. * (0.5 * (w + dw) * self.dt).sin().powi(2)) as f32;
+                    b.fourth_d = (2. * self.dt * 0.72) as f32;
+                    b.fourth_link = (-0.5 * (-2. * self.dt * 1.6 * plain).exp_m1()) as f32;
+                }
+                if self.history & 4 != 0 {
+                    // Finite radiator: small support gradient sees the difference mode.
+                    b.slope = (0.17 * plain * (0.64 + 0.36 * f64::from(b.board_position))) as f32;
+                    for (j, g) in b.aperture.iter_mut().enumerate() {
+                        let x = h.w2[j + 2].sqrt() * 0.062 / 343.;
+                        if x > 0. {
+                            *g = (1. + 0.56 * plain * (x.sin() / x - 1.)) as f32;
+                        }
+                    }
+                }
                 let octave_hz = h.w2[1].sqrt() / (2. * PI);
                 h.damping[1] += 0.27 * plain * ease((octave_hz - 520.) / 300.);
                 // As the wavelength approaches the rib spacing, the
@@ -1559,7 +1610,19 @@ impl Live {
                     if let Some(t) = b.released {
                         s.hit *= 0.65 + 0.35 * ease(age(t) / 0.024);
                     }
-                    if self.field_pickup {
+                    if self.history & 1 != 0 {
+                        // Slow compression is evaluated lazily at the next launch.
+                        // 6 mJ and the recovery time are test parameters.
+                        let w = b.felt_work.max(0.);
+                        let load = w / (0.006 + w);
+                        let rem = b.last_hit.map_or(0., |t| {
+                            (b.compression + (1. - b.compression) * load)
+                                * (-age(t) / 1.85).exp()
+                        });
+                        b.compression = rem;
+                        b.felt_work = 0.;
+                        s.stiffness *= 1. + 0.28 * rem;
+                    } else if self.field_pickup {
                         // Slow component of compression, distinct from
                         // contact hysteresis. Saturates for repeated blows.
                         let rem = b
@@ -1616,6 +1679,7 @@ impl Live {
                 self.banks[usize::from(key - 21)].released = Some(self.piano.tick);
                 self.knocks[0].v -= 0.00013 * (f32::from(speed.min(127)) / 127.).powi(2);
             }
+            self.banks[usize::from(key - 21)].key_fall = Some(self.piano.tick);
             self.banks[usize::from(key - 21)].release = 0.5 + f64::from(speed.min(127)) / 128.;
         }
         if recorded && self.pending(key) {
@@ -1682,6 +1746,10 @@ impl Live {
             b.x.fill(0.);
             b.transverse = [0.; 2];
             b.compression = 0.;
+            b.felt_work = 0.;
+            b.last_force = 0.;
+            b.key_fall = None;
+            b.fourth = [0.; 2];
             if self.modal_loss {
                 // Otherwise sympathetic radiation still uses the velocity
                 // of the last strike before the transport was reset.
@@ -1864,19 +1932,37 @@ impl Live {
                     if f.on(98) && k.captured && !k.held {
                         target = 0.028 * (1. - p.pedal);
                     }
+                    // Key and pedal independently support the damper. Derive
+                    // key travel from elapsed time even across packed blocks.
+                    let mut rate = b.release;
+                    if self.history & 8 != 0 && target > 0. {
+                        let fall = b.key_fall.map_or(1., |t| {
+                            ((p.tick.saturating_sub(t) as f64 * p.dt) * b.release / 0.018).min(1.)
+                        });
+                        target = target.min(fall);
+                        rate += (1. - rate) * ease((fall - target) / 0.2)
+                            .max(ease((fall - 0.8) / 0.2));
+                    }
                     if target != k.env {
                         let next = k.env
                             + (target - k.env).clamp(
                                 -dt / 0.007,
-                                dt * b.release * if f.on(95) { 1. + 0.018 * closing } else { 1. }
+                                dt * rate * if f.on(95) { 1. + 0.018 * closing } else { 1. }
                                     / if b.mechanism {
                                         0.022 - 0.00008 * f64::from(k.midi - 21)
                                     } else {
                                         0.018
                                     },
                             );
+                        let impact_rate = if self.history & 8 != 0 {
+                            // Scale impulse by actual inward travel, limited by
+                            // available closure speed and the existing velocity bound.
+                            ((next - k.env).max(0.) * 0.021 / dt).min(rate)
+                        } else {
+                            b.release
+                        };
                         if k.env < 0.68 && next >= 0.68 {
-                            self.knocks[1].v += 0.00019 * b.release as f32;
+                            self.knocks[1].v += 0.00019 * impact_rate as f32;
                             // Transfer a single impulse on contact. Continuous
                             // forcing at string frequency over-excites bass modes.
                             if b.board_gain != 0. && !self.coupled {
@@ -1884,7 +1970,7 @@ impl Live {
                                     + b.spring[0] * b.x[0] * b.x[0])
                                     .sqrt();
                                 board_load += 2.
-                                    * b.release as f32
+                                    * impact_rate as f32
                                     * speed
                                     * b.board_gain
                                     * k.string.mass as f32
@@ -1906,7 +1992,7 @@ impl Live {
                             let impulse = 4.
                                 * fraction as f32
                                 * speed
-                                * b.release as f32
+                                * impact_rate as f32
                                 * b.board_gain
                                 * k.string.mass as f32
                                 / dt as f32;
@@ -1948,6 +2034,15 @@ impl Live {
                     let v = (v + slip) + (a - drag * ((v + slip) + 0.5 * a));
                     b.transverse = [x + v, v];
                 }
+                if b.fourth_link != 0. {
+                    let [x, v] = b.fourth;
+                    let slip = b.fourth_link * (b.delta[3] - v);
+                    b.delta[3] -= slip;
+                    let a = -b.fourth_g * x;
+                    let drag = b.fourth_d + loss * b.pad[3];
+                    let v = (v + slip) + (a - drag * ((v + slip) + 0.5 * a));
+                    b.fourth = [x + v, v];
+                }
                 let v = if k.midi >= 31 {
                     0.5 * (b.delta[0] + b.delta[K] - b.second * (b.delta[1] + b.delta[K + 1]))
                 } else {
@@ -1975,7 +2070,14 @@ impl Live {
                 let mut direct = b.radiation * v + bridge_sound;
                 if b.lobe != 0. {
                     direct += b.lobe
-                        * (b.delta[2] - 0.84 * b.delta[3] + 0.64 * b.delta[4] - 0.45 * b.delta[5]);
+                        * (b.aperture[0] * b.delta[2]
+                            - 0.84 * b.aperture[1] * b.delta[3]
+                            + 0.64 * b.aperture[2] * b.delta[4]
+                            - 0.45 * b.aperture[3] * b.delta[5]);
+                }
+                if b.slope != 0. {
+                    direct += b.radiation * b.slope
+                        * (b.delta[0] - b.delta[K] - b.second * (b.delta[1] - b.delta[K + 1]));
                 }
                 if b.segment != 0. {
                     let v = &b.delta;

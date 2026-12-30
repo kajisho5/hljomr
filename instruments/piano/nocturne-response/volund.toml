@@ -109,3 +109,12 @@ steps = ["Off","Modal","Field"]
 default = "Off"
 restart = true
 automate = false
+
+[[param]]
+id = "history"
+name = "History"
+help = "Stage / Player、Pair、Timber、Field で有効。打鍵の履歴、弦、放射、ダンパーを個別に試すか Live を選択。停止中に変更。"
+steps = ["Off","Felt","Course","Plate","Pedal","Live"]
+default = "Off"
+restart = true
+automate = false

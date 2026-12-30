@@ -44,6 +44,13 @@ pub(super) struct Group {
     second: Q,
     lobe: Q,
     junction: Q,
+    aperture: [Q; 4],
+    slope: Q,
+    fx: Q,
+    fv: Q,
+    fg: Q,
+    fd: Q,
+    link: Q,
     tx: Q,
     tv: Q,
     tg: Q,
@@ -134,6 +141,13 @@ pub(super) fn pack(
         g.scale = q(0.00032) * col!(scale);
         g.second = col!(second);
         g.lobe = col!(lobe);
+        g.aperture = row!(aperture);
+        g.slope = col!(slope);
+        g.fx = Q(from_fn(|i| r[i].fourth[0]));
+        g.fv = Q(from_fn(|i| r[i].fourth[1]));
+        g.fg = col!(fourth_g);
+        g.fd = col!(fourth_d);
+        g.link = col!(fourth_link);
         g.junction = col!(junction);
         g.tx = Q(from_fn(|i| r[i].transverse[0]));
         g.tv = Q(from_fn(|i| r[i].transverse[1]));
@@ -182,6 +196,7 @@ impl Group {
             b.delta = from_fn(|j| self.v[j].0[i]);
             b.previous = self.previous.0[i];
             b.transverse = [self.tx.0[i], self.tv.0[i]];
+            b.fourth = [self.fx.0[i], self.fv.0[i]];
             b.impulse = 0.;
             b.side.x = from_fn(|j| self.sx[j].0[i]);
             b.side.v = from_fn(|j| self.sv[j].0[i]);
@@ -238,6 +253,15 @@ impl Group {
             self.tv = next + (a - drag * (next + q(0.5) * a));
             self.tx = self.tx + self.tv;
         }
+        if self.link.0.iter().any(|v| *v != 0.) {
+            let slip = self.link * (self.v[3] - self.fv);
+            self.v[3] = self.v[3] - slip;
+            let a = q(-1.) * self.fg * self.fx;
+            let drag = self.fd + self.speed_loss * self.pad[3];
+            let next = self.fv + slip;
+            self.fv = next + (a - drag * (next + q(0.5) * a));
+            self.fx = self.fx + self.fv;
+        }
         let base = (self.v[0] + self.v[K]) * q(0.5);
         let mut velocity =
             q(0.5) * (self.v[0] + self.v[K] - self.second * (self.v[1] + self.v[K + 1]));
@@ -256,9 +280,14 @@ impl Group {
         if key < 73 {
             direct = direct
                 + self.lobe
-                    * (self.v[2] - q(0.84) * self.v[3] + q(0.64) * self.v[4] - q(0.45) * self.v[5]);
+                    * (self.aperture[0] * self.v[2] - q(0.84) * self.aperture[1] * self.v[3]
+                    + q(0.64) * self.aperture[2] * self.v[4] - q(0.45) * self.aperture[3] * self.v[5]);
         } else {
             debug_assert!(self.lobe.0.iter().all(|&a| a == 0.));
+        }
+        if self.slope.0.iter().any(|v| *v != 0.) {
+            direct = direct + self.radiation * self.slope
+                * (self.v[0] - self.v[K] - self.second * (self.v[1] - self.v[K + 1]));
         }
         if self.segment.0.iter().any(|x| *x != 0.) {
             let v = &self.v;

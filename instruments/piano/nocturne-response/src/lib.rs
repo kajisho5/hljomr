@@ -73,7 +73,19 @@ impl Effect for Concert {
         if stage && p.resonance != Resonance::Off {
             if p.resonance == Resonance::Pair && p.body != Body::Classic {
                 if p.body == Body::Timber && p.bridge != Bridge::Off {
-                    piano.bridge_response(p.bridge == Bridge::Field);
+                    let mask = match p.history.now() {
+                        History::Felt => 1,
+                        History::Course => 2,
+                        History::Plate => 4,
+                        History::Pedal => 8,
+                        History::Live => 15,
+                        _ => 0,
+                    };
+                    if mask != 0 && p.bridge == Bridge::Field {
+                        piano.history_response(mask);
+                    } else {
+                        piano.bridge_response(p.bridge == Bridge::Field);
+                    }
                     self.player_field = self.room && p.bridge == Bridge::Field;
                 } else {
                     piano.string_response(p.body == Body::Timber);
