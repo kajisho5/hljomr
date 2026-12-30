@@ -102,6 +102,10 @@ pub fn run(a: &[String]) {
     let strength = option("support=", 0.4);
     let width = option("width=", 1.);
     let sym = option("sym=", 0.68);
+    let recovery = option("recovery=", 0.);
+    let stiffness = option("pivot=", 6.);
+    let viscous = option("drag=", 18.);
+    let slope = option("curve=", 0.);
     let fixed = has("point");
     let single = has("dry");
     let axial = !has("noaxial");
@@ -135,6 +139,7 @@ pub fn run(a: &[String]) {
             let mut h = Hammer::new(sr, k, a[6].parse().unwrap());
             h.crown = !has("round");
             h.set_mass_ratio(mass);
+            h.memory(option("felt=", 0.));
             let axial = Axial::new(sr, &w[0]);
             keys.push(Key {
                 k,
@@ -171,7 +176,7 @@ pub fn run(a: &[String]) {
         }
     }
     let base = Board::plate(sr, key, !has("open"), false, has("dense"));
-    let mut surface = Plate::new(base, z, fixed, strength, width);
+    let mut surface = Plate::new(base, z, fixed, strength, width, option("seat=", 0.) * 1e-6);
     let stem = std::path::Path::new(&a[1]);
     let mut log = if has("dump") {
         surface.dump(BufWriter::new(
@@ -224,8 +229,17 @@ pub fn run(a: &[String]) {
             let v = keys.iter_mut().find(|x| x.k == ev.k).unwrap();
             assert!(!v.h.active);
             v.h.start(ev.vel, false);
-            v.h.v *= speed;
-            v.h.y += v.lever.clamp(-0.00065, 0.00065);
+            v.h.v *= speed * (ev.vel as f64 / 76.).powf(slope);
+            // Incomplete key return changes effective release height. Smooth
+            // travel bound in the recovery trial, no per-hit detuning.
+            v.h.y += if recovery > 0. {
+                0.0011 * (v.lever / 0.0011).tanh()
+            } else {
+                v.lever.clamp(-0.00065, 0.00065)
+            };
+            if recovery > 0. {
+                v.h.v = (v.h.v + recovery * v.speed).max(0.12);
+            }
             v.lever = 0.;
             v.speed = 0.;
             v.action.down(ev.vel);
@@ -246,7 +260,7 @@ pub fn run(a: &[String]) {
                 v.speed = -lever * v.h.v;
             }
             if t >= v.off {
-                v.speed -= ((TAU * 6.).powi(2) * v.lever + 18. * v.speed) / sr;
+                v.speed -= ((TAU * stiffness).powi(2) * v.lever + viscous * v.speed) / sr;
                 v.lever += v.speed / sr;
                 v.brake += (target - v.brake) * scale;
             } else {

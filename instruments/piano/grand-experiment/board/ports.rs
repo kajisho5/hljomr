@@ -75,7 +75,7 @@ pub struct Plate {
     pub force: Vec8,
 }
 impl Plate {
-    pub fn new(mut body: Board, z: Mat, common: bool, loading: f64, width: f64) -> Self {
+    pub fn new(mut body: Board, z: Mat, common: bool, loading: f64, width: f64, slip: f64) -> Self {
         let mut y = [[0.; P]; P];
         let h = body.dt / (2. * MASS);
         let mut shapes = Vec::new();
@@ -105,6 +105,12 @@ impl Plate {
             }
         }
         // V = free + Y(drive-ZV); both Y and Z are symmetric PSD.
+        // A passive series mobility for losses at the bridge notch and
+        // unresolved local deformation. Total port speed includes slip*F.
+        assert!(slip >= 0.);
+        for (i, row) in y.iter_mut().enumerate() {
+            row[i] += slip;
+        }
         let inv = inverse(from_fn(|i| {
             from_fn(|j| dot(&y[i], &z[j]) + if i == j { 1. } else { 0. })
         }));
@@ -171,7 +177,7 @@ mod tests {
         for key in 21..=108 {
             Tap::at(key as f64).load(&mut z, 7.);
         }
-        let mut board = Plate::new(Board::new(sr, 68, true), z, false, 0.4, 1.);
+        let mut board = Plate::new(Board::new(sr, 68, true), z, false, 0.4, 1., 0.000085);
         let mut e = 0.;
         for i in 0..4000 {
             let d = from_fn(|n| {
@@ -183,7 +189,9 @@ mod tests {
             });
             let bed = if i < 77 { 1.5 } else { 0. };
             let (v, _) = board.step(d, bed);
-            e += (dot(&board.force, &v) + board.body.bed_velocity * bed) / sr;
+            e += (dot(&board.force, &v) + board.body.bed_velocity * bed
+                - 0.000085 * dot(&board.force, &board.force))
+                / sr;
             let stored = board
                 .body
                 .modes

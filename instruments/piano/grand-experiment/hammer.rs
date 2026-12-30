@@ -11,6 +11,10 @@ pub struct Hammer {
     soft: bool,
     pub work: f64,
     pub crown: bool,
+    // Fraction of remaining compression allowed to settle per step.
+    settle: f64,
+    relax: f64,
+    imprint: [f64; 3],
 }
 fn potential(x: f64, crown: bool) -> f64 {
     let z = x.max(0.);
@@ -32,7 +36,15 @@ impl Hammer {
             soft: false,
             work: 0.,
             crown: false,
+            settle: 0.,
+            relax: 1.,
+            imprint: [0.; 3],
         }
+    }
+    pub fn memory(&mut self, rate: f64) {
+        assert!(rate >= 0.);
+        self.settle = 1. - (-rate * self.dt).exp();
+        self.relax = (-self.dt / 0.115).exp();
     }
     pub fn set_mass_ratio(&mut self, r: f64) {
         self.m *= r;
@@ -61,7 +73,7 @@ impl Hammer {
             } else {
                 (potential(d + dx, self.crown) - potential(d, self.crown)) / dx
             };
-            k * gradient * (1. + 0.19 * speed).max(0.)
+            k * gradient * (1. + (if self.settle > 0. { 0.065 } else { 0.19 }) * speed).max(0.)
         };
         let mut hi = force(0.);
         if hi == 0. {
@@ -80,6 +92,11 @@ impl Hammer {
     }
     pub fn step(&mut self, wires: &mut [Wire]) -> f64 {
         if !self.active {
+            if self.settle > 0. {
+                for u in &mut self.imprint {
+                    *u *= self.relax;
+                }
+            }
             return 0.;
         }
         let mut hi = self.v;
@@ -91,7 +108,11 @@ impl Hammer {
                 s.hit = if self.soft && i == 0 && shift {
                     0.
                 } else {
-                    self.contact(self.y - s.q - s.gap, v - s.incident(), s.z)
+                    self.contact(
+                        self.y - s.q - s.gap - self.imprint[i],
+                        v - s.incident(),
+                        s.z,
+                    )
                 };
                 sum += s.hit;
             }
@@ -114,7 +135,18 @@ impl Hammer {
         self.peak = self.peak.max(total);
         self.y += self.dt * (self.v - 0.5 * self.dt * total / self.m);
         self.v -= self.dt * total / self.m;
-        for s in wires {
+        for (i, s) in wires.iter().enumerate() {
+            // Split update after conservative contact. Increasing imprint
+            // decreases stored compression energy. Recover at zero load only.
+            if self.settle > 0. {
+                let q = s.q + self.dt * (s.incident() + s.hit / (2. * s.z));
+                let d = self.y - q - s.gap;
+                if d <= 0. {
+                    self.imprint[i] *= self.relax;
+                } else if s.hit > 0. {
+                    self.imprint[i] += self.settle * (d - self.imprint[i]).max(0.);
+                }
+            }
             self.work += self.dt * s.hit * (s.incident() + s.hit / (2. * s.z));
         }
         if self.v < 0. && self.y < -0.003 && total == 0. {
@@ -126,6 +158,37 @@ impl Hammer {
 #[cfg(test)]
 mod strike_tests {
     use super::*;
+    #[test]
+    fn memory_is_passive_and_recovers() {
+        let sr = 48000.;
+        let mut w: Vec<_> = (0..3)
+            .map(|i| Wire::trial(sr, 68, i, false, true, 0.122, 1.28))
+            .collect();
+        let mut h = Hammer::new(sr, 68, 0.7);
+        h.crown = true;
+        h.memory(175.);
+        for velocity in [115, 38, 76, 76] {
+            h.start(velocity, false);
+            let e = 0.5 * h.m * h.v * h.v;
+            for _ in 0..4800 {
+                h.step(&mut w);
+                for s in &mut w {
+                    s.step(sr, 0., 1.);
+                }
+            }
+            assert!(!h.active && h.work + 0.5 * h.m * h.v * h.v <= e * 1.000001);
+            let z = h.imprint;
+            for _ in 0..4800 {
+                h.step(&mut w);
+                for s in &mut w {
+                    s.step(sr, 0., 1.);
+                }
+            }
+            for (i, u) in z.into_iter().enumerate() {
+                assert!(u > 0. && h.imprint[i] < u);
+            }
+        }
+    }
     #[test]
     fn hammer_does_not_supply_extra_work() {
         for sr in [48000., 96000., 192000.] {

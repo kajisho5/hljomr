@@ -19,7 +19,7 @@ from scipy import signal, sparse
 
 X, Y = 1.48, 1.17
 MASS = X * Y * 5.65 / 4
-POSES = ("pair", "wide", "player")
+POSES = ("pair", "wide", "player", "bench")
 
 
 def edges(grid):
@@ -38,6 +38,8 @@ def rays(x, y, side, rate, pose, lid, floor):
         mx, my, mz = .82 + side * .067, .38 + side * .05, .24
     elif pose == "wide":
         mx, my, mz = .66 + side * .185, .46 - .060 * side, .265
+    elif pose == "bench":
+        mx, my, mz = .82 + side * .16, -.42 - side * .045, .42
     elif pose == "player":
         mx, my, mz = .74 + side * .09, -.28, .47
     else:
@@ -168,4 +170,3 @@ if __name__ == "__main__":
             parser.error("25-patch mismatch (> -100 dB relative to Rust RMS)")
     audio = render(args.stem, args.rate, args.pose, args.grid, not args.no_lid, not args.no_floor)
     audio.astype("<f4").tofile(args.output)
-
