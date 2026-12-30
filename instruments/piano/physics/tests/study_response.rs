@@ -81,3 +81,33 @@ fn balance_rebuild_is_stable() {
         .fold(0f32, f32::max);
     assert!(delta < 1e-6, "rebuild error {delta}");
 }
+
+#[test]
+fn switching_back_clears_previous_voicing() {
+    fn run(reuse: bool) -> Vec<[f32; 3]> {
+        let mut p = Live::new(48000, 2., 1.).unwrap();
+        if reuse {
+            p.study_response(true, true, true);
+            assert!(p.prepare_profile(1761));
+        }
+        p.study_response(false, false, false);
+        assert!(p.prepare_profile(1761));
+        p.set_environment(20., 50., 0., 440).unwrap();
+        p.reset();
+        assert!(p.score_on(60, 115));
+        let mut out = vec![[0.; 3]; 12000];
+        for b in out.chunks_mut(32) {
+            p.process(b);
+        }
+        out
+    }
+    let a = run(true);
+    let b = run(false);
+    let diff = a
+        .iter()
+        .flatten()
+        .zip(b.iter().flatten())
+        .map(|(x, y)| (x - y).abs())
+        .fold(0f32, f32::max);
+    assert!(diff < 1e-6, "error {diff}");
+}

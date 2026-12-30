@@ -1,0 +1,20 @@
+[package]
+name = "nocturne-response"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+nocturne-physics = { path = "../physics", features = ["live"] }
+volund = { path = "../private-core" } # EXP-PNO-08
+
+[profile.release]
+codegen-units = 1
+strip = "symbols"
+
+[workspace] # ほかの Cargo.toml があるフォルダの中に置いても、ここだけでビルドできるように
+

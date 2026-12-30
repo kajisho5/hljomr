@@ -1,0 +1,85 @@
+name: Nocturne Response
+on:
+  push:
+    branches: [research/nocturne-1762-response]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: response-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-2025, platform: windows-x64}
+          - {os: ubuntu-24.04, platform: linux-x64}
+          - {os: macos-26, platform: macos-universal}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.0
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: kajisho5/volund
+          ref: 335d1e142cb676ce9213381e833356955d8b34fe
+          path: volund-cli
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Build VOLUND CLI
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            rustup target add x86_64-apple-darwin aarch64-apple-darwin
+          fi
+          cargo build --locked --manifest-path volund-cli/Cargo.toml --bin volund
+          echo "$GITHUB_WORKSPACE/volund-cli/target/debug" >> "$GITHUB_PATH"
+      - name: Check parameters and build native plug-ins
+        working-directory: instruments/piano/nocturne-response
+        run: |
+          volund check
+          volund forge
+          git diff --exit-code -- volund.lock Cargo.lock
+      - name: Verify both Mac architectures and ad hoc sign bundles
+        if: runner.os == 'macOS'
+        working-directory: instruments/piano/nocturne-response/build
+        run: |
+          for plugin in 'Nocturne Response'.{clap,vst3,component}; do
+            lipo "$plugin/Contents/MacOS/Nocturne Response" -verify_arch x86_64 arm64
+            codesign --force --sign - --timestamp=none "$plugin"
+            codesign --verify --strict "$plugin"
+          done
+      - name: Smoke test CLAP and VST3, validate AU on Mac
+        working-directory: instruments/piano/nocturne-response
+        run: |
+          volund temper --quick
+          cp build/temper/report.json build/temper-quick.json
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            command -v auval
+            volund temper --only F03
+          fi
+      - name: Test updater and pack tested plug-ins
+        run: |
+          python -B -m unittest discover -s instruments/piano/nocturne-response/updater
+          python -I .github/pack-response.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Nocturne-Response-${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0

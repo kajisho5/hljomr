@@ -52,6 +52,8 @@ struct Bank {
     correction: f32,
     radiation: f32,
     scale: f32,
+    board_gain: f32,
+    auxiliary_damping: f32,
     crown_gain: f32,
     rail_gain: f32,
     case_gain: f32,
@@ -547,6 +549,8 @@ pub struct Live {
     study_release: bool,
     study_touch: bool,
     study_balance: bool,
+    study_stage: bool,
+    board: [Knock; 10],
     #[cfg(feature = "path-probe")]
     /// Incremental three-point radiation at the last processed sample.
     pub last_paths: [Radiation; 11],
@@ -614,7 +618,14 @@ pub struct Live {
 
 impl Live {
     /// Configure a fresh player before prepare_profile. Existing clients remain unchanged.
+    pub fn stage_response(&mut self) {
+        self.study_response(true, true, true);
+        self.study_stage = true;
+    }
+
+    /// Select Study voicing before preparing a profile.
     pub fn study_response(&mut self, release: bool, touch: bool, balance: bool) {
+        self.study_stage = false;
         self.study_balance = balance;
         self.study_release = release;
         self.study_touch = touch;
@@ -640,6 +651,20 @@ impl Live {
             study_release: false,
             study_touch: false,
             study_balance: false,
+            study_stage: false,
+            board: [
+                (103., 0.32),
+                (142., 0.26),
+                (197., 0.36),
+                (242., 0.21),
+                (299., 0.29),
+                (354., 0.18),
+                (488., 0.21),
+                (576., 0.22),
+                (721., 0.17),
+                (932., 0.13),
+            ]
+            .map(|(f, t)| Knock::new(dt, f, t)),
             study_mask: 0,
             concert: Default::default(),
             radiation: 0,
@@ -994,6 +1019,16 @@ impl Live {
                 register_voice::align(&mut settings, pitch);
                 b.course.detune = 0.;
             }
+            // EXP-PNO-1764. Both parts of the split second mode share the
+            // same loss. Set it before configuring the scalar and SIMD banks.
+            let band = if self.study_stage {
+                ease((midi - 36.) / 12.) * (1. - ease((midi - 68.) / 11.))
+            } else {
+                0.
+            };
+            b.auxiliary_damping = 0.375 + 0.105 * band as f32;
+            settings.string.damping[1] *= 1. - 0.62 * band;
+            b.board_gain = (settings.radiation_gain / settings.string.mass * band) as f32;
             b.configure(&settings, self.dt);
             b.overlap = 0.;
             b.second = self.concert.participation(k.midi);
@@ -1025,6 +1060,10 @@ impl Live {
             if self.exact_pitch {
                 register_voice::stabilize(b);
             }
+            b.pickup.study = 0.;
+            b.pickup.colour = 0.;
+            b.bloom.study = 0.;
+            b.bloom.lower = 0.;
             radiation::observe(
                 self.radiation,
                 b,
@@ -1308,6 +1347,18 @@ impl Live {
                 self.concert
                     .crown(key, v, &mut point, &mut width, &mut stiffness);
                 self.design.felt(key, v, &mut point, &mut width);
+                let m = f64::from(key);
+                // EXP-PNO-1765. Smooth modal contact footprint for hard
+                // strikes. The force solver uses this same projection in
+                // both directions; do not boost the bridge output.
+                let loud = if self.study_stage {
+                    ease((f64::from(velocity) - 76.) / 42.)
+                        * ease((m - 55.) / 10.)
+                        * (1. - ease((m - 70.) / 10.))
+                } else {
+                    0.
+                };
+
                 s.hit *= self.concert.touch(v, b.last_hit.map(age));
                 s.stiffness *= stiffness;
                 if self.experiment & 2 != 0 {
@@ -1330,6 +1381,7 @@ impl Live {
                         let band = self.strikes[i].band[j];
                         m.strike[j] = (PI * n * (geometry.location + shift)).sin() * x.sin() / x
                             * band
+                            * (1. - 0.45 * loud * ease((n - 2.) / 3.))
                             * if f.on(71) { self.felt_weight[j] } else { 1. }
                             * if self.afterglow & 8 != 0 {
                                 afterglow::felt(key, v, j)
@@ -1436,6 +1488,9 @@ impl Live {
         self.crown.clear();
         self.wood.clear();
         self.rim.clear();
+        for mode in &mut self.board {
+            mode.clear();
+        }
         self.projection.clear();
         self.burst = None;
         self.piano.silence_resonance();
@@ -1602,6 +1657,7 @@ impl Live {
         let mut force = [0f32; J];
         let mut zones = [0.; 2];
         let mut impact = 0.;
+        let mut board_load = 0.;
         let mut crown_load = 0.;
         let mut rim_load = 0.;
         let (mut rail_load, mut case_load) = (0., 0.);
@@ -1660,6 +1716,19 @@ impl Live {
                             );
                         if k.env < 0.68 && next >= 0.68 {
                             self.knocks[1].v += 0.00019 * b.release as f32;
+                            // Transfer a single impulse on contact. Continuous
+                            // forcing at string frequency over-excites bass modes.
+                            if b.board_gain != 0. {
+                                let speed = (b.delta[0] * b.delta[0]
+                                    + b.spring[0] * b.x[0] * b.x[0])
+                                    .sqrt();
+                                board_load += 2.
+                                    * b.release as f32
+                                    * speed
+                                    * b.board_gain
+                                    * k.string.mass as f32
+                                    / dt as f32;
+                            }
                         }
                         k.env = next;
                     }
@@ -1769,7 +1838,7 @@ impl Live {
                 // Free SIMD blocks require env == 0 and keep their existing loss.
                 let mut auxiliary_pad = 2. * dt as f32 * loss * b.pad[0];
                 if self.study_release && k.env > 0. {
-                    auxiliary_pad += 0.375 * 50. * (k.env * k.env) as f32 * b.pad[0];
+                    auxiliary_pad += b.auxiliary_damping * 50. * (k.env * k.env) as f32 * b.pad[0];
                 }
                 if satellite {
                     direct += b.radiation
@@ -1782,9 +1851,7 @@ impl Live {
                         );
                 }
                 if f.group(0) {
-                    direct += b
-                        .course
-                        .ring(b.impulse, direct, auxiliary_pad);
+                    direct += b.course.ring(b.impulse, direct, auxiliary_pad);
                 }
                 if self.voicing & 32 != 0 {
                     direct *= b.bloom.read();
@@ -1809,6 +1876,7 @@ impl Live {
                     rail_load += b.rail_gain * b.impulse;
                     case_load += b.case_gain * b.impulse;
                 }
+                board_load += b.board_gain * b.impulse;
                 crown_load += b.crown_gain * b.impulse;
                 if self.afterglow & 32 != 0 {
                     rim_load += b.rim_gain * b.impulse;
@@ -1843,6 +1911,18 @@ impl Live {
             y[2] -= 0.062 * zones[1];
         }
         y[2] += self.wood.sample(self.concert, crown_load, rail);
+        // EXP-PNO-1766. Feed-forward modal radiation from hammer and
+        // damper impulses. Frequencies and time constants are estimates.
+        if self.study_stage {
+            for (mode, gain) in self
+                .board
+                .iter_mut()
+                .zip([0.53, -0.8, 0.84, -0.58, 0.57, -0.55, 0.49, -0.4, 0.4, -0.3])
+            {
+                mode.v += 0.0155 * gain * board_load;
+                y[2] += mode.sample();
+            }
+        }
         #[cfg(feature = "path-probe")]
         {
             tail.stage[1] = y;

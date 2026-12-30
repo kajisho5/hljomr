@@ -1,0 +1,24 @@
+# Nocturne Response 0.1.0
+
+HLJOMR の研究版ピアノ。VOLUND で製作。88鍵の物理モデルに MIDI ノートと連続ペダル CC64、ソステヌート CC66、ソフト CC67 を入力できます。初期音色は Stage。従来の Concert、Study と異なる識別子で、既存セッションは維持されます。
+
+[配布ページ](https://github.com/kajisho5/hljomr/releases/tag/nocturne-response-v0.1.0)から OS 別 ZIP を取得し、同名の .sha256 と照合して展開します。Windows x64 と Linux x64 は VST3 / CLAP、Mac は Intel と Apple Silicon 共通の VST3 / CLAP / AU。AAX・LV2 は含みません。macOS はアドホック署名で Apple 公証なし、Windows は未署名です。OS によっては読み込みを拒否することがあります。
+
+## セットアップ
+
+DAW を閉じてから [自動更新の導入手順](updater/README.md)に従います。初期状態はオフです。Windows では ZIP を展開したフォルダーで `py -3 -I updater/update.py enable vst3 clap` を実行すると、インストールと次回ログインからの自動更新を有効にできます。Python 3.10 以上が必要です。手動で使う場合は下の場所に希望の形式をディレクトリごと置きます。DAW でプラグインを再スキャンし、インストゥルメントとして読み込んでください。
+
+| OS | VST3 | CLAP | AU |
+| --- | --- | --- | --- |
+| Windows | %LOCALAPPDATA%\Programs\Common\VST3 | %LOCALAPPDATA%\Programs\Common\CLAP | — |
+| Linux | ~/.vst3 | ~/.clap | — |
+| macOS | ~/Library/Audio/Plug-Ins/VST3 | ~/Library/Audio/Plug-Ins/CLAP | ~/Library/Audio/Plug-Ins/Components |
+
+## 試奏
+
+- Stage は打弦と止音で胴の振動を励起します。Player は同じ音源に左右の初期反射を加えます。Mono 合成ではこの反射は相殺されます。
+- Original は1750、Even は1759、Refined は1761。Release は補助弦の制動、Touch は強弱、Room は初期反射、Balance は低中域と強打を試す Study の比較用音色です。
+- Voicing と A4 の変更時には再準備が必要です。ホストの停止中に切り替えてください。最初は Microphone を Direct、Preamp を 0 に設定します。Direct は Nocturne の放射モデルから出る信号です。比較に使用した他社の音源や録音は一切含みません。
+- 音色差が大きいので、音量に余裕を持たせて試してください。研究用途の初版で、すべての DAW、リアルタイム負荷、実ピアノとの同等性を保証するものではありません。
+
+ソースからの再構築にはリポジトリ全体が必要です。VOLUND CLI 335d1e142cb676ce9213381e833356955d8b34fe を用意し、このディレクトリで `volund check`、`volund forge`、`volund temper --quick` を順に実行します。
