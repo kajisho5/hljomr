@@ -31,7 +31,10 @@ impl Path {
     // Match fundamental phase; solve low-frequency cubic group dispersion.
     // B is effective stiffness, not a measured scale specification.
     pub fn new(sr: f64, period: f64, b: f64, loss: f64, blur: f64) -> Self {
-        let w = TAU / period;
+        Self::leg(sr, period, period, b, loss, blur)
+    }
+    fn leg(sr: f64, period: f64, full: f64, b: f64, loss: f64, blur: f64) -> Self {
+        let w = TAU / full;
         let n = 6.;
         let coef = if b > 0. {
             let mut d = (6. * period * b / (w * w * n)).cbrt().max(1.);
@@ -133,19 +136,17 @@ impl Wire {
         let fraction = 0.126 + 0.0015 * (i as f64 - 1.);
         let long = period * (1. - fraction);
         let loss = (-((0.23 + 0.00023 * f) / f)).exp();
-        // Delay phase is specified at f0, so use the whole period when
-        // dispersing, and split off the two flight paths afterwards.
-        let mut short = Path::new(
+        // Match phase at the fundamental for each leg individually.
+        // Allocate bending dispersion to the two longer segments.
+        let short = Path::leg(
             sr,
+            period * fraction,
             period,
-            b,
+            0.,
             loss,
-            (0.105 * (sr / 48000.).powi(2)).min(0.84),
+            (0.052 * (sr / 48000.).powi(2)).min(0.85),
         );
-        let flight = (0.5 * long).floor() as usize;
-        let take = flight.min((short.line.len() - 1) / 2);
-        short.line.truncate(short.line.len() - 2 * take);
-        let leg = || Path::new(sr, take as f64, 0., 1., 0.);
+        let leg = || Path::leg(sr, 0.5 * long, period, b / (1. - fraction), 1., 0.);
         Self {
             short,
             out: leg(),

@@ -108,6 +108,7 @@ fn main() {
         "Short" => (vec![76], 350, 1000, 0, 4000),
         _ => (vec![a[4].parse::<u8>().unwrap()], 5000, 6000, 0, 6000),
     };
+    let mut path = vec![0.; (0.85 * s / 343.).round() as usize];
     let mut next = 0;
     let mut off = 0;
     let mut down = false;
@@ -162,6 +163,8 @@ fn main() {
             assert!(first > 0 && h.work.is_finite());
         }
         let [bed, direct] = action.step(f, brake);
+        let j = t as usize % path.len();
+        let direct = std::mem::replace(&mut path[j], direct);
         let bed = if has("nobed") { 0. } else { bed };
         let direct = if has("nokey") { 0. } else { direct };
         let drive = w.iter().map(|v| 2. * v.z * v.arriving()).sum::<f64>();

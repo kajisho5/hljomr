@@ -9,8 +9,8 @@ const Y: f64 = 1.17;
 const DENSITY: f64 = 5.65;
 const MASS: f64 = X * Y * DENSITY / 4.;
 const N: usize = 9;
-const XEDGE: [f64; 4] = [0., 0.31, 0.695, 1.];
-const YEDGE: [f64; 4] = [0., 0.27, 0.655, 1.];
+const XEDGE: [f64; 4] = [0., 0.21, 0.60, 1.];
+const YEDGE: [f64; 4] = [0., 0.29, 0.68, 1.];
 
 struct Mode {
     // Scaled displacement x = omega_warped * displacement, velocity v
@@ -132,7 +132,7 @@ impl Board {
         let mut max_delay = 0;
         for ear in 0..2 {
             let side = 2. * ear as f64 - 1.;
-            let (mx, my, mz) = (0.775 + side * 0.167, 0.155 + 0.060 * side, 0.325);
+            let (mx, my, mz) = (0.66 + side * 0.185, 0.46 - 0.060 * side, 0.265);
             for patch in 0..N {
                 let (cx, cy) = centre(patch);
                 let mut ray = |x: f64, z: f64, weight: f64| {
