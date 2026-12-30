@@ -2,7 +2,7 @@
 //! Port variables are force / Z and velocity. All channels use the same
 //! characteristic frequency, with separate positive mobilities in the common,
 //! antisymmetric (tilt) and second-difference (bend) directions.
-use crate::board::ports::{P, Tap, Vec8};
+use crate::board::ports::{P, Ports, Tap};
 use std::array::from_fn;
 use std::f64::consts::PI;
 pub type V = [f64; 3];
@@ -58,7 +58,7 @@ impl Notch {
     }
     // For F/Z = 2u-w, w = v + mu*F_high, trapezoidal discretisation
     // gives w-v = delta*(2u-v-memory), independently in each direction.
-    pub fn load(&self, taps: &[Tap], z: f64, load: &mut [Vec8; P]) {
+    pub fn load(&self, taps: &[Tap], z: f64, load: &mut [Ports; P]) {
         for tap in taps {
             tap.load(load, z);
         }

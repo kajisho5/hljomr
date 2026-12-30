@@ -5,7 +5,7 @@ use crate::{
     action::Action,
     board::{
         Board,
-        ports::{P, Plate, Tap, Vec8},
+        ports::{P, Plate, Ports, Tap},
     },
     hammer::Hammer,
     wire::{Return, Wire, count, pitch},
@@ -42,7 +42,11 @@ fn pattern(name: &str, k: u8) -> (Vec<Event>, u32, u8, u32) {
     let mut notes = vec![];
     let mut push = |time, k, vel, gate| notes.push(Event { time, k, vel, gate });
     let (len, pedal, end) = match name {
-        "R197" | "R251" | "R311" => {
+        "Solo" => {
+            push(150, k, 76, 120);
+            (4000, 127, 3220)
+        }
+        "R197" | "R233" | "R251" | "R311" => {
             let gap: u32 = name[1..].parse().unwrap();
             for i in 0..9 {
                 push(150 + gap * i, k, 76, 120);
@@ -127,6 +131,7 @@ pub fn run(a: &[String]) {
     assert!(frame >= 0. && shear >= 0. && damping >= 0. && seating > 0. && loss >= 0. && mass > 0.);
 
     let contrast = option("rigidity=", 0.);
+    let arm = option("arm=", 0.);
     let flat = option("flat=", 1.);
     let extra = option("curveLoss=", 0.);
     let curve_loss = |k| extra * 415. / pitch(k);
@@ -147,6 +152,9 @@ pub fn run(a: &[String]) {
                 }
                 let tap = Tap::at(k as f64 + if fixed { 0. } else { (i as f64 - 1.) * 0.22 });
 
+                if arm != 0. {
+                    tap.roll().load(&mut z, v.z);
+                }
                 w.push(v);
                 taps.push(tap);
                 if k >= 48 && !has("noduplex") {
@@ -222,11 +230,20 @@ pub fn run(a: &[String]) {
         }
     }
     // Parallel loss to the rim. Each dashpot removes frame*v_i^2 watts.
-    for (i, row) in z.iter_mut().enumerate() {
+    for (i, row) in z.iter_mut().take(crate::board::ports::NODES).enumerate() {
         row[i] += frame;
     }
     let base = Board::plate(sr, key, !has("open"), false, has("dense"));
-    let mut surface = Plate::new(base, z, fixed, strength, width, option("seat=", 0.) * 1e-6);
+    let mut surface = Plate::new(
+        base,
+        z,
+        fixed,
+        strength,
+        width,
+        option("seat=", 0.) * 1e-6,
+        arm,
+        option("direction=", 0.8760580505981934),
+    );
     let stem = std::path::Path::new(&a[1]);
     let mut log = if has("dump") {
         surface.dump(BufWriter::new(
@@ -300,7 +317,7 @@ pub fn run(a: &[String]) {
             v.first = 0;
             contact += 1;
         }
-        let mut drive: Vec8 = [0.; P];
+        let mut drive: Ports = [0.; P];
         let mut direct = 0.;
         let mut bed = 0.;
         let mut hammer = 0.;
@@ -339,12 +356,15 @@ pub fn run(a: &[String]) {
             for ((s, tap), q) in v.w.iter().zip(&v.taps).zip(f) {
                 active += 2. * s.z * s.arriving();
                 tap.add(&mut drive, s.z * q);
+                if arm != 0. {
+                    tap.roll().add(&mut drive, 2. * s.z * s.side());
+                }
             }
             if axial {
                 v.taps[0].add(&mut drive, v.axial.step(&v.w));
             }
         }
-        let direct_force = drive.iter().sum::<f64>();
+        let direct_force = drive[..crate::board::ports::NODES].iter().sum::<f64>();
         for (r, tap) in &passive {
             tap.add(&mut drive, r.drive());
         }
@@ -358,8 +378,8 @@ pub fn run(a: &[String]) {
                 hammer,
                 string,
                 active,
-                drive.iter().sum::<f64>() - direct_force,
-                surface.force.iter().sum(),
+                drive[..crate::board::ports::NODES].iter().sum::<f64>() - direct_force,
+                surface.force[..crate::board::ports::NODES].iter().sum(),
                 keys[0].taps[0].read(&velocity),
                 bed,
                 direct,
@@ -385,6 +405,8 @@ pub fn run(a: &[String]) {
                         row[6 + i] = b;
                         row[9] += s.hit * (s.incident() + s.hit / (2. * z));
                         row[10] += z * (2. * u[i] - w[i]) * base[i];
+                        let r = v.taps[i].roll().read(&velocity);
+                        row[10] += z * (2. * s.side() - r) * r;
                     }
                     row[11] = z * heat;
                     row[12] = z * v.notch.storage() / sr;
@@ -393,10 +415,10 @@ pub fn run(a: &[String]) {
                     }
                 }
             }
-            for (s, wi) in v.w.iter_mut().zip(w) {
+            for ((s, tap), wi) in v.w.iter_mut().zip(&v.taps).zip(w) {
                 s.felt(v.brake, sr, true);
                 let lateral = ((-shear * v.brake - loss * v.power) / pitch(v.k)).exp();
-                s.damp_axes(sr, wi, factor, lateral);
+                s.terminate(sr, wi, tap.roll().read(&velocity), factor, lateral);
             }
             if let Some(file) = &mut ledger {
                 if v.k == key && (t + 1) % ms == 0 {
@@ -419,7 +441,12 @@ pub fn run(a: &[String]) {
             );
         }
         if let Some(log) = &mut log {
-            for sample in surface.force.into_iter().chain([bed, direct]) {
+            for sample in surface
+                .force
+                .into_iter()
+                .take(surface.channels)
+                .chain([bed, direct])
+            {
                 log.write_all(&(sample as f32).to_le_bytes()).unwrap();
             }
         }

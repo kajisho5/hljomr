@@ -401,12 +401,19 @@ impl Wire {
         self.port.1 * self.out.read()
             + self.port.0 * self.lateral.as_ref().map_or(0., |s| s.arriving())
     }
+    pub fn side(&self) -> f64 {
+        let [v, h] = self.axes();
+        self.port.1 * h - self.port.0 * v
+    }
     // Work of the contact force: F*v with v = a+b+F/(2Z).
     pub fn step(&mut self, sr: f64, bridge: f64, damper: f64) {
         self.damp_axes(sr, bridge, damper, damper);
     }
     // A felt in vertical contact impedes the two polarizations differently.
     pub fn damp_axes(&mut self, sr: f64, bridge: f64, damper: f64, lateral: f64) {
+        self.terminate(sr, bridge, 0., damper, lateral);
+    }
+    pub fn terminate(&mut self, sr: f64, bridge: f64, roll: f64, damper: f64, lateral: f64) {
         let a = self.short.read();
         let b = self.back.read();
         let u = self.out.read();
@@ -420,12 +427,15 @@ impl Wire {
         self.q += (self.incident() + pulse) / sr;
         if let Some(s) = &mut self.lateral {
             s.hit = self.hit * self.strike.0;
-            s.step(sr, bridge * self.port.0, lateral);
+            s.step(sr, bridge * self.port.0 + roll * self.port.1, lateral);
         }
         let pulse = pulse * self.strike.1;
         self.short.send(-(b + pulse) * damper);
         self.out.send(a + pulse);
-        self.back.send(self.stretch.apply(bridge * self.port.1 - u));
+        self.back.send(
+            self.stretch
+                .apply(bridge * self.port.1 - roll * self.port.0 - u),
+        );
     }
 }
 

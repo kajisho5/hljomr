@@ -91,8 +91,8 @@ def kernel(plate, rate, pose, grid, lid, floor):
     # D = (1-d)² + t²(1+d)² + l(1-d²). The backwards difference fs(1-d)
     # supplies normal acceleration. Do not differentiate the input twice.
     tab = np.loadtxt(io.BytesIO(plate), ndmin=2)
-    if tab.shape[1] != 14 or not np.isfinite(tab).all():
-        raise ValueError("expected 14 finite columns in .plate")
+    if tab.shape[1] not in (14, 22) or not np.isfinite(tab).all():
+        raise ValueError("expected 14 or 22 finite columns in .plate")
     if np.any(tab[:, :5] <= 0) or np.any(tab[:, 0] >= rate / 2):
         raise ValueError("invalid modal frequency, loss, shape or multiplicity")
     t2 = np.tan(np.pi * tab[:, 0] / rate) ** 2
@@ -108,7 +108,7 @@ def kernel(plate, rate, pose, grid, lid, floor):
     i = 0
     for rows, maps in project(tab, rate, pose, grid, lid, floor):
         if ir is None:
-            ir = np.zeros((2, 9, lengths.max() + 4 + max(map(len, maps))))
+            ir = np.zeros((2, tab.shape[1]-5, lengths.max() + 4 + max(map(len, maps))))
         for j, row in enumerate(rows):
             gains = row[5:]
             for ear, matrix in enumerate(maps):
@@ -126,15 +126,15 @@ def kernel(plate, rate, pose, grid, lid, floor):
 def render(stem, rate=48000, pose="pair", grid=128, lid=True, floor=True):
     if rate not in (48000, 96000, 192000):
         raise ValueError("rate must be 48000, 96000, or 192000")
-    data = np.fromfile(str(stem) + ".ports", "<f4").reshape(-1, 10).astype(float)
-    if not len(data) or not np.isfinite(data).all():
-        raise ValueError("empty or nonfinite .ports")
     plate = Path(str(stem) + ".plate").read_bytes()
     ir = kernel(plate, rate, pose, grid, lid, floor)
+    data = np.fromfile(str(stem) + ".ports", "<f4").reshape(-1, ir.shape[1]+1).astype(float)
+    if not len(data) or not np.isfinite(data).all():
+        raise ValueError("empty or nonfinite .ports")
     # The action pressure already includes propagation delay. It is not a
     # plate force and is held fixed in all receiver-position controls.
-    y = np.repeat(data[:, 9:10], 2, axis=1)
-    for p, force in enumerate(data[:, :9].T):
+    y = np.repeat(data[:, -1:], 2, axis=1)
+    for p, force in enumerate(data[:, :-1].T):
         if not force.any():
             continue
         for ear in range(2):
