@@ -145,13 +145,14 @@ fn duplex_packed_release_matches_scalar() {
         for n in 21..=108 {
             assert!(p.score_on(n, 50));
         }
-        play(&mut p, 12000, block);
+        let mut all = play(&mut p, 12000, block);
         for n in 21..=108 {
             p.score_release(n, 90);
         }
-        play(&mut p, 8367, block);
+        all.extend(play(&mut p, 8367, block));
         p.control(64, 0);
-        play(&mut p, 8000, block)
+        all.extend(play(&mut p, 8000, block));
+        all
     }
     let a = run(1);
     for n in [32, 128, 256] {
@@ -166,4 +167,22 @@ fn duplex_is_a_distinct_resettable_path() {
     assert!(diff(&x, &pair(&mut model(15), 32)) > 1e-7);
     p.reset();
     assert_eq!(diff(&x, &pair(&mut p, 32)), 0.);
+}
+
+#[test]
+fn duplex_reset_after_high_key() {
+    let mut p = model(31);
+    p.control(64, 127);
+    assert!(p.score_on(80, 115));
+    play(&mut p, 16000, 128);
+    p.reset();
+    let mut q = model(31);
+    for engine in [&mut p, &mut q] {
+        engine.control(64, 127);
+        assert!(engine.score_on(68, 76));
+    }
+    assert_eq!(
+        diff(&play(&mut p, 16000, 128), &play(&mut q, 16000, 128)),
+        0.
+    );
 }

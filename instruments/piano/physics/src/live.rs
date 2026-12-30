@@ -2453,6 +2453,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn duplex_enters_packed_free_flight() {
+        let mut p = Live::new(48000, 2., 1.).unwrap();
+        p.history_response(31);
+        assert!(p.prepare_profile(1761));
+        p.reset();
+        p.control(64, 127);
+        for n in 21..=108 {
+            assert!(p.score_on(n, 50));
+        }
+        let mut active = false;
+        for _ in 0..375 {
+            p.process(&mut [[0.; 3]; 128]);
+            active |= p.packed && p.banks[68 - 21].partner_v.iter().any(|v| v.abs() > 1e-13);
+        }
+        assert!(active);
+    }
+
+    #[test]
     fn history_no_one_way_transfer_during_contact() {
         let mut p = Live::new(48000, 2., 1.).unwrap();
         p.history_response(15);
