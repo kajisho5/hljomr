@@ -2,6 +2,7 @@
 //! not measurements of an instrument. A common scalar bridge and a separate
 //! key-bed terminal excite the same modes. Only normal motion is represented.
 //! Radiation is an observation. Acoustic loading is lumped into modal damping.
+pub mod ports;
 use std::f64::consts::{PI, TAU};
 
 const X: f64 = 1.48;
@@ -26,6 +27,7 @@ struct Mode {
     r: f64,
     half: f64,
     g: f64,
+    shape: [f64; 4],
     bed: f64,
     area: [f64; N],
     #[cfg(test)]
@@ -133,6 +135,7 @@ impl Board {
                 r,
                 half: 0.,
                 g,
+                shape: [f, a, b, mult],
                 bed,
                 area: areas(a, b).map(|x| x * mult),
                 #[cfg(test)]
@@ -220,6 +223,9 @@ impl Board {
                 *p += v * a;
             }
         }
+        (bridge, self.listen(flux))
+    }
+    fn listen(&mut self, flux: [f64; N]) -> [f64; 2] {
         let mask = self.history.len() - 1;
         self.history[self.write] = std::array::from_fn(|i| flux[i] - self.previous[i]);
         self.previous = flux;
@@ -230,7 +236,7 @@ impl Board {
                 + ray.b * self.history[t.wrapping_sub(1) & mask][ray.patch];
         }
         self.write = (self.write + 1) & mask;
-        (bridge, output)
+        output
     }
 }
 #[cfg(test)]

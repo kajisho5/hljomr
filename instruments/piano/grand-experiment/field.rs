@@ -1,0 +1,331 @@
+//! Offline, shared instrument. Every active hammer and every passive wire
+//! sees velocities from the same panel. No per-note output normalization.
+use crate::{
+    Axial,
+    action::Action,
+    board::{
+        Board,
+        ports::{P, Plate, Tap, Vec8},
+    },
+    hammer::Hammer,
+    wire::{Return, Wire, count, pitch},
+};
+use std::{
+    f64::consts::TAU,
+    fs::File,
+    io::{BufWriter, Write},
+};
+
+struct Key {
+    k: u8,
+    action: Action,
+    h: Hammer,
+    w: Vec<Wire>,
+    taps: Vec<Tap>,
+    axial: Axial,
+    off: u32,
+    last: u32,
+    first: u32,
+    power: f64,
+    brake: f64,
+    lever: f64,
+    speed: f64,
+}
+struct Event {
+    time: u32,
+    k: u8,
+    vel: u8,
+    gate: u32,
+}
+fn pattern(name: &str, k: u8) -> (Vec<Event>, u32, u8, u32) {
+    let mut notes = vec![];
+    let mut push = |time, k, vel, gate| notes.push(Event { time, k, vel, gate });
+    let (len, pedal, end) = match name {
+        "Repeat" => {
+            for i in 0..9 {
+                push(150 + 251 * i, k, 76, 120);
+            }
+            (4000, 127, 3220)
+        }
+        "Scatter" => {
+            for t in [150, 401, 649, 912, 1148, 1414, 1671, 1920, 2155] {
+                push(t, k, 76, 120);
+            }
+            (6000, 0, 0)
+        }
+        "Touch" => {
+            for (i, v) in [115, 38, 38, 38, 76, 115, 38, 38, 38]
+                .into_iter()
+                .enumerate()
+            {
+                push(150 + 330 * i as u32, k, v, 120);
+            }
+            (4000, 64, 3220)
+        }
+        "Chord" => {
+            for (key, v) in [(48, 76), (55, 68), (60, 65), (64, 70), (67, 76)] {
+                push(150, key, v, 700);
+            }
+            push(1140, 68, 76, 460);
+            (6000, 127, 3700)
+        }
+        "Open" | "Lift" => {
+            push(150, k, 76, 350);
+            (6000, if name == "Open" { 127 } else { 0 }, 3700)
+        }
+        _ => {
+            push(150, k, name.parse().unwrap(), 5000);
+            (6000, 0, 0)
+        }
+    };
+    (notes, len, pedal, end)
+}
+pub fn run(a: &[String]) {
+    let rate: u32 = a[2].parse().unwrap();
+    let sr = rate as f64;
+    let key: u8 = a[3].parse().unwrap();
+    assert!([48000, 96000, 192000].contains(&rate) && (33..=84).contains(&key));
+    let (events, length, pedal, release) = pattern(&a[4], key);
+    let has = |s: &str| a[5].split('+').any(|x| x == s);
+    let option = |s: &str, default: f64| {
+        a[5].split('+')
+            .find_map(|x| x.strip_prefix(s))
+            .map_or(default, |x| x.parse().unwrap())
+    };
+    let mass = option("mass=", 1.);
+    let pos = option("pos=", 0.126);
+    let spread = option("spread=", 1.);
+    let speed = option("velocity=", 1.);
+    let loss = option("loss=", 0.28);
+    let lever = option("lever=", 0.065);
+    let damping = option("damper=", 34.);
+    let strength = option("support=", 0.4);
+    let width = option("width=", 1.);
+    let sym = option("sym=", 0.68);
+    let fixed = has("point");
+    let single = has("dry");
+    let axial = !has("noaxial");
+    let finger = !has("nofinger");
+    let mut z = [[0.; P]; P];
+    let mut keys = Vec::new();
+    let mut passive = vec![];
+    for k in 21..=108 {
+        if events.iter().any(|x| x.k == k) {
+            let mut w = vec![];
+            let mut taps = vec![];
+            for i in 0..count(k) {
+                let mut v = Wire::trial(sr, k, i, false, true, pos, spread);
+                v.steel();
+                if has("matched") {
+                    v.rate_fir(sr);
+                }
+                let tap = Tap::at(k as f64 + if fixed { 0. } else { (i as f64 - 1.) * 0.22 });
+                tap.load(&mut z, v.z);
+                w.push(v);
+                taps.push(tap);
+                if k >= 48 && !has("noduplex") {
+                    let mut r = Return::duplex(sr, k, i);
+                    if has("matched") {
+                        r.rate_fir(sr);
+                    }
+                    tap.load(&mut z, r.z());
+                    passive.push((r, tap));
+                }
+            }
+            let mut h = Hammer::new(sr, k, a[6].parse().unwrap());
+            h.crown = !has("round");
+            h.set_mass_ratio(mass);
+            let axial = Axial::new(sr, &w[0]);
+            keys.push(Key {
+                k,
+                action: Action::new(sr, k),
+                h,
+                w,
+                taps,
+                axial,
+                off: 0,
+                last: 0,
+                first: 0,
+                power: 0.,
+                brake: if pedal > 0 { 0. } else { 1. },
+                lever: 0.,
+                speed: 0.,
+            });
+        } else if !single {
+            for i in 0..count(k) {
+                let mut r = if has("matched") {
+                    let mut r = Return::matched(sr, k, i, pos, spread);
+                    r.set_damping(damping);
+                    r.rate_fir(sr);
+                    r
+                } else {
+                    Return::unison(sr, k, i, key)
+                };
+                if !fixed {
+                    r.set_ratio(sym);
+                }
+                let tap = Tap::at(k as f64);
+                tap.load(&mut z, r.z());
+                passive.push((r, tap));
+            }
+        }
+    }
+    let base = Board::plate(sr, key, !has("open"), false, has("dense"));
+    let mut surface = Plate::new(base, z, fixed, strength, width);
+    let stem = std::path::Path::new(&a[1]);
+    let mut log = if has("dump") {
+        surface.dump(BufWriter::new(
+            File::create(stem.with_extension("plate")).unwrap(),
+        ));
+        Some(BufWriter::new(
+            File::create(stem.with_extension("ports")).unwrap(),
+        ))
+    } else {
+        None
+    };
+    let mut audit = if has("trace") {
+        Some(BufWriter::new(
+            File::create(stem.with_extension("trace")).unwrap(),
+        ))
+    } else {
+        None
+    };
+    let mut out = BufWriter::new(File::create(stem).unwrap());
+    let mut path = vec![0.; (0.85 * sr / 343.).round() as usize];
+    let mut first = 0;
+    let mut contact = 0;
+    let ms = rate / 1000;
+    let mut bank = if pedal > 0 { 0. } else { 1. };
+    let mut peak = 0.0_f64;
+    let mut e = 0.;
+    let scale = 1. - (-1. / (0.009 * sr)).exp();
+    let slow = 1. - (-1. / (0.015 * sr)).exp();
+    for t in 0..ms * length {
+        let cc = if t < ms * release {
+            pedal as f64 / 127.
+        } else {
+            0.
+        };
+        let target = (1. - cc).powf(1.45);
+        bank += (target - bank) * scale;
+        while first < events.len() && t == (events[first].time - 8) * ms {
+            let ev = &events[first];
+            if finger {
+                keys.iter_mut()
+                    .find(|x| x.k == ev.k)
+                    .unwrap()
+                    .action
+                    .finger(ev.vel);
+            }
+            first += 1;
+        }
+        while contact < events.len() && t == events[contact].time * ms {
+            let ev = &events[contact];
+            let v = keys.iter_mut().find(|x| x.k == ev.k).unwrap();
+            assert!(!v.h.active);
+            v.h.start(ev.vel, false);
+            v.h.v *= speed;
+            v.h.y += v.lever.clamp(-0.00065, 0.00065);
+            v.lever = 0.;
+            v.speed = 0.;
+            v.action.down(ev.vel);
+            v.off = t + ms * ev.gate;
+            v.last = t;
+            v.first = 0;
+            contact += 1;
+        }
+        let mut drive: Vec8 = [0.; P];
+        let mut direct = 0.;
+        let mut bed = 0.;
+        let mut hammer = 0.;
+        let mut active = 0.;
+        let mut string = 0.;
+        for v in &mut keys {
+            if t == v.off && t > 0 {
+                v.action.up();
+                v.speed = -lever * v.h.v;
+            }
+            if t >= v.off {
+                v.speed -= ((TAU * 6.).powi(2) * v.lever + 18. * v.speed) / sr;
+                v.lever += v.speed / sr;
+                v.brake += (target - v.brake) * scale;
+            } else {
+                v.brake = 0.;
+            }
+            let force = v.h.step(&mut v.w);
+            if force > 0. && v.first == 0 {
+                v.first = t - v.last;
+            }
+            if v.last > 0 && t == v.last + 25 * ms {
+                assert!(v.first > 0 && v.h.work.is_finite());
+                println!(
+                    "hit {} {} {:.6} {:.6} {:.9}",
+                    v.k, v.first, v.h.peak, v.h.duration, v.h.work
+                );
+            }
+            hammer += force;
+            string += v.w[v.w.len() / 2].arriving();
+            let [b, y] = v.action.step(force, v.brake);
+            bed += b;
+            direct += y;
+            for (s, tap) in v.w.iter().zip(&v.taps) {
+                active += 2. * s.z * s.arriving();
+                tap.add(&mut drive, 2. * s.z * s.arriving());
+            }
+            if axial {
+                v.taps[0].add(&mut drive, v.axial.step(&v.w));
+            }
+        }
+        let direct_force = drive.iter().sum::<f64>();
+        for (r, tap) in &passive {
+            tap.add(&mut drive, r.drive());
+        }
+        let j = t as usize % path.len();
+        let direct = std::mem::replace(&mut path[j], direct);
+        let (velocity, p) = surface.step(drive, bed);
+        if let Some(audit) = &mut audit {
+            // Total felt N; centre wire arrival m/s; active, sympathetic and
+            // reaction forces N; bridge m/s at first wire; bed N and direct Pa.
+            for x in [
+                hammer,
+                string,
+                active,
+                drive.iter().sum::<f64>() - direct_force,
+                surface.force.iter().sum(),
+                keys[0].taps[0].read(&velocity),
+                bed,
+                direct,
+            ] {
+                audit.write_all(&(x as f32).to_le_bytes()).unwrap();
+            }
+        }
+        for v in &mut keys {
+            let sq = v.w.iter().map(|s| s.arriving().powi(2)).sum::<f64>() / v.w.len() as f64;
+            v.power += (sq - v.power) * slow;
+            let factor = ((-damping * v.brake - loss * v.power) / pitch(v.k)).exp();
+            for (s, tap) in v.w.iter_mut().zip(&v.taps) {
+                s.felt(v.brake, sr, true);
+                s.step(sr, tap.read(&velocity), factor);
+            }
+        }
+        for (r, tap) in &mut passive {
+            r.step(
+                tap.read(&velocity),
+                if r.key == 0 || r.key >= 89 { 0. } else { bank },
+            );
+        }
+        if let Some(log) = &mut log {
+            for sample in surface.force.into_iter().chain([bed, direct]) {
+                log.write_all(&(sample as f32).to_le_bytes()).unwrap();
+            }
+        }
+        for a in p {
+            let sample = a + direct;
+            assert!(sample.is_finite() && sample.abs() < 1e4);
+            peak = peak.max(sample.abs());
+            e += sample * sample / sr;
+            out.write_all(&(sample as f32).to_le_bytes()).unwrap();
+        }
+    }
+    println!("total {} {peak:.8} {e:.9}", passive.len());
+}

@@ -1,6 +1,7 @@
 //! EXP-PNO-1819+. Independent offline research instrument, SI units.
 mod action;
 mod board;
+mod field;
 mod hammer;
 mod wire;
 use std::{
@@ -53,6 +54,9 @@ impl Axial {
 
 fn main() {
     let a: Vec<_> = std::env::args().collect();
+    if a[5].split('+').any(|x| x == "field") {
+        return field::run(&a);
+    }
     let sr: u32 = a[2].parse().unwrap();
     let key: u8 = a[3].parse().unwrap();
     assert!([48000, 96000, 192000].contains(&sr) && (33..=84).contains(&key));
