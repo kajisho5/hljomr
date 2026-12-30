@@ -54,7 +54,10 @@ impl Converter {
     }
 
     pub fn latency(&self, samples: usize) -> usize {
-        ((samples + DELAY) as f64 / self.step).round() as usize
+        // Instrument latency is the earliest response to the note. The
+        // leading half of the causal FIR is already audible before its
+        // centre (48 internal samples into the attack).
+        (samples as f64 / self.step).floor() as usize
     }
 
     pub fn render(&mut self, source: &mut Live, output: &mut [[f32; 3]]) {

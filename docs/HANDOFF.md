@@ -1,5 +1,15 @@
 # HLJOMR 引き継ぎ
 
+2026年12月30日 JST ｜ CHG-203 ｜ I-053 ｜ EXP-PNO-1762〜1768
+
+## Nocturne Response 0.1.0
+
+- [製品とビルド](../instruments/piano/nocturne-response/README.md)・[実験の根拠とCSV](../instruments/piano/nocturne-response/DESIGN.md)・[任意の自動更新](../instruments/piano/nocturne-response/updater/README.md)。開発ブランチ research/nocturne-1762-response。配布タグ nocturne-response-v0.1.0。VOLUND CLIは335d1e1に固定。既存のConcert・Studyとは別IDの研究版で、mainの公開試奏室は変更しない。
+- 2c24e60に以前のStudyパッチを保存。5c61b32でStage/Playerを追加。ダンパー接触、分割第2モードの損失、強打時の接触投影、胴の10モードを分離した。G♯4短音400〜480 msの基音帯割合はBalance 99.9%からStage 34.7%、Pianoteq FX off 30.6%。第2倍音自体の残り方はなお違う。1750との差はG♯4単独より和音と近傍鍵で調べる。
+- 連続励振はC3離鍵後の低音が過大。基音損失の上乗せは最初の400 msが痩せたため棄却。次は駒経由の偏振間の移動、第三弦の上位モード、半踏みの接触量を測る。和音のペダル差、15鍵の高域誤差、強打の隣接差、共鳴中の多声負荷を再確認。Pianoteqとの数値一致だけでは採用しない。
+- 547a36cでauvalの64フレーム初期化失敗に対処、[3環境で再検証](https://github.com/kajisho5/hljomr/actions/runs/52680013602)。その後、低レート時の遅延申告を最初の応答に合わせた。次回もリリース対象SHAで全OSの成果物、auval、更新検査、ZIPのハッシュを確認。Apple公証、Windows署名、実ログイン登録、異なる公開版どうしの更新、複数DAWでの演奏、実ピアノの同条件収録は未検証。
+- 切り戻しはVoicingのBalanceやRefinedを選ぶか旧製品に戻す。自動更新は初期オフ。更新後はrollbackで1世代戻して停止。製品版を差し替えるときは同じタグを上書きせず版を上げる。バイナリはRelease資産に限り、第三者の音声はGitや配布物に含めない。
+
 2026年12月30日 JST ｜ CHG-202 ｜ I-052
 
 ## HLJOMR の公開ライセンス

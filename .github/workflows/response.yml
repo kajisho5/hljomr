@@ -69,6 +69,10 @@ jobs:
         run: |
           volund temper --quick
           cp build/temper/report.json build/temper-quick.json
+          for rate in 11025 22050 32000; do
+            volund '@host' "$PWD/build/Nocturne Response.clap" S03 --rate "$rate" --lang en |
+              python -c 'import sys, json; row=json.load(sys.stdin); print(row); sys.exit(row["state"] != "passed")'
+          done
           if [[ "$RUNNER_OS" == macOS ]]; then
             command -v auval
             printf '%s\n' '#!/bin/bash' 'set -o pipefail' '/usr/bin/auval "$@" | tee "$RUNNER_TEMP/au.log"' > "$RUNNER_TEMP/validate-au"
