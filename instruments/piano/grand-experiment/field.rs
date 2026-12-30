@@ -29,6 +29,7 @@ struct Key {
     first: u32,
     power: f64,
     brake: f64,
+    catch: Option<(u32, f64)>,
     lever: f64,
     speed: f64,
 }
@@ -42,6 +43,17 @@ fn pattern(name: &str, k: u8) -> (Vec<Event>, u32, u8, u32) {
     let mut notes = vec![];
     let mut push = |time, k, vel, gate| notes.push(Event { time, k, vel, gate });
     let (len, pedal, end) = match name {
+        "Stress" => {
+            for i in 0..96 {
+                push(
+                    150 + i * 127,
+                    k,
+                    [38, 115, 76, 76][i as usize % 4],
+                    [54, 98, 65][i as usize % 3],
+                );
+            }
+            (14000, 127, 12500)
+        }
         "Solo" => {
             push(150, k, 76, 120);
             (4000, 127, 3220)
@@ -110,6 +122,10 @@ pub fn run(a: &[String]) {
     let speed = option("velocity=", 1.);
     let loss = option("loss=", 0.28);
     let lever = option("lever=", 0.065);
+    let carry = option("carry=", 0.);
+    assert!((0.0..=1.).contains(&carry));
+    let check = option("check=", 0.);
+    assert!((0.0..=1.).contains(&check));
     let damping = option("damper=", 34.);
     let strength = option("support=", 0.4);
     let width = option("width=", 1.);
@@ -117,6 +133,18 @@ pub fn run(a: &[String]) {
     let recovery = option("recovery=", 0.);
     let stiffness = option("pivot=", 6.);
     let viscous = option("drag=", 18.);
+    if check != 0. {
+        // A bounded offline experiment, not a live control. This checks
+        // the free return integrator only, not the externally driven loop.
+        assert!(check <= 0.18 && (0.0..=2.5).contains(&recovery));
+        assert!(
+            stiffness > 0.
+                && viscous > 0.
+                && (TAU * stiffness / sr).powi(2) + 2. * viscous / sr < 4.
+        );
+    } else {
+        assert!(carry == 0.);
+    }
     let slope = option("curve=", 0.);
     let fixed = has("point");
     let single = has("dry");
@@ -202,6 +230,7 @@ pub fn run(a: &[String]) {
                 first: 0,
                 power: 0.,
                 brake: if pedal > 0 { 0. } else { 1. },
+                catch: None,
                 lever: 0.,
                 speed: 0.,
             });
@@ -309,8 +338,11 @@ pub fn run(a: &[String]) {
             if recovery > 0. {
                 v.h.v = (v.h.v + recovery * v.speed).max(0.12);
             }
-            v.lever = 0.;
-            v.speed = 0.;
+            v.catch = None;
+            // Retained motion of the support at escapement. This
+            // fraction scales amplitude, not energy. Launch is driven.
+            v.lever *= carry;
+            v.speed *= carry;
             v.action.down(ev.vel);
             v.off = t + ms * ev.gate;
             v.last = t;
@@ -326,16 +358,36 @@ pub fn run(a: &[String]) {
         for v in &mut keys {
             if t == v.off && t > 0 {
                 v.action.up();
-                v.speed = -lever * v.h.v;
+                if check == 0. {
+                    v.speed = -lever * v.h.v;
+                }
             }
-            if t >= v.off {
+            if let Some((due, speed)) = v.catch {
+                if t >= due {
+                    v.speed += speed;
+                    v.catch = None;
+                }
+            }
+            if t >= v.off || check != 0. {
                 v.speed -= ((TAU * stiffness).powi(2) * v.lever + viscous * v.speed) / sr;
                 v.lever += v.speed / sr;
+            }
+            if t >= v.off {
                 v.brake += (target - v.brake) * scale;
             } else {
                 v.brake = 0.;
             }
+            let was_active = v.h.active;
             let force = v.h.step(&mut v.w);
+            if check != 0. && was_active && !v.h.active {
+                // Ballistic return from the end of free contact to the
+                // backcheck. Reduced lever mode receives an impulse at
+                // capture, even while the key is still held.
+                let d = (0.014 + v.h.y).max(0.);
+                let u = (v.h.v.powi(2) + 2. * 9.81 * d).sqrt();
+                let delay = 2. * d / (u - v.h.v);
+                v.catch = Some((t + (sr * delay).round().max(1.) as u32, check * u));
+            }
             if force > 0. && v.first == 0 {
                 v.first = t - v.last;
             }

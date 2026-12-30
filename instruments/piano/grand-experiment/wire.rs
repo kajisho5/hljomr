@@ -585,6 +585,13 @@ mod tests {
     }
     #[test]
     fn stored_energy_tracks_active_strings() {
+        energy_check(false);
+    }
+    #[test]
+    fn orthogonal_reaction_work() {
+        energy_check(true);
+    }
+    fn energy_check(roll: bool) {
         for sr in [48000., 96000., 192000.] {
             for k in [49, 68, 80] {
                 let mut s = Wire::trial(sr, k, 1, false, true, 0.122, 1.18);
@@ -604,10 +611,16 @@ mod tests {
                     } else {
                         0.
                     };
+                    let r = if roll && i < 1100 {
+                        0.013 * (0.13 * i as f64).sin()
+                    } else {
+                        0.
+                    };
                     let work = (s.hit * (s.incident() + 0.5 * s.hit / s.z)
-                        - s.z * (2. * s.arriving() - v) * v)
+                        - s.z * (2. * s.arriving() - v) * v
+                        - s.z * (2. * s.side() - r) * r)
                         / sr;
-                    s.damp_axes(sr, v, 1., 1.);
+                    s.terminate(sr, v, r, 1., 1.);
                     let total = s.energy(sr).iter().sum::<f64>();
                     assert!(total >= 0. && total <= prev + work + 1e-15);
                     prev = total;
