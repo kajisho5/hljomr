@@ -156,7 +156,14 @@ pub fn run(a: &[String]) {
             let axial = Axial::new(sr, &w[0]);
             let mu =
                 [option("sum=", 0.), option("tilt=", 0.), option("bend=", 0.)].map(|x| x * 1e-6);
-            let notch = crate::notch::Notch::new(sr, w.len(), w[0].z, mu, option("knee=", 0.));
+            let notch = crate::notch::Notch::new(
+                sr,
+                w.len(),
+                w[0].z,
+                mu,
+                option("knee=", 0.),
+                option("resQ=", 0.),
+            );
             notch.load(&taps, w[0].z, &mut z);
             keys.push(Key {
                 notch,

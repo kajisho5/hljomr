@@ -26,20 +26,34 @@ pub struct Notch {
     ratio: V,
     delta: V,
     memory: V,
+    pos: V,
+    vel: V,
+    q: f64,
+    den: f64,
 }
 impl Notch {
     // mu is local series mobility (m/s/N), multiplied by Z for the solver.
-    pub fn new(sr: f64, n: usize, z: f64, mu: V, hz: f64) -> Self {
+    pub fn new(sr: f64, n: usize, z: f64, mu: V, hz: f64, q: f64) -> Self {
         assert!(hz >= 0. && hz < sr * 0.5 && mu.iter().all(|x| x.is_finite() && *x >= 0.));
         let t = (PI * hz / sr).tan();
         let ratio = mu.map(|x| x * z);
-        let delta = ratio.map(|x| x / (1. + t + x));
+        assert!(q.is_finite() && q >= 0. && (q == 0. || t > 0.));
+        let den = if q > 0. {
+            1. + q * (1. + t * t) / t
+        } else {
+            1. + t
+        };
+        let delta = ratio.map(|x| x / (den + x));
         Self {
             basis: modes(n),
             t,
             ratio,
             delta,
             memory: [0.; 3],
+            pos: [0.; 3],
+            vel: [0.; 3],
+            q,
+            den,
         }
     }
     // For F/Z = 2u-w, w = v + mu*F_high, trapezoidal discretisation
@@ -77,8 +91,16 @@ impl Notch {
         let mut heat = 0.;
         for j in 0..3 {
             let b = self.basis[j];
-            let hp = (dot(b, r) - self.memory[j]) / (1. + self.t + self.ratio[j]);
-            self.memory[j] += 2. * self.t * hp;
+            let hp = (dot(b, r) - self.memory[j]) / (self.den + self.ratio[j]);
+            if self.q > 0. {
+                // Passive mass, spring and dashpot in parallel. State is
+                // scaled so that pos and vel have equal energy weights.
+                self.pos[j] += 2. * self.t * hp;
+                self.vel[j] = 2. * hp - self.vel[j];
+                self.memory[j] = self.q * (self.pos[j] - self.vel[j] / self.t);
+            } else {
+                self.memory[j] += 2. * self.t * hp;
+            }
             heat += self.ratio[j] * hp * hp;
             for i in 0..3 {
                 w[i] += b[i] * self.ratio[j] * hp;
@@ -88,6 +110,14 @@ impl Notch {
     }
     // In units Z / sample_rate.
     pub fn storage(&self) -> f64 {
+        if self.q > 0. {
+            return (0..3)
+                .map(|i| {
+                    self.ratio[i] * self.q * (self.pos[i].powi(2) + self.vel[i].powi(2))
+                        / (4. * self.t)
+                })
+                .sum();
+        }
         if self.t == 0. {
             return 0.;
         }
@@ -102,13 +132,13 @@ mod tests {
     #[test]
     fn local_work_and_reciprocity() {
         for sr in [48000., 96000., 192000.] {
-            for hz in [0., 720., 1400.] {
+            for (hz, q) in [(0., 0.), (720., 0.), (1400., 0.), (825., 0.6), (1110., 2.)] {
                 for n in 1..=3 {
                     let taps: Vec<_> = (0..n)
                         .map(|i| Tap::at(65. + 0.22 * (i as f64 - 1.)))
                         .collect();
                     let z = 3.4;
-                    let mut x = Notch::new(sr, n, z, [0.0001, 0.0003, 0.002], hz);
+                    let mut x = Notch::new(sr, n, z, [0.0001, 0.0003, 0.002], hz, q);
                     let mut load = [[0.; P]; P];
                     x.load(&taps, z, &mut load);
                     for m in 0..1024 {
