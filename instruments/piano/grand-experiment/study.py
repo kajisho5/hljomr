@@ -8,12 +8,12 @@ from scipy.io import wavfile
 from observe import render
 
 MODEL = 'field+dump+matched+width=2.18+support=0.43+sym=0.86+pos=0.122+mass=0.96+seat=60+spread=1.18+lever=0.09+pivot=9+drag=11+recovery=2.5+curve=0.21+felt=135+frame=300+damper=15.5+shear=2.35+close=0.017+touch=0.35+pedal=0.62'
-def run(exe,root,key=68,seq='76',rate=48000):
+def run(exe,root,key=68,seq='76',rate=48000, model=MODEL):
     root=Path(root)
     root.mkdir(parents=True,exist_ok=False)
     stem=root/'board'
     with (root/'events.txt').open('w') as fp:
-        subprocess.run([Path(exe).resolve(),stem.with_suffix('.f32'),str(rate),str(key),str(seq),MODEL+'+trace','0.70'],stdout=fp,check=True)
+        subprocess.run([Path(exe).resolve(),stem.with_suffix('.f32'),str(rate),str(key),str(seq),model+'+trace','0.70'],stdout=fp,check=True)
     # 25 patches are a check on force extraction only.
     if rate==48000:
         coarse=render(stem,pose='pair',grid=5)
