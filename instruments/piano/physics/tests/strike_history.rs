@@ -90,3 +90,49 @@ fn raised_pedal_decouples_finger_speed() {
     assert!(old > 0.000001);
     assert!(diff(&run(8, 0), &run(8, 127)) < old * 0.02);
 }
+
+#[test]
+fn reset_silent_unstruck_neighbour() {
+    for mask in [15, 0, 1, 2, 4, 8] {
+        let mut p = model(mask);
+        let mut fresh = model(mask);
+        p.control(64, 127);
+        if mask == 15 {
+            assert!(p.score_on(80, 115));
+        } else {
+            for k in 21..=108 {
+                assert!(p.score_on(k, 115));
+            }
+        }
+        play(&mut p, 10000, 128);
+        p.reset();
+        for q in [&mut p, &mut fresh] {
+            q.control(64, 127);
+            assert!(q.score_on(68, 76));
+        }
+        assert_eq!(
+            diff(&play(&mut p, 12000, 128), &play(&mut fresh, 12000, 128)),
+            0.,
+            "mask={mask}"
+        );
+    }
+}
+
+#[test]
+fn reset_after_each_key() {
+    let mut fresh = model(15);
+    fresh.control(64, 127);
+    fresh.score_on(68, 76);
+    let reference = play(&mut fresh, 5000, 128);
+    for k in 21..=108 {
+        let mut p = model(15);
+        p.control(64, 127);
+        p.score_on(k, 115);
+        play(&mut p, 3000, 128);
+        p.reset();
+        p.control(64, 127);
+        p.score_on(68, 76);
+        let d = diff(&play(&mut p, 5000, 128), &reference);
+        assert_eq!(d, 0., "previous key {k}");
+    }
+}

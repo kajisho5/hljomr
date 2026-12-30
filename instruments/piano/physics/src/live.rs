@@ -1739,9 +1739,35 @@ impl Live {
             if self.afterglow & 64 != 0 && self.study != 0 {
                 afterglow::unison(b, k.midi, 0, self.dt);
             }
+            // Clear velocity-conditioned coefficients as well as coordinates.
+            // Otherwise an unplayed treble key colours the next pedal chord.
+            let restore = self.field_pickup && b.pickup.velocity != 0;
             b.bottom = 0;
             b.pickup.clear(&mut b.scale);
             b.winding = 0.;
+            if restore {
+                let pickup = self.strikes[usize::from(k.midi - 21)].pickup;
+                if self.study & UNISON != 0 && (71..=73).contains(&k.midi) {
+                    self.c5.strike(b, pickup[1]);
+                }
+                if self.decay_mask & 2 != 0 {
+                    decay::readout(b, k.midi, pickup);
+                }
+                if self.soft_tone && self.afterglow & 64 != 0 && self.study != 0 && k.midi >= 77 {
+                    // A fresh reset uses the idle third string, not the
+                    // additional strike losses applied below.
+                    let idle = b.side.loss;
+                    Self::age(k, b, self.wear, self.dt);
+                    soft::voice(k, b, self.dt, self.wear, self.decay_mask, self.material);
+                    if self.scale_voice && self.decay_mask == 3 {
+                        scale_voice::treble(k, b, self.register_voice == register_voice::EVEN);
+                        if self.colour {
+                            colour::partial(k, b, self.dt, self.wear);
+                        }
+                    }
+                    b.side.loss = idle;
+                }
+            }
             if self.afterglow & 1 != 0 {
                 afterglow::second(k, b, self.wear, self.dt);
             }
