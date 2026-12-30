@@ -40,6 +40,17 @@ jobs:
           jq -e --arg sha "$(jq -er .runway "$pin")" '.conclusion=="success" and .workflowName=="mac-release" and .headSha==$sha' "$RUNNER_TEMP/run.json"
           gh run download "$run" -R kajisho5/runway -n Nocturne-Response-notarized -D signed
           gh release download nocturne-response-v0.1.0 -R kajisho5/hljomr -p 'Nocturne-Response-v0.1.0-macos-universal.zip' -D previous
+      - uses: actions/checkout@v7
+        with:
+          repository: kajisho5/volund
+          ref: 335d1e142cb676ce9213381e833356955d8b34fe
+          path: volund-cli
+          persist-credentials: false
+      - name: Build only the pinned VOLUND test host
+        run: |
+          rustup toolchain install 1.99.0 --profile minimal
+          cargo +1.99.0 build --locked --manifest-path volund-cli/Cargo.toml --bin volund
+          echo "$GITHUB_WORKSPACE/volund-cli/target/debug" >> "$GITHUB_PATH"
       - name: Check ticket and Developer ID, then test update and rollback
         run: |
           set -euo pipefail
@@ -58,6 +69,29 @@ jobs:
           python -I .github/verify-response-mac.py "$mount" "$src" previous/*.zip reviewed
           cmp "$mount/updater/update.py" instruments/piano/nocturne-response/updater/update.py
           python -B -m unittest discover -s instruments/piano/nocturne-response/updater
+      - name: Load the signed plug-ins from the verified ZIP without rebuilding
+        run: |
+          set -euo pipefail
+          export RUSTUP_TOOLCHAIN=1.99.0 VOLUND_AU_VALIDATOR=/usr/bin/auval
+          root="$GITHUB_WORKSPACE/instruments/piano/nocturne-response"
+          mkdir "$root/build"
+          unzip -q reviewed/*.zip 'Nocturne Response.*/*' -d "$root/build"
+          cd "$root"
+          for ext in vst3 clap component; do
+            codesign --verify --strict --all-architectures "build/Nocturne Response.$ext"
+          done
+          volund temper --quick
+          cp build/temper/report.json build/temper-quick.json
+          volund temper --only F03
+          python -I - <<'PY'
+          from pathlib import Path
+          import runpy
+          verify = runpy.run_path("../../../.github/pack-response.py")["verify_report"]
+          verify(Path("build/temper-quick.json"), {(fmt, code) for fmt in ("clap", "vst3")
+                                                  for code in ("open", "S03", "S06")})
+          verify(Path("build/temper/report.json"), {("au", "F03")})
+          print("Signed ZIP: CLAP / VST3 open, S03, S06 and AU F03 passed")
+          PY
       - uses: actions/upload-artifact@v7
         with:
           name: Nocturne-Response-macos-signed-research
