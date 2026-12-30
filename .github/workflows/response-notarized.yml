@@ -1,0 +1,67 @@
+name: Response signed Mac verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/nocturne-runway-signing]
+    paths:
+      - .github/response-dmg.json
+      - .github/workflows/response-notarized.yml
+      - .github/verify-response-mac.py
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  verify:
+    if: github.repository == 'kajisho5/hljomr'
+    runs-on: macos-26
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Fetch the recorded Runway artifact and the 0.1.0 baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pin=.github/response-dmg.json
+          run=$(jq -er '.run | numbers' "$pin")
+          src=$(jq -er '.source' "$pin")
+          [[ "$src" =~ ^[0-9a-f]{40}$ ]]
+          gh run view "$run" -R kajisho5/runway --json conclusion,workflowName,headSha > "$RUNNER_TEMP/run.json"
+          jq -e --arg sha "$(jq -er .runway "$pin")" '.conclusion=="success" and .workflowName=="mac-release" and .headSha==$sha' "$RUNNER_TEMP/run.json"
+          gh run download "$run" -R kajisho5/runway -n Nocturne-Response-notarized -D signed
+          gh release download nocturne-response-v0.1.0 -R kajisho5/hljomr -p 'Nocturne-Response-v0.1.0-macos-universal.zip' -D previous
+      - name: Check ticket and Developer ID, then test update and rollback
+        run: |
+          set -euo pipefail
+          pin=.github/response-dmg.json
+          src=$(jq -er .source "$pin")
+          dmg=(signed/*.dmg)
+          [[ ${#dmg[@]} -eq 1 && -f "$dmg" ]]
+          [[ "$(shasum -a 256 "$dmg" | cut -d' ' -f1)" == "$(jq -er .sha256 "$pin")" ]]
+          hdiutil verify "$dmg"
+          codesign --verify --strict --verbose=2 "$dmg"
+          xcrun stapler validate "$dmg"
+          spctl --assess --type open --context context:primary-signature --verbose=4 "$dmg"
+          mount=$(mktemp -d "$RUNNER_TEMP/checked.XXXXXX")
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$dmg"
+          trap 'hdiutil detach "$mount"' EXIT
+          python -I .github/verify-response-mac.py "$mount" "$src" previous/*.zip reviewed
+          cmp "$mount/updater/update.py" instruments/piano/nocturne-response/updater/update.py
+          python -B -m unittest discover -s instruments/piano/nocturne-response/updater
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Nocturne-Response-macos-signed-research
+          path: reviewed/*
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
