@@ -1,5 +1,13 @@
 # HLJOMR 引き継ぎ
 
+2026年12月30日 JST ｜ CHG-206 ｜ I-056 ｜ EXP-PNO-1782〜1788
+
+## Bridge　研究版0.2.0
+
+- [採否と実験手順](../instruments/piano/nocturne-response/RESEARCH-04.md)。research/nocturne-1782-bridge、5014453→9a3f123→151b3e8。1788は追試用コードのみ。0.1.0を維持。提供データと録音はローカルに限定。
+- StageまたはPlayer＋Pair＋Timberで、停止してBridgeをModalかFieldにする。Offで旧音。G♯4の基音とB4のH3の過剰な残りは緩和。C4単音の高域が改善した一方、中打の14鍵と実演2曲では差が増えた。深いペダルの逆転には非打鍵弦の位相が寄与。次は低音離鍵と弱打の放射を分けて検証する。
+- 修正後の3 OSビルドとPiano CI成功。Windowsの旧117状態一致、隔離更新・復元を確認。CC123のブロック内タイミング、CC66/67、負荷の上振れ、実DAWと人間の評価が残る。
+
 2026年12月30日 JST ｜ CHG-205 ｜ I-055 ｜ EXP-PNO-1775〜1781
 
 ## Nocturne Chamber　0.2.0 研究版

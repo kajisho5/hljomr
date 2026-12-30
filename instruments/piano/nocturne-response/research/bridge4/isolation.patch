@@ -1,0 +1,79 @@
+--- a/src/live.rs
++++ b/src/live.rs
+@@ -562,6 +562,7 @@
+     pair: bool,
+     coupled: bool,
+     string_pair: bool,
++    pub trial4: [f64; 12],
+     timber: bool,
+     board: [Knock; 10],
+     #[cfg(feature = "path-probe")]
+@@ -687,6 +688,7 @@
+             pair: false,
+             coupled: false,
+             string_pair: false,
++            trial4: [0.; 12],
+             timber: false,
+             board: [
+                 (103., 0.32),
+@@ -1073,7 +1075,7 @@
+                 let f = s.w2[0].sqrt() / (2. * PI);
+                 // The two squared frequencies are target * exp(+/-u).
+                 // Preserve geometric centre; cap total width near 1.9 cents.
+-                let width = if self.coupled { 0.445 } else { 0.36 };
++                let width = if self.coupled { 0.445 } else { self.trial4[0] };
+                 let u = (width * weight / f).min(0.0011);
+                 s.split[0] = s.w2[0] * u.sinh();
+                 s.w2[0] *= u.cosh();
+@@ -1100,13 +1102,17 @@
+                 // Lower notes already have deep H2 cancellation.
+                 let octave_hz = h.w2[1].sqrt() / (2. * PI);
+                 h.damping[1] += 0.27 * plain * ease((octave_hz - 520.) / 300.);
+-                h.damping[2] *= 1. - 0.39 * plain;
+-                let omega = h.w2[2].sqrt() + 2. * PI * 0.19;
++                let freq=h.w2[2].sqrt()/(2.*PI);
++                let z=ease((freq-980.)/750.);
++                h.damping[0]+= self.trial4[1]*plain;
++                h.damping[2] *= 1. - self.trial4[2] * plain*(1.-self.trial4[3]*z);
++
++                let omega = h.w2[2].sqrt() + 2. * PI * self.trial4[4];
+                 b.transverse_g = (4. * (0.5 * omega * self.dt).sin().powi(2)) as f32;
+-                b.transverse_d = (2. * self.dt * 0.31) as f32;
+-                b.junction = (-0.5 * (-2. * self.dt * 2.15 * plain).exp_m1()) as f32;
++                b.transverse_d = (2. * self.dt * (self.trial4[5]+self.trial4[6]*z)) as f32;
++                b.junction = (-0.5 * (-2. * self.dt * self.trial4[7] * plain).exp_m1()) as f32;
+                 if self.timber {
+-                    b.rail_weight = (0.79 * band) as f32;
++                    b.rail_weight = (self.trial4[8] * band) as f32;
+                 }
+             }
+             b.configure(&settings, self.dt);
+@@ -1221,6 +1227,11 @@
+                 b.bloom.study = span;
+                 b.bloom.reference = b.bloom.rest;
+             }
++            let aperture = self.trial4[11];
++            b.lobe *= if aperture < 0. {0.} else {
++                let phase = aperture * b.frequency[2] / 343.;
++                if phase>0. { (phase.sin()/phase) as f32 } else { 1. }
++            };
+             table.pickup = [b.second, b.lobe];
+             if course_trial {
+                 self.c5.strike(b, table.pickup[1]);
+@@ -1384,6 +1395,8 @@
+         }
+         if let Some(s) = self.piano.keys[i].stroke.as_mut() {
+             s.stiffness *= self.felt;
++            let compliance_trial=1.-ease((f64::from(velocity)-32.)/66.);
++            s.stiffness *= 1. - self.trial4[9] * compliance_trial;
+             let b = &mut self.banks[i];
+             if velocity != 0 {
+                 let f = self.field.flags;
+@@ -1468,6 +1481,7 @@
+                 if f.on(97) && self.strikes[i].last_shape != Some(shape) {
+                     self.strikes[i].last_shape = Some(shape);
+                     let shift = 0.005 * self.piano.soft + point;
++                    let width = width * (1. + self.trial4[10] * compliance_trial);
+                     let geometry = self.strikes[i].geometry;
+                     let m = &mut self.piano.keys[i].string;
+                     for j in 0..K {
