@@ -109,7 +109,15 @@ pub fn run(a: &[String]) {
     let fixed = has("point");
     let single = has("dry");
     let axial = !has("noaxial");
+    let touch = option("touch=", 1.);
+    let exponent = option("pedal=", 1.45);
+    assert!((0.0..=1.).contains(&touch) && exponent > 0.);
     let finger = !has("nofinger");
+    let shear = option("shear=", damping);
+    let seating = option("close=", 0.009);
+    let frame = option("frame=", 0.0);
+    assert!(frame >= 0. && shear >= 0. && damping >= 0. && seating > 0. && loss >= 0. && mass > 0.);
+
     let mut z = [[0.; P]; P];
     let mut keys = Vec::new();
     let mut passive = vec![];
@@ -175,6 +183,10 @@ pub fn run(a: &[String]) {
             }
         }
     }
+    // Parallel loss to the rim. Each dashpot removes frame*v_i^2 watts.
+    for (i, row) in z.iter_mut().enumerate() {
+        row[i] += frame;
+    }
     let base = Board::plate(sr, key, !has("open"), false, has("dense"));
     let mut surface = Plate::new(base, z, fixed, strength, width, option("seat=", 0.) * 1e-6);
     let stem = std::path::Path::new(&a[1]);
@@ -203,7 +215,7 @@ pub fn run(a: &[String]) {
     let mut bank = if pedal > 0 { 0. } else { 1. };
     let mut peak = 0.0_f64;
     let mut e = 0.;
-    let scale = 1. - (-1. / (0.009 * sr)).exp();
+    let scale = 1. - (-1. / (seating * sr)).exp();
     let slow = 1. - (-1. / (0.015 * sr)).exp();
     for t in 0..ms * length {
         let cc = if t < ms * release {
@@ -211,7 +223,7 @@ pub fn run(a: &[String]) {
         } else {
             0.
         };
-        let target = (1. - cc).powf(1.45);
+        let target = (1. - cc).powf(exponent);
         bank += (target - bank) * scale;
         while first < events.len() && t == (events[first].time - 8) * ms {
             let ev = &events[first];
@@ -220,7 +232,7 @@ pub fn run(a: &[String]) {
                     .find(|x| x.k == ev.k)
                     .unwrap()
                     .action
-                    .finger(ev.vel);
+                    .finger((touch * f64::from(ev.vel)).round() as u8);
             }
             first += 1;
         }
@@ -319,7 +331,8 @@ pub fn run(a: &[String]) {
             let factor = ((-damping * v.brake - loss * v.power) / pitch(v.k)).exp();
             for (s, tap) in v.w.iter_mut().zip(&v.taps) {
                 s.felt(v.brake, sr, true);
-                s.step(sr, tap.read(&velocity), factor);
+                let lateral = ((-shear * v.brake - loss * v.power) / pitch(v.k)).exp();
+                s.damp_axes(sr, tap.read(&velocity), factor, lateral);
             }
         }
         for (r, tap) in &mut passive {

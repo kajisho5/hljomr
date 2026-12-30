@@ -274,6 +274,10 @@ impl Wire {
     }
     // Work of the contact force: F*v with v = a+b+F/(2Z).
     pub fn step(&mut self, sr: f64, bridge: f64, damper: f64) {
+        self.damp_axes(sr, bridge, damper, damper);
+    }
+    // A felt in vertical contact impedes the two polarizations differently.
+    pub fn damp_axes(&mut self, sr: f64, bridge: f64, damper: f64, lateral: f64) {
         let a = self.short.read();
         let b = self.back.read();
         let u = self.out.read();
@@ -281,7 +285,7 @@ impl Wire {
         self.q += (self.incident() + pulse) / sr;
         if let Some(s) = &mut self.lateral {
             s.hit = self.hit * self.strike.0;
-            s.step(sr, bridge * self.port.0, damper);
+            s.step(sr, bridge * self.port.0, lateral);
         }
         let pulse = pulse * self.strike.1;
         self.short.send(-(b + pulse) * damper);
