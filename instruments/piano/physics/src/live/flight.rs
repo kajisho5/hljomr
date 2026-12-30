@@ -44,7 +44,7 @@ pub(super) struct Group {
     second: Q,
     lobe: Q,
     junction: Q,
-    aperture: [Q; 4],
+    aperture: Q,
     slope: Q,
     fx: Q,
     fv: Q,
@@ -141,7 +141,7 @@ pub(super) fn pack(
         g.scale = q(0.00032) * col!(scale);
         g.second = col!(second);
         g.lobe = col!(lobe);
-        g.aperture = row!(aperture);
+        g.aperture = col!(aperture);
         g.slope = col!(slope);
         g.fx = Q(from_fn(|i| r[i].fourth[0]));
         g.fv = Q(from_fn(|i| r[i].fourth[1]));
@@ -280,14 +280,17 @@ impl Group {
         if key < 73 {
             direct = direct
                 + self.lobe
-                    * (self.aperture[0] * self.v[2] - q(0.84) * self.aperture[1] * self.v[3]
-                    + q(0.64) * self.aperture[2] * self.v[4] - q(0.45) * self.aperture[3] * self.v[5]);
+                    * (self.aperture * self.v[2] - q(0.84) * (self.v[3] + q(0.45) * self.fv)
+                        + q(0.64) * self.v[4]
+                        - q(0.45) * self.v[5]);
         } else {
             debug_assert!(self.lobe.0.iter().all(|&a| a == 0.));
         }
         if self.slope.0.iter().any(|v| *v != 0.) {
-            direct = direct + self.radiation * self.slope
-                * (self.v[0] - self.v[K] - self.second * (self.v[1] - self.v[K + 1]));
+            direct = direct
+                + self.radiation
+                    * self.slope
+                    * (self.v[0] - self.v[K] - self.second * (self.v[1] - self.v[K + 1]));
         }
         if self.segment.0.iter().any(|x| *x != 0.) {
             let v = &self.v;

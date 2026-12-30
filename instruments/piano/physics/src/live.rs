@@ -72,6 +72,7 @@ struct Bank {
     footprint: [f32; 5],
     compression: f64,
     // Work over compression and unloading, in joules. No per-note random state.
+    track_work: bool,
     felt_work: f64,
     last_force: f64,
     fourth: [f32; 2],
@@ -79,7 +80,7 @@ struct Bank {
     fourth_d: f32,
     fourth_link: f32,
     slope: f32,
-    aperture: [f32; 4],
+    aperture: f32,
     key_fall: Option<u64>,
     winding: f32,
     wound_gain: f32,
@@ -260,10 +261,10 @@ impl Bank {
             self.course.left = true;
             self.course.rebound += *speed as f32 * 0.003;
         }
-        if active {
+        if self.track_work && active {
             // Trapezoidal force integral, signed so recoil returns work.
-            self.felt_work += 0.5 * (self.last_force + force)
-                * (gap.max(0.) - self.last_gap.max(0.));
+            self.felt_work +=
+                0.5 * (self.last_force + force) * (gap.max(0.) - self.last_gap.max(0.));
             self.last_force = force;
         }
         self.last_gap = gap;
@@ -1134,9 +1135,10 @@ impl Live {
             b.transverse_g = 0.;
             b.transverse_d = 0.;
             b.rail_weight = 0.;
+            b.track_work = self.history & 1 != 0;
             b.fourth_link = 0.;
             b.slope = 0.;
-            b.aperture = [1.; 4];
+            b.aperture = 1.;
             b.segment = 0.;
             b.segment_goal = 0.;
             b.footprint = [0.45, 0.55, 0.62, 0.67, 0.70];
@@ -1148,21 +1150,26 @@ impl Live {
                 if self.history & 2 != 0 && h.w2[3] > 0. {
                     // A weak transverse branch of equal effective mass.
                     // Its frequency offset grows in proportion to stiffness.
+                    // Restrict lower internal losses to the same transition
+                    // used by the transverse branch, never to a single key.
+                    h.damping[3] *= 1. - 0.37 * plain;
+                    h.damping[4] *= 1. - 0.30 * plain;
+                    h.damping[5] *= 1. - 0.30 * plain;
                     let w = h.w2[3].sqrt();
                     let stretch = (w - 4. * h.w2[0].sqrt()).max(0.);
-                    let dw = (0.035 * stretch + 0.00015 * w).min(4.);
+                    let dw = (0.016 * stretch + 0.000065 * w).min(4.);
                     b.fourth_g = (4. * (0.5 * (w + dw) * self.dt).sin().powi(2)) as f32;
                     b.fourth_d = (2. * self.dt * 0.72) as f32;
-                    b.fourth_link = (-0.5 * (-2. * self.dt * 1.6 * plain).exp_m1()) as f32;
+                    b.fourth_link = (-0.5 * (-2. * self.dt * 0.42 * plain).exp_m1()) as f32;
                 }
                 if self.history & 4 != 0 {
                     // Finite radiator: small support gradient sees the difference mode.
-                    b.slope = (0.17 * plain * (0.64 + 0.36 * f64::from(b.board_position))) as f32;
-                    for (j, g) in b.aperture.iter_mut().enumerate() {
-                        let x = h.w2[j + 2].sqrt() * 0.062 / 343.;
-                        if x > 0. {
-                            *g = (1. + 0.56 * plain * (x.sin() / x - 1.)) as f32;
-                        }
+                    b.slope = (0.04 * plain * (0.64 + 0.36 * f64::from(b.board_position))) as f32;
+                    // The H3 radiator is broad. Keep the other modes
+                    // localized rather than averaging all four with one aperture.
+                    let x = h.w2[2].sqrt() * 0.062 / 343.;
+                    if x > 0. {
+                        b.aperture = (1. + 0.60 * plain * (x.sin() / x - 1.)) as f32;
                     }
                 }
                 let octave_hz = h.w2[1].sqrt() / (2. * PI);
@@ -1510,7 +1517,7 @@ impl Live {
                 }
                 // The moving contact already samples the string during compression.
                 // Do not predict its velocity from the treble state at key-down.
-                if f.on(100) && !(self.refined && key >= 77) {
+                if self.history & 1 == 0 && f.on(100) && !(self.refined && key >= 77) {
                     s.hit *= 1. + 0.06 * (f64::from(b.delta[0]) / self.dt).clamp(-1., 1.);
                 }
                 if f.on(101) {
@@ -1616,8 +1623,7 @@ impl Live {
                         let w = b.felt_work.max(0.);
                         let load = w / (0.006 + w);
                         let rem = b.last_hit.map_or(0., |t| {
-                            (b.compression + (1. - b.compression) * load)
-                                * (-age(t) / 1.85).exp()
+                            (b.compression + (1. - b.compression) * load) * (-age(t) / 1.85).exp()
                         });
                         b.compression = rem;
                         b.felt_work = 0.;
@@ -1940,8 +1946,8 @@ impl Live {
                             ((p.tick.saturating_sub(t) as f64 * p.dt) * b.release / 0.018).min(1.)
                         });
                         target = target.min(fall);
-                        rate += (1. - rate) * ease((fall - target) / 0.2)
-                            .max(ease((fall - 0.8) / 0.2));
+                        rate +=
+                            (1. - rate) * ease((fall - target) / 0.2).max(ease((fall - 0.8) / 0.2));
                     }
                     if target != k.env {
                         let next = k.env
@@ -2070,13 +2076,13 @@ impl Live {
                 let mut direct = b.radiation * v + bridge_sound;
                 if b.lobe != 0. {
                     direct += b.lobe
-                        * (b.aperture[0] * b.delta[2]
-                            - 0.84 * b.aperture[1] * b.delta[3]
-                            + 0.64 * b.aperture[2] * b.delta[4]
-                            - 0.45 * b.aperture[3] * b.delta[5]);
+                        * (b.aperture * b.delta[2] - 0.84 * (b.delta[3] + 0.45 * b.fourth[1])
+                            + 0.64 * b.delta[4]
+                            - 0.45 * b.delta[5]);
                 }
                 if b.slope != 0. {
-                    direct += b.radiation * b.slope
+                    direct += b.radiation
+                        * b.slope
                         * (b.delta[0] - b.delta[K] - b.second * (b.delta[1] - b.delta[K + 1]));
                 }
                 if b.segment != 0. {
