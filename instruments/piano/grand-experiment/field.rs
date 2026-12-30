@@ -126,6 +126,7 @@ pub fn run(a: &[String]) {
     let frame = option("frame=", 0.0);
     assert!(frame >= 0. && shear >= 0. && damping >= 0. && seating > 0. && loss >= 0. && mass > 0.);
 
+    let contrast = option("rigidity=", 0.);
     let flat = option("flat=", 1.);
     let extra = option("curveLoss=", 0.);
     let curve_loss = |k| extra * 415. / pitch(k);
@@ -137,7 +138,7 @@ pub fn run(a: &[String]) {
             let mut w = vec![];
             let mut taps = vec![];
             for i in 0..count(k) {
-                let mut v = Wire::trial(sr, k, i, false, true, pos, spread);
+                let mut v = Wire::geometry(sr, k, i, false, true, pos, spread, contrast);
                 v.steel();
                 v.stretch(sr, option("strain=", 0.));
                 v.material(flat, curve_loss(k));
@@ -199,7 +200,11 @@ pub fn run(a: &[String]) {
         } else if !single {
             for i in 0..count(k) {
                 let mut r = if has("matched") {
-                    let mut r = Return::matched(sr, k, i, pos, spread);
+                    let mut r = if contrast == 0. {
+                        Return::matched(sr, k, i, pos, spread)
+                    } else {
+                        Return::geometry(sr, k, i, pos, spread, contrast)
+                    };
                     r.set_damping(damping);
                     r.material(flat, curve_loss(k));
                     r.rate_fir(sr);

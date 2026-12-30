@@ -267,7 +267,28 @@ impl Wire {
         pos: f64,
         spread_ratio: f64,
     ) -> Self {
-        let mut w = Self::axis(sr, key, i, locked, false, pos, spread_ratio);
+        Self::geometry(sr, key, i, locked, two, pos, spread_ratio, 0.)
+    }
+    // EXP-PNO-1852. Common register-wide sensitivity to effective end
+    // stiffness. Match the fundamental period despite different dispersion.
+    pub fn geometry(
+        sr: f64,
+        key: u8,
+        i: usize,
+        locked: bool,
+        two: bool,
+        pos: f64,
+        spread_ratio: f64,
+        contrast: f64,
+    ) -> Self {
+        assert!(contrast.is_finite() && contrast.abs() <= 0.15);
+        let shape = match count(key) {
+            3 => [-0.5, 1., -0.5][i],
+            2 => [-0.5, 0.5][i],
+            _ => 0.,
+        };
+        let rigidity = 1. + contrast * shape;
+        let mut w = Self::axis(sr, key, i, locked, false, pos, spread_ratio, rigidity);
         if two {
             w.lateral = Some(Box::new(Self::axis(
                 sr,
@@ -277,6 +298,7 @@ impl Wire {
                 true,
                 pos,
                 spread_ratio,
+                rigidity,
             )));
             w.strike = (0.134 + 0.021 * i as f64).sin_cos();
             w.port = (0.185 - 0.035 * i as f64).sin_cos();
@@ -291,8 +313,10 @@ impl Wire {
         lateral: bool,
         pos: f64,
         spread_ratio: f64,
+        rigidity: f64,
     ) -> Self {
         let (z, length, b) = scale(key);
+        let b = b * rigidity;
         let f = pitch(key)
             * (1.
                 + if locked {
@@ -448,10 +472,13 @@ impl Return {
     /// axis or amplitude-dependent extra loss. Outside the playable domain
     /// retain the original single-loop tuning and loss approximation.
     pub fn matched(sr: f64, k: u8, i: usize, pos: f64, spread: f64) -> Self {
+        Self::geometry(sr, k, i, pos, spread, 0.)
+    }
+    pub fn geometry(sr: f64, k: u8, i: usize, pos: f64, spread: f64, contrast: f64) -> Self {
         if !(33..=84).contains(&k) {
             return Self::unison(sr, k, i, k);
         }
-        let mut w = Wire::trial(sr, k, i, false, false, pos, spread);
+        let mut w = Wire::geometry(sr, k, i, false, false, pos, spread, contrast);
         w.steel();
         let log_rate = -34. / pitch(k);
         Self {
