@@ -1,5 +1,13 @@
 # HLJOMR 引き継ぎ
 
+2026年12月30日 JST ｜ CHG-212 ｜ I-062 ｜ macOS 公証
+
+## Response 0.2.0 研究版の署名と更新検証
+
+[手順・証跡・配信範囲](../instruments/piano/nocturne-response/MAC-SIGNING.md) ｜ research/nocturne-runway-signing。通常のアドホック署名の試験は従来通り。14a4337 を [Runway](https://github.com/kajisho5/runway/actions/runs/52761206213) からビルドし、Universal VST3・CLAP・AU を Developer ID 署名。Apple Accepted、DMG のチケット添付と Gatekeeper 判定を確認。署名用 Secrets を公開音源リポジトリへ配布せずに済む経路を採用。
+
+7926010 で別ランナーから署名済み更新 ZIP を作成。実物の 0.1.0 と 0.2.0 を一時ホームで入れ替え、切り戻し後のハッシュ一致を確認。配信応答は模擬。eac8ad6 の再検証で署名済み ZIP の CLAP・VST3 と AU の auval 検査も成功。正式版と実利用中の設定はそのまま。Grand のオフライン試作は未統合。戻す場合は署名検証を再実行せず、従来の response.yml を使用。次は対象 DAW での旧セッション復元と Intel 実機の動作、音質を確認してから公開判断。
+
 2026年12月30日 JST ｜ CHG-211 ｜ I-061 ｜ EXP-PNO-1842〜1852
 
 ## Grand 1850 の複弦・筐体と1851の張力実験
