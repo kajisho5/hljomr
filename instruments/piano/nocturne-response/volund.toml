@@ -1,7 +1,7 @@
 [plugin]
 id = "com.seventh-well.nocturne-response"
 name = "Nocturne Response"
-version = "0.1.0"
+version = "0.2.0"
 summary = "88鍵の連成、ハンマーと響板を演奏時に計算するピアノ"
 features = ["synthesizer"]
 [maker]
@@ -80,5 +80,14 @@ name = "Voicing"
 help = "Stage は打弦・弦の損失・胴の応答を再設計。Player はさらに初期反射を追加。Release は離鍵、Touch は強弱と倍音も変更。Room はさらに初期反射を追加。Balance は Touch の低中域と強打を再調整。"
 steps = ["Original","Even","Refined","Release","Touch","Room","Balance","Stage","Player"]
 default = "Stage"
+restart = true
+automate = false
+
+[[param]]
+id = "resonance"
+name = "Resonance"
+help = "Stage / Player 専用。Off は旧版、Pair は複弦のずれ、Coupled は駒の戻りとダンパーの接触も変更します。"
+steps = ["Off","Pair","Coupled"]
+default = "Off"
 restart = true
 automate = false

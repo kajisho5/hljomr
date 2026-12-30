@@ -47,6 +47,7 @@ pub(super) struct Group {
     speed_loss: Q,
     split: Q,
     exchange: Q,
+    differential: Q,
     pan: Q,
     sx: [Q; 4],
     sv: [Q; 4],
@@ -130,6 +131,7 @@ pub(super) fn pack(
         g.speed_loss = col!(speed_loss);
         g.split = q(0.00035) * g.spring[0];
         g.exchange = col!(exchange);
+        g.differential = col!(differential);
         g.pan = col!(side.pan);
         g.ret = col!(side.return_gain);
         g.sx = row!(side.x);
@@ -256,6 +258,9 @@ impl Group {
         }
         self.v[0] = self.v[0] - split;
         self.v[K] = self.v[K] + split;
+        let diff = self.differential * (self.v[0] - self.v[K]);
+        self.v[0] = self.v[0] - diff;
+        self.v[K] = self.v[K] + diff;
         let slip = self.exchange * (self.v[1] - self.v[K + 1]);
         self.v[1] = self.v[1] - slip;
         self.v[K + 1] = self.v[K + 1] + slip;

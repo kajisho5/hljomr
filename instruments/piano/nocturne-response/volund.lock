@@ -95,3 +95,10 @@ id    = "voicing"
 kind  = "step"
 count = 9
 steps = ["Original", "Even", "Refined", "Release", "Touch", "Room", "Balance", "Stage", "Player"]
+
+[[param]]
+n     = 12
+id    = "resonance"
+kind  = "step"
+count = 3
+steps = ["Off", "Pair", "Coupled"]

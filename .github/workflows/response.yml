@@ -1,7 +1,7 @@
 name: Nocturne Response
 on:
   push:
-    branches: [research/nocturne-1762-response]
+    branches: [research/nocturne-1769-coupling]
 
 permissions:
   contents: read

@@ -67,7 +67,9 @@ impl Effect for Concert {
         let stage = p.voicing == Voicing::Stage || p.voicing == Voicing::Player;
         let balance = stage || p.voicing == Voicing::Balance;
         let touch = balance || self.room || p.voicing == Voicing::Touch;
-        if stage {
+        if stage && p.resonance != Resonance::Off {
+            piano.resonant_response(p.resonance == Resonance::Coupled);
+        } else if stage {
             piano.stage_response();
         } else {
             piano.study_response(touch || p.voicing == Voicing::Release, touch, balance);

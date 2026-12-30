@@ -23,7 +23,7 @@ def zipped(items):
     return buf.getvalue()
 
 
-def release(data, target="windows-x64", version="0.1.10"):
+def release(data, target="windows-x64", version="0.2.10"):
     name = f"Nocturne-Response-v{version}-{target}.zip"
     tag = u.TAG + version
     return {"tag_name": tag, "draft": False, "prerelease": False, "assets": [
@@ -36,13 +36,13 @@ def release(data, target="windows-x64", version="0.1.10"):
 class Releases(unittest.TestCase):
     def test_semantic_order_and_stable_only(self):
         data = b"payload"
-        meta = [release(data, version="0.1.9"), release(data),
+        meta = [release(data, version="0.2.9"), release(data),
                 dict(release(data, version="4.0.0"), prerelease=True),
                 dict(release(data, version="5.0.0"), draft=True),
                 {"tag_name": "another-v9.0.0", "draft": False, "prerelease": False}]
         with patch.object(u, "fetch", side_effect=[json.dumps(meta), data, json.dumps(meta)]):
-            self.assertEqual(u.download("windows-x64", "0.1.0"), ("0.1.10", data))
-            self.assertIsNone(u.download("windows-x64", "0.2.0"))
+            self.assertEqual(u.download("windows-x64", "0.1.0"), ("0.2.10", data))
+            self.assertIsNone(u.download("windows-x64", "0.2.10"))
 
     def test_fail_closed(self):
         for change in [{"digest": None}, {"digest": "sha256:" + "0"*64},
@@ -102,7 +102,7 @@ class Installation(unittest.TestCase):
         m = self.manager
         self.assertTrue(m.execute("enable", ["clap", "vst3"])["enabled"])
         self.login.assert_called_once_with(m.root, True)
-        self.assertEqual(m.execute("scheduled")["version"], "0.1.10")
+        self.assertEqual(m.execute("scheduled")["version"], "0.2.10")
         self.assertEqual(m.dest("clap").read_bytes(), b"new")
         self.assertEqual((m.root / "update.py").read_bytes(), self.script.read_bytes())
         self.assertEqual(m.execute("rollback")["version"], u.VERSION)
@@ -124,7 +124,7 @@ class Installation(unittest.TestCase):
                 m.root.mkdir(parents=True)
                 self.package(m)
                 m.execute("enable", list(m.dirs))
-                self.assertEqual(m.execute("check")["version"], "0.1.10")
+                self.assertEqual(m.execute("check")["version"], "0.2.10")
                 self.assertEqual(verify.call_count, 6 if system == "Darwin" else 0)
                 for fmt in m.dirs:
                     exe = u.binary(m.target, fmt, m.dest(fmt))

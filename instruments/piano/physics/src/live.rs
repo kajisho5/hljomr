@@ -53,7 +53,9 @@ struct Bank {
     radiation: f32,
     scale: f32,
     board_gain: f32,
+    board_position: f32,
     auxiliary_damping: f32,
+    differential: f32,
     crown_gain: f32,
     rail_gain: f32,
     case_gain: f32,
@@ -550,6 +552,8 @@ pub struct Live {
     study_touch: bool,
     study_balance: bool,
     study_stage: bool,
+    pair: bool,
+    coupled: bool,
     board: [Knock; 10],
     #[cfg(feature = "path-probe")]
     /// Incremental three-point radiation at the last processed sample.
@@ -623,9 +627,19 @@ impl Live {
         self.study_stage = true;
     }
 
+    /// EXP-PNO-1770/1771. Enable split fundamentals with optional bridge
+    /// and damper coupling before prepare_profile(1761).
+    pub fn resonant_response(&mut self, coupled: bool) {
+        self.stage_response();
+        self.pair = true;
+        self.coupled = coupled;
+    }
+
     /// Select Study voicing before preparing a profile.
     pub fn study_response(&mut self, release: bool, touch: bool, balance: bool) {
         self.study_stage = false;
+        self.pair = false;
+        self.coupled = false;
         self.study_balance = balance;
         self.study_release = release;
         self.study_touch = touch;
@@ -652,6 +666,8 @@ impl Live {
             study_touch: false,
             study_balance: false,
             study_stage: false,
+            pair: false,
+            coupled: false,
             board: [
                 (103., 0.32),
                 (142., 0.26),
@@ -1028,7 +1044,27 @@ impl Live {
             };
             b.auxiliary_damping = 0.375 + 0.105 * band as f32;
             settings.string.damping[1] *= 1. - 0.62 * band;
+            b.board_position = ((midi - 57.) / 19.).clamp(-1., 1.) as f32;
             b.board_gain = (settings.radiation_gain / settings.string.mass * band) as f32;
+            let region = ease((midi - 44.) / 11.) * (1. - ease((midi - 77.) / 8.));
+            let weight = region * (0.64 + 0.36 * ease((midi - 59.) / 10.));
+            if self.pair && weight > 0. {
+                let s = &mut settings.string;
+                let f = s.w2[0].sqrt() / (2. * PI);
+                // The two squared frequencies are target * exp(+/-u).
+                // Preserve geometric centre; cap total width near 1.9 cents.
+                let width = if self.coupled { 0.445 } else { 0.36 };
+                let u = (width * weight / f).min(0.0011);
+                s.split[0] = s.w2[0] * u.sinh();
+                s.w2[0] *= u.cosh();
+            }
+            // Symmetric slip keeps the mean velocity and contracts the
+            // difference by exp(-2*gamma*dt) each free sample.
+            b.differential = if self.coupled {
+                (-0.5 * (-2. * self.dt * 0.85 * region).exp_m1()) as f32
+            } else {
+                0.
+            };
             b.configure(&settings, self.dt);
             b.overlap = 0.;
             b.second = self.concert.participation(k.midi);
@@ -1058,7 +1094,18 @@ impl Live {
                 b.side = side;
             }
             if self.exact_pitch {
-                register_voice::stabilize(b);
+                register_voice::stabilize(
+                    b,
+                    if self.coupled {
+                        0.29 * weight as f32
+                    } else {
+                        0.
+                    },
+                );
+                if self.pair && weight > 0. {
+                    b.side.g[1] = (b.spring[0] + b.spring[K]) * 0.5;
+                    b.course.g[2] = b.side.g[1];
+                }
             }
             b.pickup.study = 0.;
             b.pickup.colour = 0.;
@@ -1658,6 +1705,7 @@ impl Live {
         let mut zones = [0.; 2];
         let mut impact = 0.;
         let mut board_load = 0.;
+        let mut rocking = 0.;
         let mut crown_load = 0.;
         let mut rim_load = 0.;
         let (mut rail_load, mut case_load) = (0., 0.);
@@ -1718,7 +1766,7 @@ impl Live {
                             self.knocks[1].v += 0.00019 * b.release as f32;
                             // Transfer a single impulse on contact. Continuous
                             // forcing at string frequency over-excites bass modes.
-                            if b.board_gain != 0. {
+                            if b.board_gain != 0. && !self.coupled {
                                 let speed = (b.delta[0] * b.delta[0]
                                     + b.spring[0] * b.x[0] * b.x[0])
                                     .sqrt();
@@ -1729,6 +1777,28 @@ impl Live {
                                     * k.string.mass as f32
                                     / dt as f32;
                             }
+                        }
+                        // Spread transfer over damper travel instead of a
+                        // threshold. A partial closure transfers a fraction.
+                        if self.coupled
+                            && next > k.env
+                            && b.board_gain != 0.
+                            && next > 0.46
+                            && k.env < 0.74
+                        {
+                            let fraction = ease((next - 0.46) / 0.28) - ease((k.env - 0.46) / 0.28);
+                            let power =
+                                |j: usize| b.delta[j] * b.delta[j] + b.spring[j] * b.x[j] * b.x[j];
+                            let speed = (0.5 * (power(0) + power(K))).sqrt();
+                            let impulse = 4.
+                                * fraction as f32
+                                * speed
+                                * b.release as f32
+                                * b.board_gain
+                                * k.string.mass as f32
+                                / dt as f32;
+                            board_load += impulse;
+                            rocking += impulse * b.board_position;
                         }
                         k.env = next;
                     }
@@ -1804,6 +1874,10 @@ impl Live {
                         }
                         // Viscous transfer between the two halves of the second
                         // partial. Equal and opposite impulses leave the mean alone.
+                        // Exchange for both split partials during free motion.
+                        let diff = b.differential * (b.delta[0] - b.delta[K]);
+                        b.delta[0] -= diff;
+                        b.delta[K] += diff;
                         if b.exchange != 0. {
                             let slip = b.exchange * (b.delta[1] - b.delta[K + 1]);
                             b.delta[1] -= slip;
@@ -1877,6 +1951,9 @@ impl Live {
                     case_load += b.case_gain * b.impulse;
                 }
                 board_load += b.board_gain * b.impulse;
+                if self.coupled {
+                    rocking += b.board_position * b.board_gain * b.impulse;
+                }
                 crown_load += b.crown_gain * b.impulse;
                 if self.afterglow & 32 != 0 {
                     rim_load += b.rim_gain * b.impulse;
@@ -1913,13 +1990,32 @@ impl Live {
         y[2] += self.wood.sample(self.concert, crown_load, rail);
         // EXP-PNO-1766. Feed-forward modal radiation from hammer and
         // damper impulses. Frequencies and time constants are estimates.
+        // EXP-PNO-1772: two approximate shape functions, uniform load
+        // and signed first moment along the bridge, share one mode bank.
         if self.study_stage {
-            for (mode, gain) in self
+            for ((mode, gain), (a, b)) in self
                 .board
                 .iter_mut()
                 .zip([0.53, -0.8, 0.84, -0.58, 0.57, -0.55, 0.49, -0.4, 0.4, -0.3])
+                .zip([
+                    (0.8, 0.),
+                    (0.25, 1.3),
+                    (0.16, -1.25),
+                    (0.78, 0.4),
+                    (0.58, -0.6),
+                    (0.88, 0.28),
+                    (0.52, -0.9),
+                    (0.68, 0.5),
+                    (0.42, -1.),
+                    (0.84, 0.3),
+                ])
             {
-                mode.v += 0.0155 * gain * board_load;
+                let load = if self.coupled {
+                    a * board_load + b * rocking
+                } else {
+                    board_load
+                };
+                mode.v += 0.0155 * gain * load;
                 y[2] += mode.sample();
             }
         }

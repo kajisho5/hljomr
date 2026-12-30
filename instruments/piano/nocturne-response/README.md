@@ -1,8 +1,8 @@
-# Nocturne Response 0.1.0
+# Nocturne Response 0.2.0
 
-HLJOMR の研究版ピアノ。VOLUND で製作。88鍵の物理モデルに MIDI ノートと連続ペダル CC64、ソステヌート CC66、ソフト CC67 を入力できます。初期音色は Stage。従来の Concert、Study と異なる識別子で、既存セッションは維持されます。
+HLJOMR の研究版ピアノ。VOLUND で製作。88鍵の物理モデルに MIDI ノートと連続ペダル CC64 を入力できます。ソステヌートとソフトはホストの Sostenuto と Soft pedal パラメーターを使用してください。CC66・67 の直接入力はサポートしていません。初期音色は Stage。従来の Concert、Study と異なる識別子で、既存セッションは維持されます。
 
-[配布ページ](https://github.com/kajisho5/hljomr/releases/tag/nocturne-response-v0.1.0)から OS 別 ZIP を取得し、同名の .sha256 と照合して展開します。Windows x64 と Linux x64 は VST3 / CLAP、Mac は Intel と Apple Silicon 共通の VST3 / CLAP / AU。AAX・LV2 は含みません。macOS はアドホック署名で Apple 公証なし、Windows は未署名です。OS によっては読み込みを拒否することがあります。
+[配布ページ](https://github.com/kajisho5/hljomr/releases/tag/nocturne-response-v0.2.0)から OS 別 ZIP を取得し、同名の .sha256 と照合して展開します。Windows x64 と Linux x64 は VST3 / CLAP、Mac は Intel と Apple Silicon 共通の VST3 / CLAP / AU。AAX・LV2 は含みません。macOS はアドホック署名で Apple 公証なし、Windows は未署名です。OS によっては読み込みを拒否することがあります。
 
 ## セットアップ
 
@@ -13,6 +13,16 @@ DAW を閉じてから [自動更新の導入手順](updater/README.md)に従い
 | Windows | %LOCALAPPDATA%\Programs\Common\VST3 | %LOCALAPPDATA%\Programs\Common\CLAP | — |
 | Linux | ~/.vst3 | ~/.clap | — |
 | macOS | ~/Library/Audio/Plug-Ins/VST3 | ~/Library/Audio/Plug-Ins/CLAP | ~/Library/Audio/Plug-Ins/Components |
+
+## 0.2.0 の比較方法
+
+既存のセッションと音色を維持するため、追加した Resonance の初期値は Off です。Voicing を Stage または Player にし、ホストの再生を停止して Resonance を切り替えます。ほかの7つの音色には影響しません。
+
+- Off は 0.1.0 の従来音。旧版の状態を読み込むとこの設定になります。
+- Pair は基音の中心を保ちながら複弦の周波数差を復元します。
+- Coupled は複弦の差動損失、駒からの戻り、打弦位置ごとの胴の応答、ダンパー接触の時間分布を試す設定です。G♯4付近で最初の400 msと1秒後を別々に聴き比べてください。
+
+0.1.0と同じ製品IDです。同一形式の新旧版を異なるフォルダーに重複して設置しないでください。旧版で開き直すと追加設定は使えません。
 
 ## 試奏
 
