@@ -63,6 +63,12 @@ fn main() {
     let mut w: Vec<_> = (0..count(key))
         .map(|i| Wire::new(s, key, i, has("lock"), has("two")))
         .collect();
+    if has("steel") {
+        for x in &mut w {
+            x.steel();
+        }
+    }
+    h.crown = has("crown");
     let mut other = vec![];
     if !has("solo") {
         for k in 21..=108 {
@@ -79,7 +85,7 @@ fn main() {
             other.push(Return::duplex(s, key, i));
         }
     }
-    let mut board = board::Board::new(s, key, !has("open"));
+    let mut board = board::Board::plate(s, key, !has("open"), has("rib"), has("dense"));
     let mut action = action::Action::new(s, key);
     let mut axial = Axial::new(s, &w[0]);
     let z = w.iter().map(|v| v.z).sum::<f64>() + other.iter().map(|v| v.z()).sum::<f64>();
@@ -111,6 +117,8 @@ fn main() {
     let mut path = vec![0.; (0.85 * s / 343.).round() as usize];
     let mut rest = 0.;
     let mut next = 0;
+    let mut key_motion = 0.0_f64;
+    let mut key_speed = 0.;
     let mut off = 0;
     let mut down = false;
     let ms = sr / 1000;
@@ -120,6 +128,7 @@ fn main() {
     let mut peak = 0.0_f64;
     let mut returned = 0.;
     let mut force2 = 0.;
+    let mut power = 0.;
     let mut hit_time = 0;
     let mut sys = 0.;
     let mut radiated = 0.;
@@ -131,6 +140,11 @@ fn main() {
             if has("catch") {
                 h.y += rest;
             }
+            if has("lever") {
+                h.y += key_motion.clamp(-0.00065_f64, 0.00065);
+                key_motion = 0.;
+                key_speed = 0.;
+            }
             action.down(vel[next]);
             down = true;
             next += 1;
@@ -141,13 +155,23 @@ fn main() {
         if down && t == off {
             down = false;
             action.up();
+            key_speed = -0.065 * h.v;
+        }
+        if !down {
+            // Reduced, damped repetition lever released by the backcheck.
+            key_speed -= ((TAU * 6.0).powi(2) * key_motion + 18. * key_speed) / s;
+            key_motion += key_speed / s;
         }
         let cc = if t < 3220 * ms {
             pedal as f64 / 127.
         } else {
             0.
         };
-        let target = (1. - cc).powi(2);
+        let target = if has("brake") {
+            (1. - cc).powf(1.45)
+        } else {
+            (1. - cc).powi(2)
+        };
         let rate = 1. - (-1. / (0.009 * s)).exp();
         bank += (target - bank) * rate;
         if down {
@@ -181,8 +205,15 @@ fn main() {
         let axial_force = if has("noaxial") { 0. } else { axial.step(&w) };
         let input = drive + echo + axial_force;
         let (v, p) = board.step(input, z, bed);
-        let factor = (-34. * brake / pitch(key)).exp();
+        // Slow RMS proxy for excess loss at large displacement. Gain never exceeds unity.
+        let sq = w.iter().map(|x| x.arriving().powi(2)).sum::<f64>() / (w.len() as f64);
+        power += (sq - power) * (1. - (-1. / (0.015 * s)).exp());
+        let excess = if has("strain") { 0.28 * power } else { 0. };
+        let factor = ((-34. * brake - excess) / pitch(key)).exp();
         for string in &mut w {
+            if has("brake") {
+                string.felt(brake, s, has("steel"));
+            }
             string.step(s, v, factor);
         }
         for r in &mut other {

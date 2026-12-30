@@ -10,10 +10,11 @@ pub struct Hammer {
     pub duration: f64,
     soft: bool,
     pub work: f64,
+    pub crown: bool,
 }
-fn potential(x: f64) -> f64 {
+fn potential(x: f64, crown: bool) -> f64 {
     let z = x.max(0.);
-    z * z * z * z.sqrt() / 3.5
+    z * z * z * z.sqrt() * if crown { z / (0.00065 * 4.5) } else { 1. / 3.5 }
 }
 impl Hammer {
     pub fn new(sr: f64, key: u8, scale: f64) -> Self {
@@ -30,6 +31,7 @@ impl Hammer {
             duration: 0.,
             soft: false,
             work: 0.,
+            crown: false,
         }
     }
     pub fn start(&mut self, velocity: u8, soft: bool) {
@@ -52,9 +54,9 @@ impl Hammer {
             let speed = u - 0.5 * f / z;
             let dx = self.dt * speed;
             let gradient = if dx.abs() < 1e-13 {
-                d.max(0.).powf(2.5)
+                d.max(0.).powf(2.5) * if self.crown { d.max(0.) / 0.00065 } else { 1. }
             } else {
-                (potential(d + dx) - potential(d)) / dx
+                (potential(d + dx, self.crown) - potential(d, self.crown)) / dx
             };
             k * gradient * (1. + 0.19 * speed).max(0.)
         };
@@ -116,5 +118,41 @@ impl Hammer {
             self.active = false;
         }
         total
+    }
+}
+#[cfg(test)]
+mod strike_tests {
+    use super::*;
+    #[test]
+    fn hammer_does_not_supply_extra_work() {
+        for sr in [48000., 96000., 192000.] {
+            for key in [33, 36, 48, 55, 57, 60, 65, 68, 69, 70, 71, 72, 73, 76, 84] {
+                for velocity in [8, 38, 76, 115, 127] {
+                    let mut w: Vec<_> = (0..crate::wire::count(key))
+                        .map(|i| Wire::new(sr, key, i, false, true))
+                        .collect();
+                    let mut h = Hammer::new(sr, key, 0.78);
+                    h.crown = true;
+                    h.start(velocity, false);
+                    let initial = 0.5 * h.m * h.v * h.v;
+                    for _ in 0..(sr * 0.04) as usize {
+                        let f = h.step(&mut w);
+                        assert!(f >= 0. && f.is_finite());
+                        for wire in &mut w {
+                            wire.step(sr, 0., 1.);
+                        }
+                        if !h.active {
+                            break;
+                        }
+                    }
+                    assert!(
+                        h.peak > 0.
+                            && h.work > 0.
+                            && h.work + 0.5 * h.m * h.v * h.v <= initial * 1.000001,
+                        "sr={sr} k={key} vel={velocity}"
+                    );
+                }
+            }
+        }
     }
 }

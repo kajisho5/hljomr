@@ -8,8 +8,14 @@ const X: f64 = 1.48;
 const Y: f64 = 1.17;
 const DENSITY: f64 = 5.65;
 const MASS: f64 = X * Y * DENSITY / 4.;
-const N: usize = 9;
+const N: usize = if cfg!(fine) { 25 } else { 9 };
+#[cfg(fine)]
+const XEDGE: [f64; 6] = [0., 0.18, 0.39, 0.60, 0.82, 1.];
+#[cfg(fine)]
+const YEDGE: [f64; 6] = [0., 0.195, 0.42, 0.61, 0.81, 1.];
+#[cfg(not(fine))]
 const XEDGE: [f64; 4] = [0., 0.21, 0.60, 1.];
+#[cfg(not(fine))]
 const YEDGE: [f64; 4] = [0., 0.29, 0.68, 1.];
 
 struct Mode {
@@ -49,7 +55,7 @@ pub struct Board {
 }
 
 fn centre(i: usize) -> (f64, f64) {
-    let (j, k) = (i % 3, i / 3);
+    let (j, k) = (i % (XEDGE.len() - 1), i / (XEDGE.len() - 1));
     (
         X * (XEDGE[j] + XEDGE[j + 1]) * 0.5,
         Y * (YEDGE[k] + YEDGE[k + 1]) * 0.5,
@@ -61,13 +67,17 @@ fn centre(i: usize) -> (f64, f64) {
 fn areas(kx: f64, ky: f64) -> [f64; N] {
     let integral = |k: f64, u: f64, v: f64| ((k * u).cos() - (k * v).cos()) / k;
     std::array::from_fn(|i| {
-        let (j, k) = (i % 3, i / 3);
+        let (j, k) = (i % (XEDGE.len() - 1), i / (XEDGE.len() - 1));
         integral(kx, XEDGE[j] * X, XEDGE[j + 1] * X) * integral(ky, YEDGE[k] * Y, YEDGE[k + 1] * Y)
     })
 }
 
 impl Board {
+    #[cfg(test)]
     pub fn new(sr: f64, key: u8, reflect: bool) -> Self {
+        Self::plate(sr, key, reflect, false, false)
+    }
+    pub fn plate(sr: f64, key: u8, reflect: bool, rib: bool, dense: bool) -> Self {
         assert!(sr >= 44100. && (21..=108).contains(&key));
         let k = key as f64 - 60.;
         let (bx, by) = (0.697 + 0.012 * k, 0.622 - 0.010 * k);
@@ -90,7 +100,7 @@ impl Board {
         for (i, (f, a, b)) in spectrum.into_iter().enumerate() {
             // Group upper modes by quadrature. Each representative has both
             // port and observation weights scaled by sqrt(group size).
-            let stride = if f < 1500. {
+            let stride = if dense || f < 1500. {
                 1
             } else if f < 3700. {
                 2
@@ -105,11 +115,12 @@ impl Board {
             let loss = (9. + 0.060 * f) / sr;
             let r = 1. / (1. + t * t + loss);
             // Finite bridge footprint and separate edge load.
-            let g = 0.40
+            let width = if rib { 1.68 } else { 1. };
+            let g = (if rib { 0.452 } else { 0.40 })
                 * mult
                 * (bx * a).sin()
                 * (by * b).sin()
-                * (-0.5 * ((0.028 * a).powi(2) + (0.014 * b).powi(2))).exp();
+                * (-0.5 * width * width * ((0.028 * a).powi(2) + (0.014 * b).powi(2))).exp();
             let bed = mult
                 * (bx * a).sin()
                 * (0.115 * b).sin()
@@ -132,7 +143,11 @@ impl Board {
         let mut max_delay = 0;
         for ear in 0..2 {
             let side = 2. * ear as f64 - 1.;
-            let (mx, my, mz) = (0.66 + side * 0.185, 0.46 - 0.060 * side, 0.265);
+            let (mx, my, mz) = if cfg!(pair) {
+                (0.82 + side * 0.067, 0.38 + side * 0.05, 0.24)
+            } else {
+                (0.66 + side * 0.185, 0.46 - 0.060 * side, 0.265)
+            };
             for patch in 0..N {
                 let (cx, cy) = centre(patch);
                 let mut ray = |x: f64, z: f64, weight: f64| {

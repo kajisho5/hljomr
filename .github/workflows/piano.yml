@@ -13,6 +13,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Test independent grand model
+        run: |
+          rustc --edition=2024 --cfg fine --cfg pair --test -O grand-experiment/main.rs -o /tmp/grand-test
+          /tmp/grand-test
       - run: python3 live-wasm/study/material/report.py && git diff --exit-code -- live-wasm/study/material/
       - run: python3 live-wasm/study/ablation/report.py && git diff --exit-code -- live-wasm/study/ablation
       - run: python3 live-wasm/study/scale1500/report.py && python3 live-wasm/study/scale1500/chart.py && git diff --exit-code -- live-wasm/study/scale1500

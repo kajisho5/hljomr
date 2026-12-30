@@ -174,6 +174,21 @@ impl Wire {
             port: (0., 1.),
         }
     }
+    pub fn steel(&mut self) {
+        self.short.blur *= 0.43;
+        if let Some(s) = &mut self.lateral {
+            s.short.blur *= 0.55;
+        }
+    }
+    pub fn felt(&mut self, d: f64, sr: f64, steel: bool) {
+        let b = (0.052 * (sr / 48000.).powi(2)).min(0.85);
+        self.short.blur =
+            (b * (if steel { 0.43 } else { 1. }) + 0.36 * d * (sr / 48000.).powi(2)).min(0.94);
+        if let Some(l) = &mut self.lateral {
+            l.short.blur =
+                (b * (if steel { 0.55 } else { 1. }) + 0.36 * d * (sr / 48000.).powi(2)).min(0.94);
+        }
+    }
     pub fn incident(&self) -> f64 {
         self.strike.1 * (self.short.read() + self.back.read())
             + self.strike.0 * self.lateral.as_ref().map_or(0., |s| s.incident())
