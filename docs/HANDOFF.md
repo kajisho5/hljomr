@@ -1,5 +1,13 @@
 # HLJOMR 引き継ぎ
 
+2026年12月30日 JST ｜ CHG-205 ｜ I-055 ｜ EXP-PNO-1775〜1781
+
+## Nocturne Chamber　0.2.0 研究版
+
+- [比較記録](../instruments/piano/nocturne-response/RESEARCH-03.md) ｜ [独立モデル](../instruments/piano/chamber-reference/README.md)。ブランチ research/nocturne-1775-chamber、親b9669d3、音源11cbfba。正式版0.1.0、main、個人の音源設定を維持。演奏MIDIと音声はローカル専用。
+- H1だけの調整でH3が改善しなかったため、Stage/Player＋PairにBodyを追加。Classicは従来、StringsはH2・H3の減衰と連成、Timberはさらに高次放射。G♯4のH3の0.1〜3秒変化は−43.02→−28.88 dB。B4はH3が残りすぎ、弱音と深いペダルも課題。独立モデルは三弦の干渉を確認したが製品移植を保留。
+- 7,668打、8演奏62本、3 OSビルド、Windows旧状態36件と隔離更新を確認。商用DAW、実配信、他OSの更新、実ピアノとの同等性は未確認。停止中にBody Classicで復帰。次はB4の後期H3、非打鍵弦、連打とフェルト履歴、処理時間超過を調べる。
+
 2026年12月30日 JST ｜ CHG-204 ｜ I-054 ｜ EXP-PNO-1769〜1774
 
 ## Nocturne Response 0.2.0 研究候補

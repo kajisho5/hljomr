@@ -1,5 +1,7 @@
 # 0.2.0 追加比較の設計　EXP-PNO-1775〜
 
+CHG-205　[採否、実測結果、次の仮説](RESEARCH-03.md) ｜ [独立した三弦・偏振モデル](../chamber-reference/README.md)
+
 既存のパラメータを固定し、末尾に Body（Classic、Strings、Timber）を追加。初期値はClassic。Stage/PlayerかつPairでのみ動く。再生停止中の切替専用。Stringsは上位部分音の内部損失と第3モードの弱結合自由度、Timberはさらに弦速度からの高次放射を試す。係数は準備時と打鍵時に決める。古いセッションの旧音色、ブロック分割不変性、音域境界、ダンパー後の安定を検査する。演奏データはGit外。検証結果と採否は別紙で追記する。
 
 # Nocturne Response 0.1.0　音響研究記録
