@@ -24,11 +24,17 @@ fn main() {
         _ => panic!("bad trial"),
     };
     let mut p = Piano::new(k, v, sr, trial);
+    let mut trace = a
+        .get(6)
+        .map(|path| chamber_reference::trace::Trace::new(path));
     let mut sink = BufWriter::with_capacity(1 << 18, std::io::stdout().lock());
     let mut last = p.e0;
     let mut increase = 0.0_f64;
     for i in 0..(t * f64::from(sr)).round() as usize {
         let o = p.step();
+        if let Some(trace) = &mut trace {
+            trace.observe(&p, i + 1, sr as usize);
+        }
         if i < sr as usize / 100 || i % 64 == 0 {
             let stored = p.audit().iter().sum::<f64>();
             increase = increase.max((stored - last) / p.e0);
@@ -38,6 +44,9 @@ fn main() {
         for x in [o.l, o.r, o.f, o.direct] {
             sink.write_all(&(x as f32).to_le_bytes()).unwrap();
         }
+    }
+    if let Some(trace) = trace {
+        trace.finish();
     }
     let e = p.audit();
     assert!(p.worst < 1e-7 && increase < 1e-7 && p.gain < 1e-7);

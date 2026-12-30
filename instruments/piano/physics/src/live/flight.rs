@@ -49,6 +49,7 @@ pub(super) struct Group {
     tg: Q,
     td: Q,
     segment: Q,
+    footprint: [Q; 5],
     winding: Q,
     speed_loss: Q,
     split: Q,
@@ -139,6 +140,7 @@ pub(super) fn pack(
         g.tg = col!(transverse_g);
         g.td = col!(transverse_d);
         g.segment = col!(segment);
+        g.footprint = row!(footprint);
         g.winding = col!(winding);
         g.speed_loss = col!(speed_loss);
         g.split = q(0.00035) * g.spring[0];
@@ -262,11 +264,11 @@ impl Group {
             let v = &self.v;
             direct = direct
                 + self.segment
-                    * (q(0.45) * (v[4] - v[5])
-                        + q(0.55) * (v[6] - v[7])
-                        + q(0.62) * (v[8] - v[9])
-                        + q(0.67) * (v[10] - v[11])
-                        + q(0.70) * (v[12] - v[13]));
+                    * (self.footprint[0] * (v[4] - v[5])
+                        + self.footprint[1] * (v[6] - v[7])
+                        + self.footprint[2] * (v[8] - v[9])
+                        + self.footprint[3] * (v[10] - v[11])
+                        + self.footprint[4] * (v[12] - v[13]));
         }
         if key < 49 && self.winding.0.iter().any(|x| *x != 0.) {
             let v = &self.v;

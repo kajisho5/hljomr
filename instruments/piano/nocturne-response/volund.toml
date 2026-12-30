@@ -100,3 +100,12 @@ steps = ["Classic","Strings","Timber"]
 default = "Classic"
 restart = true
 automate = false
+
+[[param]]
+id = "bridge"
+name = "Bridge"
+help = "Stage / Player の Pair + Timber 用。Modal は弦の損失、Field はさらに放射とフェルトの回復を変更。停止中に選択。"
+steps = ["Off","Modal","Field"]
+default = "Off"
+restart = true
+automate = false

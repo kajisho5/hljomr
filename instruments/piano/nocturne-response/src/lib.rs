@@ -20,6 +20,7 @@ struct Concert {
     taps: [usize; 4],
     cursor: usize,
     room: bool,
+    player_field: bool,
 }
 impl Default for Concert {
     fn default() -> Self {
@@ -35,6 +36,7 @@ impl Default for Concert {
             taps: [0; 4],
             cursor: 0,
             room: false,
+            player_field: false,
         }
     }
 }
@@ -67,9 +69,15 @@ impl Effect for Concert {
         let stage = p.voicing == Voicing::Stage || p.voicing == Voicing::Player;
         let balance = stage || p.voicing == Voicing::Balance;
         let touch = balance || self.room || p.voicing == Voicing::Touch;
+        self.player_field = false;
         if stage && p.resonance != Resonance::Off {
             if p.resonance == Resonance::Pair && p.body != Body::Classic {
-                piano.string_response(p.body == Body::Timber);
+                if p.body == Body::Timber && p.bridge != Bridge::Off {
+                    piano.bridge_response(p.bridge == Bridge::Field);
+                    self.player_field = self.room && p.bridge == Bridge::Field;
+                } else {
+                    piano.string_response(p.body == Body::Timber);
+                }
             } else {
                 piano.resonant_response(p.resonance == Resonance::Coupled);
             }
@@ -201,7 +209,13 @@ impl Effect for Concert {
                 let i = self.cursor;
                 self.reflections[i] = (stereo[0] + stereo[1]) * 0.5;
                 let [a, b, c, d] = self.taps.map(|t| self.reflections[(i + 4096 - t) & 4095]);
-                let side = 0.23 * (a - b) + 0.13 * (c - d);
+                let side = if self.player_field {
+                    // Existing path lengths. Increase the near lid contribution
+                    // from the lateral component. Retain the mono pressure.
+                    0.30 * (a - b) + 0.15 * (c - d) + 0.36 * (y[0] - y[1])
+                } else {
+                    0.23 * (a - b) + 0.13 * (c - d)
+                };
                 stereo[0] += side;
                 stereo[1] -= side;
                 self.cursor = (i + 1) & 4095;

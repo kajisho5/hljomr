@@ -109,3 +109,10 @@ id    = "body"
 kind  = "step"
 count = 3
 steps = ["Classic", "Strings", "Timber"]
+
+[[param]]
+n     = 14
+id    = "bridge"
+kind  = "step"
+count = 3
+steps = ["Off", "Modal", "Field"]

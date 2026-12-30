@@ -1,7 +1,7 @@
 name: Nocturne Response
 on:
   push:
-    branches: [research/nocturne-1775-chamber]
+    branches: [research/nocturne-1782-bridge]
 
 permissions:
   contents: read

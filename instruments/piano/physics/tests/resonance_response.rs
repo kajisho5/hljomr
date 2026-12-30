@@ -151,3 +151,36 @@ fn classic_pair_survives_body_change() {
     }
     assert!(block(&mut old, 18000, 32) == block(&mut new, 18000, 32));
 }
+
+#[test]
+fn bridge_is_chunk_independent_and_resets() {
+    let play = |field, size| {
+        let mut v = player(48000, 1);
+        v.bridge_response(field);
+        assert!(v.prepare_profile(1761));
+        v.reset();
+        let mut y = Vec::new();
+        for (k, vel, ped) in [(68, 76, 127), (60, 110, 127), (68, 33, 90), (71, 95, 0)] {
+            v.control(64, ped);
+            assert!(v.score_on(k, vel));
+            y.extend(block(&mut v, 11100, size));
+            v.score_release(k, 60);
+            y.extend(block(&mut v, 5400, size));
+        }
+        v.reset();
+        assert_eq!(energy(&block(&mut v, 4000, size)), 0.);
+        y
+    };
+    for field in [false, true] {
+        let a = play(field, 32);
+        let b = play(field, 17);
+        let peak = a
+            .iter()
+            .flatten()
+            .zip(b.iter().flatten())
+            .map(|(x, y)| (x - y).abs())
+            .fold(0_f32, f32::max);
+        assert!(peak < 1e-5, "block discrepancy {peak}");
+        assert!(energy(&a) > 1e-12);
+    }
+}

@@ -1,5 +1,6 @@
 //! EXP-PNO-1776. Passive modal piano, SI units. No dependencies or recorded excitation.
 use std::f64::consts::PI;
+pub mod trace;
 const TAU: f64 = 2. * PI;
 pub const KEYS: [u8; 16] = [
     33, 36, 48, 55, 57, 60, 65, 68, 69, 70, 71, 72, 73, 76, 84, 96,

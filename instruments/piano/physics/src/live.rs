@@ -69,6 +69,8 @@ struct Bank {
     rail_weight: f32,
     segment: f32,
     segment_goal: f32,
+    footprint: [f32; 5],
+    compression: f64,
     winding: f32,
     wound_gain: f32,
     trim_winding: bool,
@@ -563,6 +565,8 @@ pub struct Live {
     coupled: bool,
     string_pair: bool,
     timber: bool,
+    modal_loss: bool,
+    field_pickup: bool,
     board: [Knock; 10],
     #[cfg(feature = "path-probe")]
     /// Incremental three-point radiation at the last processed sample.
@@ -651,6 +655,13 @@ impl Live {
         self.timber = timber;
     }
 
+    /// EXP-PNO-1783/85/86. Configure before prepare_profile.
+    pub fn bridge_response(&mut self, field: bool) {
+        self.string_response(true);
+        self.modal_loss = true;
+        self.field_pickup = field;
+    }
+
     /// Select Study voicing before preparing a profile.
     pub fn study_response(&mut self, release: bool, touch: bool, balance: bool) {
         self.study_stage = false;
@@ -658,6 +669,8 @@ impl Live {
         self.coupled = false;
         self.string_pair = false;
         self.timber = false;
+        self.modal_loss = false;
+        self.field_pickup = false;
         self.study_balance = balance;
         self.study_release = release;
         self.study_touch = touch;
@@ -688,6 +701,8 @@ impl Live {
             coupled: false,
             string_pair: false,
             timber: false,
+            modal_loss: false,
+            field_pickup: false,
             board: [
                 (103., 0.32),
                 (142., 0.26),
@@ -1093,6 +1108,7 @@ impl Live {
             b.rail_weight = 0.;
             b.segment = 0.;
             b.segment_goal = 0.;
+            b.footprint = [0.45, 0.55, 0.62, 0.67, 0.70];
             if self.string_pair && band > 0. {
                 let h = &mut settings.string;
                 let plain = band * ease((midi - 44.) / 13.);
@@ -1100,10 +1116,20 @@ impl Live {
                 // Lower notes already have deep H2 cancellation.
                 let octave_hz = h.w2[1].sqrt() / (2. * PI);
                 h.damping[1] += 0.27 * plain * ease((octave_hz - 520.) / 300.);
-                h.damping[2] *= 1. - 0.39 * plain;
+                // As the wavelength approaches the rib spacing, the
+                // receiving area shrinks. Proxy for a lossy local load,
+                // not measured mobility. Never use negative resistance.
+                let local = if self.modal_loss {
+                    let f = h.w2[0].sqrt() / (2. * PI);
+                    h.damping[0] += 0.22 * plain * ease((f - 250.) / 240.);
+                    ease((h.w2[2].sqrt() / (2. * PI) - 1100.) / 540.)
+                } else {
+                    0.
+                };
+                h.damping[2] *= 1. - 0.39 * plain * (1. - 0.52 * local);
                 let omega = h.w2[2].sqrt() + 2. * PI * 0.19;
                 b.transverse_g = (4. * (0.5 * omega * self.dt).sin().powi(2)) as f32;
-                b.transverse_d = (2. * self.dt * 0.31) as f32;
+                b.transverse_d = (2. * self.dt * (0.31 + 0.25 * local)) as f32;
                 b.junction = (-0.5 * (-2. * self.dt * 2.15 * plain).exp_m1()) as f32;
                 if self.timber {
                     b.rail_weight = (0.79 * band) as f32;
@@ -1340,7 +1366,12 @@ impl Live {
             if b.rail_weight != 0. {
                 b.segment_goal = b.rail_weight
                     * b.radiation
-                    * (0.12 + 0.88 * ease((f64::from(velocity) - 28.) / 84.) as f32);
+                    * if self.field_pickup {
+                        // Concentrate higher modes in hard strikes.
+                        0.055 + 1.12 * ease((f64::from(velocity) - 54.) / 62.) as f32
+                    } else {
+                        0.12 + 0.88 * ease((f64::from(velocity) - 28.) / 84.) as f32
+                    };
                 if b.pickup.left == 0 {
                     b.segment = b.segment_goal;
                 }
@@ -1469,6 +1500,19 @@ impl Live {
                     self.strikes[i].last_shape = Some(shape);
                     let shift = 0.005 * self.piano.soft + point;
                     let geometry = self.strikes[i].geometry;
+                    if self.field_pickup && b.rail_weight != 0. {
+                        // Pairwise projection at the bridge. Approximate a
+                        // lateral mode by its first two spatial harmonics.
+                        let u = 0.5 + 0.38 * f64::from(b.board_position);
+                        for (j, weight) in b.footprint.iter_mut().enumerate() {
+                            let n = 5.5 + 2. * j as f64;
+                            let node = (PI * n * (geometry.location + shift)).sin();
+                            let plate = (PI * u).sin() + 0.32 * (2. * PI * u).sin();
+                            *weight = ((0.43 + 0.05 * j as f64)
+                                * (0.65 + 0.48 * node.abs() * plate))
+                                as f32;
+                        }
+                    }
                     let m = &mut self.piano.keys[i].string;
                     for j in 0..K {
                         let n = (j + 1) as f64;
@@ -1514,6 +1558,15 @@ impl Live {
                     }
                     if let Some(t) = b.released {
                         s.hit *= 0.65 + 0.35 * ease(age(t) / 0.024);
+                    }
+                    if self.field_pickup {
+                        // Slow component of compression, distinct from
+                        // contact hysteresis. Saturates for repeated blows.
+                        let rem = b
+                            .last_hit
+                            .map_or(0., |t| b.compression * (-age(t) / 0.58).exp());
+                        s.stiffness *= 1. + 0.16 * rem;
+                        b.compression = rem + (1. - rem) * 0.46 * v * v;
                     }
                     b.last_hit = Some(tick);
                     b.released = None;
@@ -1628,6 +1681,7 @@ impl Live {
             b.rebound = 0.;
             b.x.fill(0.);
             b.transverse = [0.; 2];
+            b.compression = 0.;
             b.delta.fill(0.);
             b.previous = 0.;
             b.landing = 0.;
@@ -1920,11 +1974,11 @@ impl Live {
                 if b.segment != 0. {
                     let v = &b.delta;
                     direct += b.segment
-                        * (0.45 * (v[4] - v[5])
-                            + 0.55 * (v[6] - v[7])
-                            + 0.62 * (v[8] - v[9])
-                            + 0.67 * (v[10] - v[11])
-                            + 0.70 * (v[12] - v[13]));
+                        * (b.footprint[0] * (v[4] - v[5])
+                            + b.footprint[1] * (v[6] - v[7])
+                            + b.footprint[2] * (v[8] - v[9])
+                            + b.footprint[3] * (v[10] - v[11])
+                            + b.footprint[4] * (v[12] - v[13]));
                 }
                 if b.winding != 0. {
                     let v = &b.delta;
