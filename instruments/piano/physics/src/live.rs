@@ -76,6 +76,12 @@ struct Bank {
     felt_work: f64,
     felt_last: Option<u64>,
     last_force: f64,
+    // Reduced transverse modes for partials 4..6 (one partner per mode).
+    partner_x: [f32; 3],
+    partner_v: [f32; 3],
+    partner_g: [f32; 3],
+    partner_d: [f32; 3],
+    resistance: [f32; 3],
     fourth: [f32; 2],
     fourth_g: f32,
     fourth_d: f32,
@@ -683,11 +689,11 @@ impl Live {
         self.field_pickup = field;
     }
 
-    /// Research ablations. Bits: contact work, fourth mode, projection, damper.
+    /// Research ablations. Bits: contact work, fourth mode, projection, damper, unequal partners.
     /// Select once on a fresh engine before preparing the profile.
     pub fn history_response(&mut self, mask: u8) {
         self.bridge_response(true);
-        self.history = mask & 15;
+        self.history = mask & 31;
     }
 
     /// Select Study voicing before preparing a profile.
@@ -1137,6 +1143,9 @@ impl Live {
             b.transverse_d = 0.;
             b.rail_weight = 0.;
             b.track_work = self.history & 1 != 0;
+            b.resistance = [0.; 3];
+            b.partner_g = [0.; 3];
+            b.partner_d = [0.; 3];
             b.fourth_link = 0.;
             b.slope = 0.;
             b.aperture = 1.;
@@ -1156,12 +1165,32 @@ impl Live {
                     h.damping[3] *= 1. - 0.37 * plain;
                     h.damping[4] *= 1. - 0.30 * plain;
                     h.damping[5] *= 1. - 0.30 * plain;
-                    let w = h.w2[3].sqrt();
-                    let stretch = (w - 4. * h.w2[0].sqrt()).max(0.);
-                    let dw = (0.016 * stretch + 0.000065 * w).min(4.);
-                    b.fourth_g = (4. * (0.5 * (w + dw) * self.dt).sin().powi(2)) as f32;
-                    b.fourth_d = (2. * self.dt * 0.72) as f32;
-                    b.fourth_link = (-0.5 * (-2. * self.dt * 0.42 * plain).exp_m1()) as f32;
+                    if self.history & 16 != 0 {
+                        // Integrate the differential resistance analytically. The
+                        // mass-weighted sum is unchanged by this substep alone.
+                        let mass = 2.0_f64;
+                        let link = -mass / (1. + mass)
+                            * (-(1. + 1. / mass) * self.dt * 7.0 * plain).exp_m1();
+                        for j in 0..3 {
+                            let u = h.w2[j + 3].sqrt();
+                            if u > 0. && u * self.dt < 2.8 {
+                                h.damping[j + 3] *= 1. + (1.1 - 1.) * plain;
+                                b.resistance[j] = link as f32;
+                                b.partner_g[j] = (4.
+                                    * (0.5 * u * (1. + 0.00009) * self.dt).sin().powi(2))
+                                    as f32;
+                                let local = ease((u / (2. * PI) - 2150.) / 920.);
+                                b.partner_d[j] = (2. * self.dt * (0.42 + 0.66 * local)) as f32;
+                            }
+                        }
+                    } else {
+                        let w = h.w2[3].sqrt();
+                        let stretch = (w - 4. * h.w2[0].sqrt()).max(0.);
+                        let dw = (0.016 * stretch + 0.000065 * w).min(4.);
+                        b.fourth_g = (4. * (0.5 * (w + dw) * self.dt).sin().powi(2)) as f32;
+                        b.fourth_d = (2. * self.dt * 0.72) as f32;
+                        b.fourth_link = (-0.5 * (-2. * self.dt * 0.42 * plain).exp_m1()) as f32;
+                    }
                 }
                 if self.history & 4 != 0 {
                     // Finite radiator: small support gradient sees the difference mode.
@@ -1785,6 +1814,8 @@ impl Live {
             b.felt_work = 0.;
             b.last_force = 0.;
             b.key_fall = None;
+            b.partner_x = [0.; 3];
+            b.partner_v = [0.; 3];
             b.fourth = [0.; 2];
             if self.modal_loss {
                 // Otherwise sympathetic radiation still uses the velocity
@@ -2078,6 +2109,26 @@ impl Live {
                     let v = (v + slip) + (a - drag * ((v + slip) + 0.5 * a));
                     b.transverse = [x + v, v];
                 }
+                let mut extra = [0f32; 3];
+                if b.resistance[0] > 0. {
+                    for (j, out) in extra.iter_mut().enumerate() {
+                        let x = b.partner_x[j];
+                        let v = b.partner_v[j];
+                        let slip = if in_contact {
+                            0.
+                        } else {
+                            b.resistance[j] * (b.delta[j + 3] - v)
+                        };
+                        b.delta[j + 3] -= slip;
+                        let next = v + slip / 2.0;
+                        let a = -b.partner_g[j] * x;
+                        let drag = b.partner_d[j] + loss * b.pad[j + 3];
+                        let v = next + (a - drag * (next + 0.5 * a));
+                        b.partner_x[j] = x + v;
+                        b.partner_v[j] = v;
+                        *out = v * (-0.1);
+                    }
+                }
                 if b.fourth_link != 0. {
                     let [x, v] = b.fourth;
                     let slip = if in_contact {
@@ -2118,9 +2169,10 @@ impl Live {
                 let mut direct = b.radiation * v + bridge_sound;
                 if b.lobe != 0. {
                     direct += b.lobe
-                        * (b.aperture * b.delta[2] - 0.84 * (b.delta[3] + 0.45 * b.fourth[1])
-                            + 0.64 * b.delta[4]
-                            - 0.45 * b.delta[5]);
+                        * (b.aperture * b.delta[2]
+                            - 0.84 * (b.delta[3] + 0.45 * b.fourth[1] + extra[0])
+                            + 0.64 * (b.delta[4] + extra[1])
+                            - 0.45 * (b.delta[5] + extra[2]));
                 }
                 if b.slope != 0. {
                     direct += b.radiation

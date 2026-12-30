@@ -1,7 +1,7 @@
 name: Nocturne Response
 on:
   push:
-    branches: [research/nocturne-1782-bridge, research/nocturne-1792-strike-history]
+    branches: [research/nocturne-1782-bridge, research/nocturne-1792-strike-history, research/nocturne-1804-restrike-decay]
 
 permissions:
   contents: read

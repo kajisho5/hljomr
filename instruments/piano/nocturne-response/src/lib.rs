@@ -78,6 +78,7 @@ impl Effect for Concert {
                         History::Course => 2,
                         History::Plate => 4,
                         History::Pedal => 8,
+                        History::Live if p.duplex == Duplex::On => 31,
                         History::Live => 15,
                         _ => 0,
                     };

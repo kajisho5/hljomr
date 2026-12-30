@@ -136,3 +136,34 @@ fn reset_after_each_key() {
         assert_eq!(d, 0., "previous key {k}");
     }
 }
+#[test]
+fn duplex_packed_release_matches_scalar() {
+    fn run(block: usize) -> Vec<[f32; 3]> {
+        let mut p = model(31);
+        p.control(64, 127);
+        play(&mut p, 7200, block);
+        for n in 21..=108 {
+            assert!(p.score_on(n, 50));
+        }
+        play(&mut p, 12000, block);
+        for n in 21..=108 {
+            p.score_release(n, 90);
+        }
+        play(&mut p, 8367, block);
+        p.control(64, 0);
+        play(&mut p, 8000, block)
+    }
+    let a = run(1);
+    for n in [32, 128, 256] {
+        assert!(diff(&a, &run(n)) < 0.000001);
+    }
+}
+
+#[test]
+fn duplex_is_a_distinct_resettable_path() {
+    let mut p = model(31);
+    let x = pair(&mut p, 32);
+    assert!(diff(&x, &pair(&mut model(15), 32)) > 1e-7);
+    p.reset();
+    assert_eq!(diff(&x, &pair(&mut p, 32)), 0.);
+}
