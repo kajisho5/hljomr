@@ -1,5 +1,13 @@
 # HLJOMR 引き継ぎ
 
+2026年12月30日 JST ｜ CHG-204 ｜ I-054 ｜ EXP-PNO-1769〜1774
+
+## Nocturne Response 0.2.0 研究候補
+
+- [実装・成功と棄却・測定と再現手順](../instruments/piano/nocturne-response/RESEARCH-02.md)。research/nocturne-1769-coupling、基準98561fc、実装b13db86、VOLUND 335d1e1。正式版0.1.0とmainは維持。提供MIDIと演奏音はローカルのみ。
+- G♯4長音の基音が残りすぎるため、Stage/Playerで複弦の周波数差を戻すPair、差動損失・駒・胴・ダンパーも変えるCoupledを追加。旧状態はOff。Windows旧9音色の試験音一致、隔離更新・復元、3 OSのCIに成功。実機DAWでの長時間検証、公開先からの更新、Mac/Linuxの切り戻しは未確認。
+- 2,376打と実演2曲各10条件で検証。C3〜G♯4の1秒変化の比較誤差中央値はv76で2.42→1.33→1.02 dB。CoupledはB4が過減衰し、長音のH3も弱い。別系統の上位モード放射は弱音まで硬くなり保留。次回はPairからH2/H3、B4近傍の駒、深いCC64を分離。停止中にOffで旧音色、必要なら旧版ZIPへ復元。
+
 2026年12月30日 JST ｜ CHG-203 ｜ I-053 ｜ EXP-PNO-1762〜1768
 
 ## Nocturne Response 0.1.0

@@ -2,7 +2,7 @@
 
 HLJOMR の研究版ピアノ。VOLUND で製作。88鍵の物理モデルに MIDI ノートと連続ペダル CC64 を入力できます。ソステヌートとソフトはホストの Sostenuto と Soft pedal パラメーターを使用してください。CC66・67 の直接入力はサポートしていません。初期音色は Stage。従来の Concert、Study と異なる識別子で、既存セッションは維持されます。
 
-[配布ページ](https://github.com/kajisho5/hljomr/releases/tag/nocturne-response-v0.2.0)から OS 別 ZIP を取得し、同名の .sha256 と照合して展開します。Windows x64 と Linux x64 は VST3 / CLAP、Mac は Intel と Apple Silicon 共通の VST3 / CLAP / AU。AAX・LV2 は含みません。macOS はアドホック署名で Apple 公証なし、Windows は未署名です。OS によっては読み込みを拒否することがあります。
+本版は公開判定を保留した試験用です。[正式版 0.1.0](https://github.com/kajisho5/hljomr/releases/tag/nocturne-response-v0.1.0) と同じIDのため、別のテスト環境を使用し、運用中の音源を上書きしないでください。B4の過減衰があるため、まずPairで比較してください。GitHub ActionsのOS別の試験用ZIPは、同名の .sha256 と照合して展開します。Windows x64 と Linux x64 は VST3 / CLAP、Mac は Intel と Apple Silicon 共通の VST3 / CLAP / AU。AAX・LV2 は含みません。macOS はアドホック署名で Apple 公証なし、Windows は未署名です。OS によっては読み込みを拒否することがあります。
 
 ## セットアップ
 
