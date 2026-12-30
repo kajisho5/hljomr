@@ -61,7 +61,7 @@ fn main() {
     let s = sr as f64;
     let mut h = hammer::Hammer::new(s, key, a[6].parse().unwrap());
     let mut w: Vec<_> = (0..count(key))
-        .map(|i| Wire::new(s, key, i, has("lock")))
+        .map(|i| Wire::new(s, key, i, has("lock"), has("two")))
         .collect();
     let mut other = vec![];
     if !has("solo") {
@@ -109,6 +109,7 @@ fn main() {
         _ => (vec![a[4].parse::<u8>().unwrap()], 5000, 6000, 0, 6000),
     };
     let mut path = vec![0.; (0.85 * s / 343.).round() as usize];
+    let mut rest = 0.;
     let mut next = 0;
     let mut off = 0;
     let mut down = false;
@@ -127,6 +128,9 @@ fn main() {
         if next < vel.len() && t == (150 + space * next as u32) * ms {
             assert!(!h.active);
             h.start(vel[next], has("una"));
+            if has("catch") {
+                h.y += rest;
+            }
             action.down(vel[next]);
             down = true;
             next += 1;
@@ -151,6 +155,9 @@ fn main() {
         } else {
             brake += (target - brake) * rate;
         }
+        if !down {
+            rest *= (-1. / (s * 0.092)).exp();
+        }
         let f = h.step(&mut w);
         if f > 0. && first == 0 {
             first = t - hit_time;
@@ -161,6 +168,8 @@ fn main() {
                 h.peak, h.duration, h.work
             );
             assert!(first > 0 && h.work.is_finite());
+            // Retained lever travel at key release, excited by rebound.
+            rest = (-0.0011 * h.v).clamp(0., 0.00125);
         }
         let [bed, direct] = action.step(f, brake);
         let j = t as usize % path.len();

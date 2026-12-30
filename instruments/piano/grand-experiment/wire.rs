@@ -120,10 +120,21 @@ pub struct Wire {
     pub speed: f64,
     pub length: f64,
     pub hit: f64,
-    loss: f64,
+    lateral: Option<Box<Wire>>,
+    strike: (f64, f64),
+    port: (f64, f64),
 }
 impl Wire {
-    pub fn new(sr: f64, key: u8, i: usize, locked: bool) -> Self {
+    pub fn new(sr: f64, key: u8, i: usize, locked: bool, two: bool) -> Self {
+        let mut w = Self::axis(sr, key, i, locked, false);
+        if two {
+            w.lateral = Some(Box::new(Self::axis(sr, key, i, locked, true)));
+            w.strike = (0.134 + 0.021 * i as f64).sin_cos();
+            w.port = (0.185 - 0.035 * i as f64).sin_cos();
+        }
+        w
+    }
+    fn axis(sr: f64, key: u8, i: usize, locked: bool, lateral: bool) -> Self {
         let (z, length, b) = scale(key);
         let f = pitch(key)
             * (1.
@@ -132,10 +143,11 @@ impl Wire {
                 } else {
                     0.001 * spread(count(key), i)
                 });
+        let f = if lateral { f * 1.00052 + 0.16 } else { f };
         let period = sr / f;
         let fraction = 0.126 + 0.0015 * (i as f64 - 1.);
         let long = period * (1. - fraction);
-        let loss = (-((0.23 + 0.00023 * f) / f)).exp();
+        let loss = (-(((0.23 + 0.00023 * f) * if lateral { 0.65 } else { 1. }) / f)).exp();
         // Match phase at the fundamental for each leg individually.
         // Allocate bending dispersion to the two longer segments.
         let short = Path::leg(
@@ -157,26 +169,34 @@ impl Wire {
             speed: 2. * f * length,
             length,
             hit: 0.,
-            loss: 1.,
+            lateral: None,
+            strike: (0., 1.),
+            port: (0., 1.),
         }
     }
     pub fn incident(&self) -> f64 {
-        self.short.read() + self.back.read()
+        self.strike.1 * (self.short.read() + self.back.read())
+            + self.strike.0 * self.lateral.as_ref().map_or(0., |s| s.incident())
     }
     pub fn arriving(&self) -> f64 {
-        self.out.read()
+        self.port.1 * self.out.read()
+            + self.port.0 * self.lateral.as_ref().map_or(0., |s| s.arriving())
     }
     // Work of the contact force: F*v with v = a+b+F/(2Z).
     pub fn step(&mut self, sr: f64, bridge: f64, damper: f64) {
         let a = self.short.read();
         let b = self.back.read();
-        let u = self.arriving();
+        let u = self.out.read();
         let pulse = 0.5 * self.hit / self.z;
-        self.q += (a + b + pulse) / sr;
+        self.q += (self.incident() + pulse) / sr;
+        if let Some(s) = &mut self.lateral {
+            s.hit = self.hit * self.strike.0;
+            s.step(sr, bridge * self.port.0, damper);
+        }
+        let pulse = pulse * self.strike.1;
         self.short.send(-(b + pulse) * damper);
         self.out.send(a + pulse);
-        self.back.send(bridge - u);
-        self.loss = damper;
+        self.back.send(bridge * self.port.1 - u);
     }
 }
 
