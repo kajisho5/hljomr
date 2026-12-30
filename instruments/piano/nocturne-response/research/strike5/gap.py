@@ -16,6 +16,10 @@ s=src.read_text()
 s=s.replace('    track_work: bool,','    track_work: bool,\n    origin: f64,')
 s=s.replace('    history: u8,','    history: u8,\n    pub origin: f64,').replace('            history: 0,','            history: 0,\n            origin: 0.,')
 s=s.replace('b.track_work =','b.origin = self.origin;\n            b.track_work =')
+if '--launch' in sys.argv:
+ # Separate the work-based felt memory from legacy pre-launch velocity feedback.
+ s=s.replace('self.history = mask & 15;', 'self.history = mask & 31;')
+ s=s.replace('self.history & 1 == 0 && f.on(100)', '(self.history & 1 == 0) != (self.history & 16 != 0) && f.on(100)')
 src.write_text(s)
 for src in (src,lab/'src/live/treble.rs'):
  s=src.read_text()
@@ -56,7 +60,7 @@ def run(test):
 baseline=None
 rows=run((15,0))
 baseline=np.load(d/'15_0.npy')
-for m,o in [(15,1),(15,.5),(14,0),(13,0),(11,0),(7,0),(0,0),(1,0),(2,0),(4,0),(8,0)]:
+for m,o in ([(31,0),(14,0),(30,0)] if '--launch' in sys.argv else [(15,1),(15,.5),(14,0),(13,0),(11,0),(7,0),(0,0),(1,0),(2,0),(4,0),(8,0)]):
  rows+=run((m,o))
  print(m,o,flush=True)
 with (d/'Gap.csv').open('w',newline='') as f:
