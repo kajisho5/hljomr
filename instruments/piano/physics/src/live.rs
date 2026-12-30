@@ -74,6 +74,7 @@ struct Bank {
     // Work over compression and unloading, in joules. No per-note random state.
     track_work: bool,
     felt_work: f64,
+    felt_last: Option<u64>,
     last_force: f64,
     fourth: [f32; 2],
     fourth_g: f32,
@@ -81,7 +82,7 @@ struct Bank {
     fourth_link: f32,
     slope: f32,
     aperture: f32,
-    key_fall: Option<u64>,
+    key_fall: Option<(u64, f64)>,
     winding: f32,
     wound_gain: f32,
     trim_winding: bool,
@@ -1622,10 +1623,11 @@ impl Live {
                         // 6 mJ and the recovery time are test parameters.
                         let w = b.felt_work.max(0.);
                         let load = w / (0.006 + w);
-                        let rem = b.last_hit.map_or(0., |t| {
+                        let rem = b.felt_last.map_or(0., |t| {
                             (b.compression + (1. - b.compression) * load) * (-age(t) / 1.85).exp()
                         });
                         b.compression = rem;
+                        b.felt_last = Some(tick);
                         b.felt_work = 0.;
                         s.stiffness *= 1. + 0.28 * rem;
                     } else if self.field_pickup {
@@ -1685,7 +1687,8 @@ impl Live {
                 self.banks[usize::from(key - 21)].released = Some(self.piano.tick);
                 self.knocks[0].v -= 0.00013 * (f32::from(speed.min(127)) / 127.).powi(2);
             }
-            self.banks[usize::from(key - 21)].key_fall = Some(self.piano.tick);
+            self.banks[usize::from(key - 21)].key_fall =
+                Some((self.piano.tick, self.piano.keys[usize::from(key - 21)].env));
             self.banks[usize::from(key - 21)].release = 0.5 + f64::from(speed.min(127)) / 128.;
         }
         if recorded && self.pending(key) {
@@ -1752,6 +1755,7 @@ impl Live {
             b.x.fill(0.);
             b.transverse = [0.; 2];
             b.compression = 0.;
+            b.felt_last = None;
             b.felt_work = 0.;
             b.last_force = 0.;
             b.key_fall = None;
@@ -1942,8 +1946,9 @@ impl Live {
                     // key travel from elapsed time even across packed blocks.
                     let mut rate = b.release;
                     if self.history & 8 != 0 && target > 0. {
-                        let fall = b.key_fall.map_or(1., |t| {
-                            ((p.tick.saturating_sub(t) as f64 * p.dt) * b.release / 0.018).min(1.)
+                        let fall = b.key_fall.map_or(1., |(t, start)| {
+                            (start + (p.tick.saturating_sub(t) as f64 * p.dt) * b.release / 0.018)
+                                .min(1.)
                         });
                         target = target.min(fall);
                         rate +=
@@ -2031,9 +2036,16 @@ impl Live {
                     force[j] += b.projection[j] * reaction;
                 }
 
+                // During contact the hammer solver owns primary velocity.
+                // Postpone reciprocal exchange until both states can retain it.
+                let in_contact = k.stroke.is_some_and(|s| s.tick < p.tick + u64::from(p.sub));
                 if b.junction != 0. {
                     let [x, v] = b.transverse;
-                    let slip = b.junction * (b.delta[2] - v);
+                    let slip = if self.history & 2 != 0 && in_contact {
+                        0.
+                    } else {
+                        b.junction * (b.delta[2] - v)
+                    };
                     b.delta[2] -= slip;
                     let a = -b.transverse_g * x;
                     let drag = b.transverse_d + loss * b.pad[2];
@@ -2042,7 +2054,11 @@ impl Live {
                 }
                 if b.fourth_link != 0. {
                     let [x, v] = b.fourth;
-                    let slip = b.fourth_link * (b.delta[3] - v);
+                    let slip = if in_contact {
+                        0.
+                    } else {
+                        b.fourth_link * (b.delta[3] - v)
+                    };
                     b.delta[3] -= slip;
                     let a = -b.fourth_g * x;
                     let drag = b.fourth_d + loss * b.pad[3];
@@ -2103,9 +2119,7 @@ impl Live {
                 }
                 let base = (b.delta[0] + b.delta[K]) * 0.5;
                 b.impulse = 0.;
-                if !k.stroke.is_some_and(|s| s.tick < p.tick + u64::from(p.sub))
-                    || !b.contact_step(k, p.tick, p.sub, dt, p.soft, xb, loss)
-                {
+                if !in_contact || !b.contact_step(k, p.tick, p.sub, dt, p.soft, xb, loss) {
                     if !b.course.silent && f.group(0) {
                         let (bend, drag) = b.course.bend();
                         for j in [0, K] {
@@ -2359,6 +2373,24 @@ impl Live {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn history_no_one_way_transfer_during_contact() {
+        let mut p = Live::new(48000, 2., 1.).unwrap();
+        p.history_response(15);
+        assert!(p.prepare_profile(1761));
+        p.reset();
+        assert!(p.score_on(68, 100));
+        let i = 68 - 21;
+        p.process(&mut [[0.; 3]; 656]);
+        assert!(p.piano.keys[i].stroke.is_some());
+        let b = &p.banks[i];
+        assert!(b.delta[3].abs() > 1e-11 && b.fourth_link > 0.);
+        assert_eq!(b.fourth, [0.; 2]);
+        assert_eq!(b.transverse, [0.; 2]);
+        p.process(&mut [[0.; 3]; 800]);
+        assert!(p.banks[i].fourth[0] != 0.);
+    }
 
     #[test]
     fn full_compass_and_panic() {
