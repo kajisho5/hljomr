@@ -62,6 +62,13 @@ struct Bank {
     rim_gain: f32,
     second: f32,
     lobe: f32,
+    transverse: [f32; 2],
+    transverse_g: f32,
+    transverse_d: f32,
+    junction: f32,
+    rail_weight: f32,
+    segment: f32,
+    segment_goal: f32,
     winding: f32,
     wound_gain: f32,
     trim_winding: bool,
@@ -554,6 +561,8 @@ pub struct Live {
     study_stage: bool,
     pair: bool,
     coupled: bool,
+    string_pair: bool,
+    timber: bool,
     board: [Knock; 10],
     #[cfg(feature = "path-probe")]
     /// Incremental three-point radiation at the last processed sample.
@@ -635,11 +644,20 @@ impl Live {
         self.coupled = coupled;
     }
 
+    /// EXP-PNO-1777/1778. Requires the Stage and Pair setup.
+    pub fn string_response(&mut self, timber: bool) {
+        self.resonant_response(false);
+        self.string_pair = true;
+        self.timber = timber;
+    }
+
     /// Select Study voicing before preparing a profile.
     pub fn study_response(&mut self, release: bool, touch: bool, balance: bool) {
         self.study_stage = false;
         self.pair = false;
         self.coupled = false;
+        self.string_pair = false;
+        self.timber = false;
         self.study_balance = balance;
         self.study_release = release;
         self.study_touch = touch;
@@ -668,6 +686,8 @@ impl Live {
             study_stage: false,
             pair: false,
             coupled: false,
+            string_pair: false,
+            timber: false,
             board: [
                 (103., 0.32),
                 (142., 0.26),
@@ -1065,6 +1085,30 @@ impl Live {
             } else {
                 0.
             };
+            // EXP-PNO-1777. H2 already has two branches. H3 borrows a
+            // second, weakly radiating coordinate via a viscous junction.
+            b.junction = 0.;
+            b.transverse_g = 0.;
+            b.transverse_d = 0.;
+            b.rail_weight = 0.;
+            b.segment = 0.;
+            b.segment_goal = 0.;
+            if self.string_pair && band > 0. {
+                let h = &mut settings.string;
+                let plain = band * ease((midi - 44.) / 13.);
+                // Only add loss as the octave enters the upper midrange.
+                // Lower notes already have deep H2 cancellation.
+                let octave_hz = h.w2[1].sqrt() / (2. * PI);
+                h.damping[1] += 0.27 * plain * ease((octave_hz - 520.) / 300.);
+                h.damping[2] *= 1. - 0.39 * plain;
+                let omega = h.w2[2].sqrt() + 2. * PI * 0.19;
+                b.transverse_g = (4. * (0.5 * omega * self.dt).sin().powi(2)) as f32;
+                b.transverse_d = (2. * self.dt * 0.31) as f32;
+                b.junction = (-0.5 * (-2. * self.dt * 2.15 * plain).exp_m1()) as f32;
+                if self.timber {
+                    b.rail_weight = (0.79 * band) as f32;
+                }
+            }
             b.configure(&settings, self.dt);
             b.overlap = 0.;
             b.second = self.concert.participation(k.midi);
@@ -1293,6 +1337,14 @@ impl Live {
             self.projection.strike(key);
             let changed = b.pickup.velocity != velocity;
             b.pickup.strike(velocity, self.dt, &mut b.scale);
+            if b.rail_weight != 0. {
+                b.segment_goal = b.rail_weight
+                    * b.radiation
+                    * (0.12 + 0.88 * ease((f64::from(velocity) - 28.) / 84.) as f32);
+                if b.pickup.left == 0 {
+                    b.segment = b.segment_goal;
+                }
+            }
             if changed && self.study & UNISON != 0 && (71..=73).contains(&key) {
                 self.c5.strike(b, self.strikes[i].pickup[1]);
             }
@@ -1575,6 +1627,7 @@ impl Live {
             b.contact_time = 0.;
             b.rebound = 0.;
             b.x.fill(0.);
+            b.transverse = [0.; 2];
             b.delta.fill(0.);
             b.previous = 0.;
             b.landing = 0.;
@@ -1826,11 +1879,25 @@ impl Live {
                     force[j] += b.projection[j] * reaction;
                 }
 
+                if b.junction != 0. {
+                    let [x, v] = b.transverse;
+                    let slip = b.junction * (b.delta[2] - v);
+                    b.delta[2] -= slip;
+                    let a = -b.transverse_g * x;
+                    let drag = b.transverse_d + loss * b.pad[2];
+                    let v = (v + slip) + (a - drag * ((v + slip) + 0.5 * a));
+                    b.transverse = [x + v, v];
+                }
                 let v = if k.midi >= 31 {
                     0.5 * (b.delta[0] + b.delta[K] - b.second * (b.delta[1] + b.delta[K + 1]))
                 } else {
                     b.delta[0] - b.second * b.delta[1]
                 };
+                // Share the strike-dependent pickup ramp; the packed solver
+                // can only take over once this transition has settled.
+                if b.rail_weight != 0. && b.pickup.left != 0 {
+                    b.segment += (b.segment_goal - b.segment) / f32::from(b.pickup.left);
+                }
                 b.pickup.advance(&mut b.scale);
                 let bridge_sound = 0.00032 * b.scale * motion;
                 #[cfg(feature = "path-probe")]
@@ -1849,6 +1916,15 @@ impl Live {
                 if b.lobe != 0. {
                     direct += b.lobe
                         * (b.delta[2] - 0.84 * b.delta[3] + 0.64 * b.delta[4] - 0.45 * b.delta[5]);
+                }
+                if b.segment != 0. {
+                    let v = &b.delta;
+                    direct += b.segment
+                        * (0.45 * (v[4] - v[5])
+                            + 0.55 * (v[6] - v[7])
+                            + 0.62 * (v[8] - v[9])
+                            + 0.67 * (v[10] - v[11])
+                            + 0.70 * (v[12] - v[13]));
                 }
                 if b.winding != 0. {
                     let v = &b.delta;

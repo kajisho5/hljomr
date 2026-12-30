@@ -91,3 +91,12 @@ steps = ["Off","Pair","Coupled"]
 default = "Off"
 restart = true
 automate = false
+
+[[param]]
+id = "body"
+name = "Body"
+help = "Stage または Player で Resonance が Pair のときに有効。Strings は第2・第3部分音の減衰と連成、Timber はさらに上位部分音の放射を変更します。"
+steps = ["Classic","Strings","Timber"]
+default = "Classic"
+restart = true
+automate = false

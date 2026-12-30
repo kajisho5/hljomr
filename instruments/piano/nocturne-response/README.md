@@ -16,6 +16,10 @@ DAW を閉じてから [自動更新の導入手順](updater/README.md)に従い
 
 ## 0.2.0 の比較方法
 
+今回の試作を聴くには再生を停止して Voicing を Stage または Player、Resonance を Pair に設定し、Body を切り替えます。Classic は前回のPair、Strings は第2・第3部分音の内部損失と第3部分音の弱い連成を変更し、Timber はさらに弦の上位部分音を放射します。Body の初期値は Classic。別の Voicing または Resonance では Body は効きません。
+
+以前の0.2.0試験用ZIPと同じ版番号です。試験ZIP間の自動更新は行いません。別の検証用環境でホストを閉じてテストしてください。
+
 既存のセッションと音色を維持するため、追加した Resonance の初期値は Off です。Voicing を Stage または Player にし、ホストの再生を停止して Resonance を切り替えます。ほかの7つの音色には影響しません。
 
 - Off は 0.1.0 の従来音。旧版の状態を読み込むとこの設定になります。

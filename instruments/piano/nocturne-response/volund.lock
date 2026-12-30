@@ -102,3 +102,10 @@ id    = "resonance"
 kind  = "step"
 count = 3
 steps = ["Off", "Pair", "Coupled"]
+
+[[param]]
+n     = 13
+id    = "body"
+kind  = "step"
+count = 3
+steps = ["Classic", "Strings", "Timber"]

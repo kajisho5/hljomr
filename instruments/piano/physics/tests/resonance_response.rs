@@ -101,3 +101,53 @@ fn restore_stage_after_resonant_setup() {
         .fold(0f32, f32::max);
     assert!(delta < 1e-6, "after reset {delta}");
 }
+
+#[test]
+fn transverse_branch_is_chunk_independent_and_resets() {
+    let play = |timber, size| {
+        let mut v = player(48000, 1);
+        v.string_response(timber);
+        assert!(v.prepare_profile(1761));
+        v.reset();
+        let mut y = Vec::new();
+        for (k, vel, ped) in [(68, 76, 127), (60, 110, 127), (68, 33, 90), (71, 95, 0)] {
+            v.control(64, ped);
+            assert!(v.score_on(k, vel));
+            y.extend(block(&mut v, 11100, size));
+            v.score_release(k, 60);
+            y.extend(block(&mut v, 5400, size));
+        }
+        v.reset();
+        assert_eq!(energy(&block(&mut v, 4000, size)), 0.);
+        y
+    };
+    for timber in [false, true] {
+        let a = play(timber, 32);
+        let b = play(timber, 17);
+        let peak = a
+            .iter()
+            .flatten()
+            .zip(b.iter().flatten())
+            .map(|(x, y)| (x - y).abs())
+            .fold(0_f32, f32::max);
+        assert!(peak < 1e-5, "block discrepancy {peak}");
+        assert!(energy(&a) > 1e-12);
+    }
+}
+#[test]
+fn classic_pair_survives_body_change() {
+    let mut new = player(48000, 1);
+    new.string_response(true);
+    assert!(new.prepare_profile(1761));
+    new.reset();
+    assert!(new.score_on(68, 88));
+    block(&mut new, 12000, 32);
+    new.resonant_response(false);
+    assert!(new.prepare_profile(1761));
+    new.reset();
+    let mut old = player(48000, 1);
+    for k in [48, 57, 68, 71] {
+        assert!(old.score_on(k, 93) && new.score_on(k, 93));
+    }
+    assert!(block(&mut old, 18000, 32) == block(&mut new, 18000, 32));
+}

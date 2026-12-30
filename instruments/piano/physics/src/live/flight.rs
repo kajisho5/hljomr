@@ -43,6 +43,12 @@ pub(super) struct Group {
     scale: Q,
     second: Q,
     lobe: Q,
+    junction: Q,
+    tx: Q,
+    tv: Q,
+    tg: Q,
+    td: Q,
+    segment: Q,
     winding: Q,
     speed_loss: Q,
     split: Q,
@@ -127,6 +133,12 @@ pub(super) fn pack(
         g.scale = q(0.00032) * col!(scale);
         g.second = col!(second);
         g.lobe = col!(lobe);
+        g.junction = col!(junction);
+        g.tx = Q(from_fn(|i| r[i].transverse[0]));
+        g.tv = Q(from_fn(|i| r[i].transverse[1]));
+        g.tg = col!(transverse_g);
+        g.td = col!(transverse_d);
+        g.segment = col!(segment);
         g.winding = col!(winding);
         g.speed_loss = col!(speed_loss);
         g.split = q(0.00035) * g.spring[0];
@@ -167,6 +179,7 @@ impl Group {
             b.x = from_fn(|j| self.x[j].0[i]);
             b.delta = from_fn(|j| self.v[j].0[i]);
             b.previous = self.previous.0[i];
+            b.transverse = [self.tx.0[i], self.tv.0[i]];
             b.impulse = 0.;
             b.side.x = from_fn(|j| self.sx[j].0[i]);
             b.side.v = from_fn(|j| self.sv[j].0[i]);
@@ -214,6 +227,15 @@ impl Group {
                 force[j] += self.project[i][j] * reaction.0[i];
             }
         }
+        if self.junction.0.iter().any(|v| *v != 0.) {
+            let slip = self.junction * (self.v[2] - self.tv);
+            self.v[2] = self.v[2] - slip;
+            let a = q(-1.) * self.tg * self.tx;
+            let drag = self.td + self.speed_loss * self.pad[2];
+            let next = self.tv + slip;
+            self.tv = next + (a - drag * (next + q(0.5) * a));
+            self.tx = self.tx + self.tv;
+        }
         let base = (self.v[0] + self.v[K]) * q(0.5);
         let mut velocity =
             q(0.5) * (self.v[0] + self.v[K] - self.second * (self.v[1] + self.v[K + 1]));
@@ -235,6 +257,16 @@ impl Group {
                     * (self.v[2] - q(0.84) * self.v[3] + q(0.64) * self.v[4] - q(0.45) * self.v[5]);
         } else {
             debug_assert!(self.lobe.0.iter().all(|&a| a == 0.));
+        }
+        if self.segment.0.iter().any(|x| *x != 0.) {
+            let v = &self.v;
+            direct = direct
+                + self.segment
+                    * (q(0.45) * (v[4] - v[5])
+                        + q(0.55) * (v[6] - v[7])
+                        + q(0.62) * (v[8] - v[9])
+                        + q(0.67) * (v[10] - v[11])
+                        + q(0.70) * (v[12] - v[13]));
         }
         if key < 49 && self.winding.0.iter().any(|x| *x != 0.) {
             let v = &self.v;
