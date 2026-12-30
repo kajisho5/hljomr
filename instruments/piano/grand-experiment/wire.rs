@@ -180,7 +180,10 @@ impl Wire {
         ]
     }
     pub fn energy(&self, sr: f64) -> [f64; 2] {
-        let e = |x: &Wire| x.z * (x.short.storage() + x.out.storage() + x.back.storage()) / sr;
+        let e = |x: &Wire| {
+            x.z * (x.short.storage() + x.out.storage() + x.back.storage() + x.stretch.state.powi(2))
+                / sr
+        };
         [e(self), self.lateral.as_ref().map_or(0., |x| e(x))]
     }
 }
@@ -209,7 +212,35 @@ fn spread(n: usize, i: usize) -> f64 {
         _ => [-0.38, 0.07, 0.31][i],
     }
 }
+// A variable delay in place of one integer sample. Its memory is
+// energy-normalized even while the coefficient changes.
+#[derive(Default)]
+struct Stretch {
+    state: f64,
+    coeff: f64,
+    factor: f64,
+    smooth: f64,
+    shorten: f64,
+}
+impl Stretch {
+    fn observe(&mut self, power: f64) {
+        let target = (self.factor * power).min(0.85);
+        self.shorten += self.smooth * (target - self.shorten);
+        self.coeff = self.shorten / (2. - self.shorten);
+    }
+    fn apply(&mut self, x: f64) -> f64 {
+        if self.factor == 0. {
+            return x;
+        }
+        let a = self.coeff;
+        let b = (1. - a * a).sqrt();
+        let y = a * x + b * self.state;
+        self.state = b * x - a * self.state;
+        y
+    }
+}
 pub struct Wire {
+    stretch: Stretch,
     short: Path,
     out: Path,
     back: Path,
@@ -286,6 +317,7 @@ impl Wire {
         );
         let leg = || Path::leg(sr, 0.5 * long, period, b / (1. - fraction), 1., 0.);
         Self {
+            stretch: Stretch::default(),
             short,
             out: leg(),
             back: leg(),
@@ -298,6 +330,23 @@ impl Wire {
             lateral: None,
             strike: (0., 1.),
             port: (0., 1.),
+        }
+    }
+    // Slowly varying geometric elongation estimated from the incoming
+    // velocity power in both axes. EA = 140 kN is an effective estimate.
+    pub fn stretch(&mut self, sr: f64, strength: f64) {
+        assert!(strength.is_finite() && strength >= 0.);
+        if strength == 0. {
+            return;
+        }
+        assert!(self.back.pos == 0 && self.back.line.len() > 1 && self.stretch.factor == 0.);
+        self.back.line.pop();
+        let period = 2. * self.length * sr / self.speed;
+        let tension = self.z * self.speed;
+        self.stretch.factor = strength * period * 1.4e5 / (2. * tension * self.speed * self.speed);
+        self.stretch.smooth = 1. - (-1. / (sr * 0.008)).exp();
+        if let Some(l) = &mut self.lateral {
+            l.stretch(sr, strength);
         }
     }
     pub fn steel(&mut self) {
@@ -337,6 +386,12 @@ impl Wire {
         let a = self.short.read();
         let b = self.back.read();
         let u = self.out.read();
+        if self.stretch.factor > 0. {
+            if let Some(l) = &mut self.lateral {
+                self.stretch.observe(u * u + l.out.read().powi(2));
+                l.stretch.coeff = self.stretch.coeff;
+            }
+        }
         let pulse = 0.5 * self.hit / self.z;
         self.q += (self.incident() + pulse) / sr;
         if let Some(s) = &mut self.lateral {
@@ -346,7 +401,7 @@ impl Wire {
         let pulse = pulse * self.strike.1;
         self.short.send(-(b + pulse) * damper);
         self.out.send(a + pulse);
-        self.back.send(bridge * self.port.1 - u);
+        self.back.send(self.stretch.apply(bridge * self.port.1 - u));
     }
 }
 
@@ -476,6 +531,21 @@ impl Return {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn variable_delay_is_an_isometry() {
+        let mut s = Stretch {
+            factor: 1.,
+            smooth: 0.1,
+            ..Stretch::default()
+        };
+        for n in 0..6000 {
+            let x = (0.13 * n as f64).sin();
+            s.observe(x * x);
+            let before = x * x + s.state * s.state;
+            let y = s.apply(x);
+            assert!((before - y * y - s.state * s.state).abs() < 1e-12);
+        }
+    }
     #[test]
     fn stored_energy_tracks_active_strings() {
         for sr in [48000., 96000., 192000.] {

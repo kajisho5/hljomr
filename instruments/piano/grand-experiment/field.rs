@@ -139,6 +139,7 @@ pub fn run(a: &[String]) {
             for i in 0..count(k) {
                 let mut v = Wire::trial(sr, k, i, false, true, pos, spread);
                 v.steel();
+                v.stretch(sr, option("strain=", 0.));
                 v.material(flat, curve_loss(k));
                 if has("matched") {
                     v.rate_fir(sr);
