@@ -111,3 +111,59 @@ fn switching_back_clears_previous_voicing() {
         .fold(0f32, f32::max);
     assert!(diff < 1e-6, "error {diff}");
 }
+
+// Held-out regression checks. Use multiple sample rates and a non-aligned block length.
+fn short_note(stage: bool, key: u8, sr: u32, pedal: u8) -> Vec<[f32; 3]> {
+    let mut piano = Live::new(sr, 2., 1.).unwrap();
+    if stage {
+        piano.stage_response();
+    } else {
+        piano.study_response(true, true, true);
+    }
+    assert!(piano.prepare_profile(1761));
+    piano.reset();
+    assert!(piano.action(0., 0., 0.25));
+    piano.control(64, pedal);
+    assert!(piano.score_on(key, 76));
+    let mut out = vec![[0.; 3]; sr as usize];
+    let (attack, tail) = out.split_at_mut(120 * sr as usize / 1000);
+    for x in attack.chunks_mut(29) {
+        piano.process(x);
+    }
+    piano.score_release(key, 64);
+    for x in tail.chunks_mut(29) {
+        piano.process(x);
+    }
+    assert!(out.iter().flatten().all(|x| x.is_finite()));
+    out
+}
+
+#[test]
+fn stage_preserves_extremes_with_shared_resonances() {
+    for k in [21, 85, 108] {
+        let a = short_note(true, k, 48000, 0);
+        let b = short_note(false, k, 48000, 0);
+        let d: Vec<_> = a
+            .iter()
+            .zip(&b)
+            .map(|(p, q)| [p[0] - q[0], p[1] - q[1], p[2] - q[2]])
+            .collect();
+        println!("key {k} energy ratio {}", power(&d) / power(&b));
+        assert!(power(&d) < power(&b) * 1e-6, "changed key {k}");
+    }
+}
+
+#[test]
+fn stage_short_damper_does_not_mute_the_board() {
+    for sr in [44100, 48000, 96000] {
+        let a = short_note(true, 68, sr, 0);
+        let b = short_note(false, 68, sr, 0);
+        let c = short_note(true, 68, sr, 127);
+        let n = sr as usize;
+        let late = |x: &[[f32; 3]]| power(&x[n * 8 / 10..]);
+        assert!(late(&a) > late(&b) * 2.);
+        assert!(late(&a) < late(&c) * 0.01);
+        let attack = |x: &[[f32; 3]]| power(&x[n / 50..n / 10]);
+        assert!((0.8..1.2).contains(&(attack(&a) / attack(&b))));
+    }
+}

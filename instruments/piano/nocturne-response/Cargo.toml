@@ -17,4 +17,3 @@ codegen-units = 1
 strip = "symbols"
 
 [workspace] # ほかの Cargo.toml があるフォルダの中に置いても、ここだけでビルドできるように
-

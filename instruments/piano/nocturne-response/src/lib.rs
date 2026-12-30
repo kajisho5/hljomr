@@ -6,9 +6,11 @@ use volund::{
     prelude::*,
 };
 volund::params!();
+mod rate;
 
 struct Concert {
     piano: Option<Live>,
+    converter: Option<rate::Converter>,
     held: [u16; 88],
     owners: [u16; 88],
     channels: u16,
@@ -23,6 +25,7 @@ impl Default for Concert {
     fn default() -> Self {
         Self {
             piano: None,
+            converter: None,
             held: [0; 88],
             owners: [0; 88],
             channels: 0,
@@ -39,8 +42,14 @@ impl Effect for Concert {
     type Params = Params;
     const PHYSICAL_PEDAL: bool = true;
     fn prepare(&mut self, p: &Params, s: &Setup) {
-        assert!(s.rate.fract() == 0.);
-        let mut piano = Live::new(s.rate as u32, 2., 1.).expect("unsupported sample rate");
+        let native = [44100, 48000, 88200, 96000, 176400, 192000]
+            .into_iter()
+            .find(|&r| f64::from(r) == s.rate);
+        let internal = native.unwrap_or(if s.rate <= 44100. { 44100 } else { 48000 });
+        self.converter = native
+            .is_none()
+            .then(|| rate::Converter::new(s.rate, internal));
+        let mut piano = Live::new(internal, 2., 1.).expect("native rate");
         let profile = match p.voicing.now() {
             Voicing::Original => 1750,
             Voicing::Even => 1759,
@@ -74,6 +83,9 @@ impl Effect for Concert {
     fn reset(&mut self) {
         self.reflections.fill(0.);
         self.cursor = 0;
+        if let Some(c) = self.converter.as_mut() {
+            c.clear();
+        }
         self.held.fill(0);
         self.owners.fill(0);
         self.channels = 0;
@@ -138,6 +150,9 @@ impl Effect for Concert {
             self.channels &= !mask;
             if self.channels == 0 {
                 p.silence();
+                if let Some(c) = self.converter.as_mut() {
+                    c.clear();
+                }
                 self.diaphragm.reset();
                 self.sounding = false;
                 self.reflections.fill(0.);
@@ -164,7 +179,11 @@ impl Effect for Concert {
         if self.sounding
             && let Some(piano) = self.piano.as_mut()
         {
-            piano.process(&mut out[..b.frames()]);
+            if let Some(c) = self.converter.as_mut() {
+                c.render(piano, &mut out[..b.frames()]);
+            } else {
+                piano.process(&mut out[..b.frames()]);
+            }
         }
         for (i, y) in out.iter().take(b.frames()).enumerate() {
             let mut stereo = [
@@ -193,7 +212,8 @@ impl Effect for Concert {
         }
     }
     fn latency(&self, _: &Params) -> usize {
-        self.piano.as_ref().map_or(0, Live::latency)
+        let n = self.piano.as_ref().map_or(0, Live::latency);
+        self.converter.as_ref().map_or(n, |c| c.latency(n))
     }
     fn tail(&self, _: &Params) -> f64 {
         15.

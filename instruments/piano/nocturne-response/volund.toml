@@ -82,4 +82,3 @@ steps = ["Original","Even","Refined","Release","Touch","Room","Balance","Stage",
 default = "Stage"
 restart = true
 automate = false
-

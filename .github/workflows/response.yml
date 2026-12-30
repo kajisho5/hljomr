@@ -71,7 +71,11 @@ jobs:
           cp build/temper/report.json build/temper-quick.json
           if [[ "$RUNNER_OS" == macOS ]]; then
             command -v auval
-            volund temper --only F03
+            printf '%s\n' '#!/bin/bash' 'set -o pipefail' '/usr/bin/auval "$@" | tee "$RUNNER_TEMP/au.log"' > "$RUNNER_TEMP/validate-au"
+            chmod +x "$RUNNER_TEMP/validate-au"
+            export VOLUND_AU_VALIDATOR="$RUNNER_TEMP/validate-au"
+            volund temper --only F03 || { cat "$RUNNER_TEMP/au.log"; exit 1; }
+            grep -Ei 'frames|Hz|SUCCEEDED' "$RUNNER_TEMP/au.log" || true
           fi
       - name: Test updater and pack tested plug-ins
         run: |
