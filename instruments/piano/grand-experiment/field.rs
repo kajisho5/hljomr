@@ -58,7 +58,7 @@ fn pattern(name: &str, k: u8) -> (Vec<Event>, u32, u8, u32) {
             push(150, k, 76, 120);
             (4000, 127, 3220)
         }
-        "R197" | "R233" | "R251" | "R311" => {
+        "R197" | "R232" | "R233" | "R234" | "R250" | "R251" | "R252" | "R311" => {
             let gap: u32 = name[1..].parse().unwrap();
             for i in 0..9 {
                 push(150 + gap * i, k, 76, 120);

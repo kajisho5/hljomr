@@ -43,6 +43,16 @@ def span(x, gap):
     return 10*np.log10(max(energy)/min(energy))
 
 
+def contrast(x, gap):
+    """Median dB change from -38..-8 ms to 0..35 ms for hits 4..9."""
+    rise = []
+    for i in range(3, 9):
+        t = 48*(150 + gap*i)
+        lead = np.mean(x[t-38*48:t-8*48]**2)
+        rise.append(10*np.log10(np.mean(x[t:t+35*48]**2)/lead))
+    return np.median(rise)
+
+
 def compare(exe, root, key, event, cross=False, rate=48000):
     root.mkdir(exist_ok=False)
     for name, model in [('1850', BODY), ('1859', MOTION), ('1860', FULL)]:
@@ -61,8 +71,9 @@ def compare(exe, root, key, event, cross=False, rate=48000):
         x = np.fromfile(p, '<f4').astype(float).reshape(-1, 2)
         assert np.isfinite(x).all()
         print(p.parent.name, 'H2..H7', [round(float(band(x, key, h)), 2) for h in range(2,8)])
-        if event in ('R197','R233','R251','R311'):
-            print('span dB', span(x, int(event[1:])))
+        if event.startswith('R') and event[1:].isdigit():
+            gap = int(event[1:])
+            print('span dB', span(x, gap), 'contrast dB', contrast(x, gap))
 
 
 if __name__ == '__main__':
