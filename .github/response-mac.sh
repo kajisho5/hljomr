@@ -40,7 +40,8 @@ project=instruments/piano/nocturne-response
     volund '@host' "$PWD/build/Nocturne Response.clap" S03 --rate "$rate" --lang en |
       "$py" -c 'import sys,json; sys.exit(json.load(sys.stdin)["state"] != "passed")'
   done
-  command -v auval
+  export VOLUND_AU_VALIDATOR=/usr/bin/auval
+  test -x "$VOLUND_AU_VALIDATOR"
   volund temper --only F03
 )
 "$py" -B -m unittest discover -s "$project/updater"
@@ -54,4 +55,3 @@ cp -R instruments/piano/licenses "$stage/instruments/piano/"
 cp "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" "$stage/rust-standard-library.html"
 cp "$project/updater/update.py" "$project/updater/README.md" "$stage/updater/"
 git rev-parse HEAD > "$stage/SOURCE.txt"
-
