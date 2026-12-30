@@ -2,6 +2,7 @@
 mod action;
 mod board;
 mod field;
+mod notch;
 mod hammer;
 mod wire;
 use std::{

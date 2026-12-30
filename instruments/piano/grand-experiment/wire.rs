@@ -22,6 +22,7 @@ pub struct Path {
     state: f64,
     loss: f64,
     blur: f64,
+    extra: f64,
     hist: [f64; 2],
     phases: Option<Box<Phases>>,
 }
@@ -70,6 +71,7 @@ impl Path {
             state: 0.,
             loss,
             blur,
+            extra: 0.,
             hist: [0.; 2],
             phases: None,
         }
@@ -98,7 +100,8 @@ impl Path {
         } else {
             (sr / 48000.).powi(2)
         };
-        self.blur = ((0.052 * ratio).min(0.85) * wire_factor + 0.36 * d * ratio).min(0.94);
+        self.blur =
+            ((0.052 * ratio).min(0.85) * wire_factor + self.extra + 0.36 * d * ratio).min(0.94);
     }
     #[inline]
     pub fn read(&self) -> f64 {
@@ -135,6 +138,59 @@ impl Path {
     }
 }
 
+impl Path {
+    fn storage(&self) -> f64 {
+        fn ap(x: f64, c: f64) -> f64 {
+            if c.abs() == 1. {
+                0.
+            } else {
+                x * x / (1. - c * c)
+            }
+        }
+        let fir =
+            |h: [f64; 2]| (1. - self.blur * 0.5) * h[0] * h[0] + self.blur * 0.5 * h[1] * h[1];
+        self.line.iter().map(|x| x * x).sum::<f64>()
+            + self.buf.iter().map(|x| ap(*x, self.coeff)).sum::<f64>()
+            + ap(self.state, self.frac)
+            + self
+                .phases
+                .as_ref()
+                .map_or_else(|| fir(self.hist), |p| p.past.iter().map(|h| fir(*h)).sum())
+    }
+    // Change the flat log loss and FIR curvature separately, at setup.
+    fn material(&mut self, flat: f64, extra: f64) {
+        assert!(flat >= 0. && flat.is_finite() && extra >= 0. && extra.is_finite());
+        if flat != 1. {
+            self.loss = self.loss.powf(flat);
+        }
+        self.extra = extra;
+    }
+}
+impl Wire {
+    pub fn material(&mut self, flat: f64, extra: f64) {
+        self.short.material(flat, extra);
+        if let Some(x) = &mut self.lateral {
+            x.short.material(flat, extra);
+        }
+    }
+    pub fn axes(&self) -> [f64; 2] {
+        [
+            self.out.read(),
+            self.lateral.as_ref().map_or(0., |x| x.out.read()),
+        ]
+    }
+    pub fn energy(&self, sr: f64) -> [f64; 2] {
+        let e = |x: &Wire| x.z * (x.short.storage() + x.out.storage() + x.back.storage()) / sr;
+        [e(self), self.lateral.as_ref().map_or(0., |x| e(x))]
+    }
+}
+impl Return {
+    pub fn material(&mut self, flat: f64, extra: f64) {
+        if let Some(x) = &mut self.legs {
+            x.short.material(flat, extra);
+        }
+    }
+}
 fn scale(key: u8) -> (f64, f64, f64) {
     let f = pitch(key);
     let length = (0.67 * 2f64.powf((60. - key as f64) / 12.7)).min(2.05);

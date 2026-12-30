@@ -17,6 +17,7 @@ use std::{
 };
 
 struct Key {
+    notch: crate::notch::Notch,
     k: u8,
     action: Action,
     h: Hammer,
@@ -118,6 +119,9 @@ pub fn run(a: &[String]) {
     let frame = option("frame=", 0.0);
     assert!(frame >= 0. && shear >= 0. && damping >= 0. && seating > 0. && loss >= 0. && mass > 0.);
 
+    let flat = option("flat=", 1.);
+    let extra = option("curveLoss=", 0.);
+    let curve_loss = |k| extra * 415. / pitch(k);
     let mut z = [[0.; P]; P];
     let mut keys = Vec::new();
     let mut passive = vec![];
@@ -128,11 +132,12 @@ pub fn run(a: &[String]) {
             for i in 0..count(k) {
                 let mut v = Wire::trial(sr, k, i, false, true, pos, spread);
                 v.steel();
+                v.material(flat, curve_loss(k));
                 if has("matched") {
                     v.rate_fir(sr);
                 }
                 let tap = Tap::at(k as f64 + if fixed { 0. } else { (i as f64 - 1.) * 0.22 });
-                tap.load(&mut z, v.z);
+
                 w.push(v);
                 taps.push(tap);
                 if k >= 48 && !has("noduplex") {
@@ -149,7 +154,12 @@ pub fn run(a: &[String]) {
             h.set_mass_ratio(mass);
             h.memory(option("felt=", 0.));
             let axial = Axial::new(sr, &w[0]);
+            let mu =
+                [option("sum=", 0.), option("tilt=", 0.), option("bend=", 0.)].map(|x| x * 1e-6);
+            let notch = crate::notch::Notch::new(sr, w.len(), w[0].z, mu, option("knee=", 0.));
+            notch.load(&taps, w[0].z, &mut z);
             keys.push(Key {
+                notch,
                 k,
                 action: Action::new(sr, k),
                 h,
@@ -169,6 +179,7 @@ pub fn run(a: &[String]) {
                 let mut r = if has("matched") {
                     let mut r = Return::matched(sr, k, i, pos, spread);
                     r.set_damping(damping);
+                    r.material(flat, curve_loss(k));
                     r.rate_fir(sr);
                     r
                 } else {
@@ -207,6 +218,8 @@ pub fn run(a: &[String]) {
     } else {
         None
     };
+    let mut ledger =
+        has("ledger").then(|| BufWriter::new(File::create(stem.with_extension("flow")).unwrap()));
     let mut out = BufWriter::new(File::create(stem).unwrap());
     let mut path = vec![0.; (0.85 * sr / 343.).round() as usize];
     let mut first = 0;
@@ -294,9 +307,11 @@ pub fn run(a: &[String]) {
             let [b, y] = v.action.step(force, v.brake);
             bed += b;
             direct += y;
-            for (s, tap) in v.w.iter().zip(&v.taps) {
+            let u = std::array::from_fn(|i| v.w.get(i).map_or(0., Wire::arriving));
+            let f = v.notch.drive(u);
+            for ((s, tap), q) in v.w.iter().zip(&v.taps).zip(f) {
                 active += 2. * s.z * s.arriving();
-                tap.add(&mut drive, 2. * s.z * s.arriving());
+                tap.add(&mut drive, s.z * q);
             }
             if axial {
                 v.taps[0].add(&mut drive, v.axial.step(&v.w));
@@ -329,10 +344,45 @@ pub fn run(a: &[String]) {
             let sq = v.w.iter().map(|s| s.arriving().powi(2)).sum::<f64>() / v.w.len() as f64;
             v.power += (sq - v.power) * slow;
             let factor = ((-damping * v.brake - loss * v.power) / pitch(v.k)).exp();
-            for (s, tap) in v.w.iter_mut().zip(&v.taps) {
+            let u = std::array::from_fn(|i| v.w.get(i).map_or(0., Wire::arriving));
+            let base = std::array::from_fn(|i| v.taps.get(i).map_or(0., |tap| tap.read(&velocity)));
+            let (w, _heat) = v.notch.step(u, base);
+            if let Some(file) = &mut ledger {
+                if v.k == key {
+                    let z = v.w[0].z;
+                    let mut row = [0.; 13];
+                    for (i, s) in v.w.iter().enumerate() {
+                        row[i] = u[i];
+                        let [a, b] = s.axes();
+                        row[3 + i] = a;
+                        row[6 + i] = b;
+                        row[9] += s.hit * (s.incident() + s.hit / (2. * z));
+                        row[10] += z * (2. * u[i] - w[i]) * base[i];
+                    }
+                    row[11] = z * _heat;
+                    row[12] = z * v.notch.storage() / sr;
+                    for x in row {
+                        file.write_all(&(x as f32).to_le_bytes()).unwrap();
+                    }
+                }
+            }
+            for (s, wi) in v.w.iter_mut().zip(w) {
                 s.felt(v.brake, sr, true);
                 let lateral = ((-shear * v.brake - loss * v.power) / pitch(v.k)).exp();
-                s.damp_axes(sr, tap.read(&velocity), factor, lateral);
+                s.damp_axes(sr, wi, factor, lateral);
+            }
+            if let Some(file) = &mut ledger {
+                if v.k == key && (t + 1) % ms == 0 {
+                    let mut e = [0., 0.];
+                    for s in &v.w {
+                        let ab = s.energy(sr);
+                        e[0] += ab[0];
+                        e[1] += ab[1];
+                    }
+                    for x in e {
+                        file.write_all(&x.to_le_bytes()).unwrap();
+                    }
+                }
             }
         }
         for (r, tap) in &mut passive {
