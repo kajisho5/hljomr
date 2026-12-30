@@ -544,6 +544,9 @@ impl Default for Tail {
     }
 }
 pub struct Live {
+    study_release: bool,
+    study_touch: bool,
+    study_balance: bool,
     #[cfg(feature = "path-probe")]
     /// Incremental three-point radiation at the last processed sample.
     pub last_paths: [Radiation; 11],
@@ -610,6 +613,13 @@ pub struct Live {
 }
 
 impl Live {
+    /// Configure a fresh player before prepare_profile. Existing clients remain unchanged.
+    pub fn study_response(&mut self, release: bool, touch: bool, balance: bool) {
+        self.study_balance = balance;
+        self.study_release = release;
+        self.study_touch = touch;
+    }
+
     pub fn new(rate: u32, spread: f64, coupling: f64) -> Result<Self, &'static str> {
         let piano = Piano::voiced_keyboard(rate, spread, coupling)?;
         let dt = 1. / rate as f64;
@@ -627,6 +637,9 @@ impl Live {
         Ok(Self {
             #[cfg(feature = "path-probe")]
             last_paths: [[0.; 3]; 11],
+            study_release: false,
+            study_touch: false,
+            study_balance: false,
             study_mask: 0,
             concert: Default::default(),
             radiation: 0,
@@ -1048,6 +1061,35 @@ impl Live {
                         }
                     }
                 }
+            }
+            if self.study_touch {
+                let note = f64::from(k.midi);
+                let span = (ease((note - 31.) / 14.) * (1. - ease((note - 72.) / 11.))) as f32;
+                let lower = span * (1. - ease((note - 60.) / 7.) as f32);
+                // Restore some first-mode radiation without amplifying its octave.
+                let body = 1. + 0.56 * lower;
+                b.radiation *= body;
+                b.second *= (1. - 0.26 * lower) / body;
+                if self.study_balance {
+                    // A gradual transition across the wound/plain break, not single-key EQ.
+                    let wound = (ease((note - 44.) / 4.) * (1. - ease((note - 52.) / 6.))) as f32;
+                    let steel = (ease((note - 56.) / 4.) * (1. - ease((note - 61.) / 4.))) as f32;
+                    let upper = (ease((note - 63.) / 4.) * (1. - ease((note - 69.) / 5.))) as f32;
+                    let waist = (ease((note - 55.) / 5.) * (1. - ease((note - 64.) / 4.))) as f32;
+                    let gain = 1. + 0.30 * wound + 0.24 * steel;
+                    b.radiation *= gain;
+                    b.second *= (1. - 0.36 * wound - 0.25 * steel) / gain;
+                    let trim = 1. + 0.13 * waist - 0.15 * upper;
+                    b.bloom.rest *= trim;
+                    b.bloom.body *= trim;
+                    b.bloom.prompt *= trim;
+                    b.bloom.clear();
+                    b.pickup.colour = 1.2 * upper + 0.55 * wound;
+                    b.bloom.lower = lower;
+                }
+                b.pickup.study = span;
+                b.bloom.study = span;
+                b.bloom.reference = b.bloom.rest;
             }
             table.pickup = [b.second, b.lobe];
             if course_trial {
@@ -1723,12 +1765,18 @@ impl Live {
                         }
                     }
                 }
+                // pad[0] already contains 2*dt. Follow the physical damper only.
+                // Free SIMD blocks require env == 0 and keep their existing loss.
+                let mut auxiliary_pad = 2. * dt as f32 * loss * b.pad[0];
+                if self.study_release && k.env > 0. {
+                    auxiliary_pad += 0.375 * 50. * (k.env * k.env) as f32 * b.pad[0];
+                }
                 if satellite {
                     direct += b.radiation
                         * b.side.advance(
                             xb,
                             b.impulse,
-                            2. * dt as f32 * loss * b.pad[0],
+                            auxiliary_pad,
                             if b.mechanism { p.soft as f32 } else { 0. },
                             base,
                         );
@@ -1736,7 +1784,7 @@ impl Live {
                 if f.group(0) {
                     direct += b
                         .course
-                        .ring(b.impulse, direct, 2. * dt as f32 * loss * b.pad[0]);
+                        .ring(b.impulse, direct, auxiliary_pad);
                 }
                 if self.voicing & 32 != 0 {
                     direct *= b.bloom.read();
