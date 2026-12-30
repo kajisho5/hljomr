@@ -1,6 +1,6 @@
 //! Local compliance at the string/bridge contacts. Equal wire impedances.
 //! Port variables are force / Z and velocity. All channels use the same
-//! high-pass corner, with separate positive mobilities in the common,
+//! characteristic frequency, with separate positive mobilities in the common,
 //! antisymmetric (tilt) and second-difference (bend) directions.
 use crate::board::ports::{P, Tap, Vec8};
 use std::array::from_fn;

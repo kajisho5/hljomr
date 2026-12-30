@@ -42,6 +42,13 @@ fn pattern(name: &str, k: u8) -> (Vec<Event>, u32, u8, u32) {
     let mut notes = vec![];
     let mut push = |time, k, vel, gate| notes.push(Event { time, k, vel, gate });
     let (len, pedal, end) = match name {
+        "R197" | "R251" | "R311" => {
+            let gap: u32 = name[1..].parse().unwrap();
+            for i in 0..9 {
+                push(150 + gap * i, k, 76, 120);
+            }
+            (4000, 127, 3220)
+        }
         "Repeat" => {
             for i in 0..9 {
                 push(150 + 251 * i, k, 76, 120);
@@ -170,10 +177,12 @@ pub fn run(a: &[String]) {
                 option("resQ=", 0.),
             );
             notch.load(&taps, w[0].z, &mut z);
+            let mut action = Action::new(sr, k);
+            action.case(k, option("case=", 0.), option("caseLoss=", 1.));
             keys.push(Key {
                 notch,
                 k,
-                action: Action::new(sr, k),
+                action,
                 h,
                 w,
                 taps,
@@ -358,7 +367,7 @@ pub fn run(a: &[String]) {
             let factor = ((-damping * v.brake - loss * v.power) / pitch(v.k)).exp();
             let u = std::array::from_fn(|i| v.w.get(i).map_or(0., Wire::arriving));
             let base = std::array::from_fn(|i| v.taps.get(i).map_or(0., |tap| tap.read(&velocity)));
-            let (w, _heat) = v.notch.step(u, base);
+            let (w, heat) = v.notch.step(u, base);
             if let Some(file) = &mut ledger {
                 if v.k == key {
                     let z = v.w[0].z;
@@ -371,7 +380,7 @@ pub fn run(a: &[String]) {
                         row[9] += s.hit * (s.incident() + s.hit / (2. * z));
                         row[10] += z * (2. * u[i] - w[i]) * base[i];
                     }
-                    row[11] = z * _heat;
+                    row[11] = z * heat;
                     row[12] = z * v.notch.storage() / sr;
                     for x in row {
                         file.write_all(&(x as f32).to_le_bytes()).unwrap();

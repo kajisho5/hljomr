@@ -77,7 +77,35 @@ impl BedMode {
     }
 }
 
+// Independent low-frequency motion of the supporting case. Linear
+// observation from the same action-stop impulse, not acoustic feedback.
+// Effective masses, decay constants and signed areas are trial values.
+struct Case {
+    modes: [BedMode; 5],
+}
+impl Case {
+    fn new(dt: f64, key: u8, area: f64, loss: f64) -> Self {
+        assert!(area >= 0. && loss > 0.);
+        let pos = 0.12 + 0.76 * (key as f64 - 21.) / 87.;
+        let data = [
+            (72., 18., 14., 0.23, 1.),
+            (91., 13., 18., -0.16, 2.),
+            (111., 12., 20., -0.14, 3.),
+            (142., 9., 25., 0.078, 4.),
+            (183., 8., 31., 0.042, 5.),
+        ];
+        Self {
+            modes: data.map(|(f, m, d, s, i)| {
+                BedMode::new(dt, f, m, loss * d, (pos * PI * i).sin(), 0., area * s)
+            }),
+        }
+    }
+    fn step(&mut self, dt: f64, force: f64) -> f64 {
+        self.modes.iter_mut().map(|m| m.step(dt, force)[1]).sum()
+    }
+}
 pub struct Action {
+    case: Option<Case>,
     dt: f64,
     mass: f64,
     finger: Impact,
@@ -94,6 +122,11 @@ pub struct Action {
 }
 
 impl Action {
+    pub fn case(&mut self, key: u8, area: f64, loss: f64) {
+        if area > 0. {
+            self.case = Some(Case::new(self.dt, key, area, loss));
+        }
+    }
     pub fn new(sr: f64, key: u8) -> Self {
         assert!(sr.is_finite() && sr >= 16000.0);
         let dt = sr.recip();
@@ -117,6 +150,7 @@ impl Action {
         });
         Self {
             dt,
+            case: None,
             mass: 0.032 - 0.009 * u,
             finger: Impact::default(),
             // Reduced key bending modes. Hypothetical effective masses and
@@ -200,6 +234,9 @@ impl Action {
             y[1] += pressure;
         }
         y[1] += key_p;
+        if let Some(case) = &mut self.case {
+            y[1] += case.step(self.dt, f);
+        }
         std::mem::swap(&mut y[0], &mut self.delay[self.cursor]);
         self.cursor = (self.cursor + 1) % self.delay.len();
         y

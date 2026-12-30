@@ -477,6 +477,38 @@ impl Return {
 mod tests {
     use super::*;
     #[test]
+    fn stored_energy_tracks_active_strings() {
+        for sr in [48000., 96000., 192000.] {
+            for k in [49, 68, 80] {
+                let mut s = Wire::trial(sr, k, 1, false, true, 0.122, 1.18);
+                s.steel();
+                s.rate_fir(sr);
+                s.material(0.86, 0.003 * 415. / pitch(k));
+                s.felt(0., sr, true);
+                let mut prev = 0.;
+                for i in 0..4000 {
+                    s.hit = if i < 120 {
+                        ((i as f64) * 0.04).sin()
+                    } else {
+                        0.
+                    };
+                    let v = if i < 600 {
+                        0.02 * (0.06 * i as f64).cos()
+                    } else {
+                        0.
+                    };
+                    let work = (s.hit * (s.incident() + 0.5 * s.hit / s.z)
+                        - s.z * (2. * s.arriving() - v) * v)
+                        / sr;
+                    s.damp_axes(sr, v, 1., 1.);
+                    let total = s.energy(sr).iter().sum::<f64>();
+                    assert!(total >= 0. && total <= prev + work + 1e-15);
+                    prev = total;
+                }
+            }
+        }
+    }
+    #[test]
     fn matched_primary_and_moving_damper() {
         for sr in [48000., 96000., 192000.] {
             for k in 33..=84 {
