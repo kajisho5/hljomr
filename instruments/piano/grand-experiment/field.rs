@@ -152,6 +152,11 @@ pub fn run(a: &[String]) {
             let mut h = Hammer::new(sr, k, a[6].parse().unwrap());
             h.crown = !has("round");
             h.set_mass_ratio(mass);
+            h.shank(
+                option("rod=", 0.),
+                option("rodHz=", 264.),
+                option("rodLoss=", 13.),
+            );
             h.memory(option("felt=", 0.));
             let axial = Axial::new(sr, &w[0]);
             let mu =

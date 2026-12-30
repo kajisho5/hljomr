@@ -1,5 +1,43 @@
 use crate::wire::Wire;
+// EXP-PNO-1847. One effective shank mode at the hammer head, excited
+// by the contact reaction. The centre of mass is launched on note-on,
+// but the mode keeps moving while the action returns. SI units.
+#[derive(Default)]
+struct Shank {
+    x: f64,
+    v: f64,
+    k: f64,
+    c: f64,
+    mass: f64,
+    mobility: f64,
+}
+impl Shank {
+    fn new(dt: f64, mass: f64, hz: f64, loss: f64) -> Self {
+        assert!(mass > 0. && hz > 0. && loss >= 0.);
+        let k = mass * (std::f64::consts::TAU * hz).powi(2);
+        let c = 2. * mass * loss;
+        let mobility = 0.5 * dt / (mass + 0.5 * dt * c + 0.25 * dt * dt * k);
+        Self {
+            k,
+            c,
+            mass,
+            mobility,
+            ..Self::default()
+        }
+    }
+    fn free(&self, dt: f64) -> f64 {
+        self.v - self.mobility * (self.k * (self.x + 0.5 * dt * self.v) + self.c * self.v)
+    }
+    fn advance(&mut self, dt: f64, force: f64) {
+        if self.mass > 0. {
+            let mid = self.free(dt) - self.mobility * force;
+            self.v = 2. * mid - self.v;
+            self.x += dt * mid;
+        }
+    }
+}
 pub struct Hammer {
+    shank: Shank,
     m: f64,
     k: f64,
     dt: f64,
@@ -26,6 +64,7 @@ impl Hammer {
         let k = scale * 1.6e9 * 2f64.powf((key as f64 - 60.) / 18.);
         Self {
             m,
+            shank: Shank::default(),
             k,
             dt: 1. / sr,
             y: -0.004,
@@ -39,6 +78,11 @@ impl Hammer {
             settle: 0.,
             relax: 1.,
             imprint: [0.; 3],
+        }
+    }
+    pub fn shank(&mut self, mass: f64, hz: f64, loss: f64) {
+        if mass > 0. {
+            self.shank = Shank::new(self.dt, mass, hz, loss);
         }
     }
     pub fn memory(&mut self, rate: f64) {
@@ -92,6 +136,7 @@ impl Hammer {
     }
     pub fn step(&mut self, wires: &mut [Wire]) -> f64 {
         if !self.active {
+            self.shank.advance(self.dt, 0.);
             if self.settle > 0. {
                 for u in &mut self.imprint {
                     *u *= self.relax;
@@ -99,7 +144,8 @@ impl Hammer {
             }
             return 0.;
         }
-        let mut hi = self.v;
+        let free = self.v + self.shank.free(self.dt);
+        let mut hi = free;
 
         let shift = wires.len() >= 2;
         let forces = |v: f64, w: &mut [Wire]| {
@@ -109,7 +155,7 @@ impl Hammer {
                     0.
                 } else {
                     self.contact(
-                        self.y - s.q - s.gap - self.imprint[i],
+                        self.y + self.shank.x - s.q - s.gap - self.imprint[i],
                         v - s.incident(),
                         s.z,
                     )
@@ -120,11 +166,11 @@ impl Hammer {
         };
         let mut total = forces(hi, wires);
         if total > 0. {
-            let mut lo = hi - self.dt * total * 0.5 / self.m;
+            let mut lo = hi - self.dt * total * 0.5 / self.m - self.shank.mobility * total;
             for _ in 0..30 {
                 let v = 0.5 * (lo + hi);
                 total = forces(v, wires);
-                if v + self.dt * total * 0.5 / self.m > self.v {
+                if v + self.dt * total * 0.5 / self.m + self.shank.mobility * total > free {
                     hi = v;
                 } else {
                     lo = v;
@@ -132,6 +178,7 @@ impl Hammer {
             }
             self.duration += self.dt;
         }
+        self.shank.advance(self.dt, total);
         self.peak = self.peak.max(total);
         self.y += self.dt * (self.v - 0.5 * self.dt * total / self.m);
         self.v -= self.dt * total / self.m;
@@ -140,7 +187,7 @@ impl Hammer {
             // decreases stored compression energy. Recover at zero load only.
             if self.settle > 0. {
                 let q = s.q + self.dt * (s.incident() + s.hit / (2. * s.z));
-                let d = self.y - q - s.gap;
+                let d = self.y + self.shank.x - q - s.gap;
                 if d <= 0. {
                     self.imprint[i] *= self.relax;
                 } else if s.hit > 0. {
@@ -158,6 +205,22 @@ impl Hammer {
 #[cfg(test)]
 mod strike_tests {
     use super::*;
+    #[test]
+    fn shank_work_and_free_return() {
+        for sr in [48000., 96000., 192000.] {
+            let dt = 1. / sr;
+            let mut shank = Shank::new(dt, 0.045, 264., 13.);
+            let energy = |a: &Shank| 0.5 * (a.mass * a.v * a.v + a.k * a.x * a.x);
+            let mut work = 0.;
+            for i in 0..24000 {
+                let force = if i < 64 { 17. } else { 0. };
+                let mid = shank.free(dt) - shank.mobility * force;
+                shank.advance(dt, force);
+                work -= dt * (force + shank.c * mid) * mid;
+                assert!((energy(&shank) - work).abs() < 1e-13);
+            }
+        }
+    }
     #[test]
     fn memory_is_passive_and_recovers() {
         let sr = 48000.;
