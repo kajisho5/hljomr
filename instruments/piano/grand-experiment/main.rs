@@ -134,6 +134,10 @@ fn main() {
     let mut radiated = 0.;
     let mut first = 0;
     for t in 0..duration * ms {
+        // Offline paired touch experiment, fixed lead before escapement.
+        if has("finger") && next < vel.len() && t == (142 + space * next as u32) * ms {
+            action.finger(vel[next]);
+        }
         if next < vel.len() && t == (150 + space * next as u32) * ms {
             assert!(!h.active);
             h.start(vel[next], has("una"));

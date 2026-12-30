@@ -80,6 +80,8 @@ impl BedMode {
 pub struct Action {
     dt: f64,
     mass: f64,
+    finger: Impact,
+    key: [BedMode; 3],
     bottom: Impact,
     top: Impact,
     bed: [BedMode; 6],
@@ -116,6 +118,14 @@ impl Action {
         Self {
             dt,
             mass: 0.032 - 0.009 * u,
+            finger: Impact::default(),
+            // Reduced key bending modes. Hypothetical effective masses and
+            // support reactions, not recordings or coefficients of a real key.
+            key: [
+                BedMode::new(dt, 288., 0.026, 76., 1., 0.36, 0.0031),
+                BedMode::new(dt, 927., 0.010, 140., 0.84, -0.24, 0.0014),
+                BedMode::new(dt, 2430., 0.004, 290., 0.60, 0.13, 0.00047),
+            ],
             bottom: Impact::default(),
             top: Impact::default(),
             bed,
@@ -129,6 +139,14 @@ impl Action {
         }
     }
 
+    // A separate finger contact, only when the performer actually strikes
+    // the key from above. Not implied by the MIDI hammer velocity.
+    pub fn finger(&mut self, velocity: u8) {
+        let speed = 0.64 * (velocity as f64 / 127.).powf(1.35);
+        // Assumed effective finger mass 20 g in a partly inelastic collision.
+        let mu = 0.020 * self.mass / (0.020 + self.mass);
+        self.finger.start(0., 0.00145 / (1. + speed), mu * speed);
+    }
     pub fn down(&mut self, velocity: u8) {
         if velocity == 0 {
             return self.up();
@@ -164,7 +182,15 @@ impl Action {
         self.damper_vel = v;
         // Small reaction through the hammer shank and damper rail; the
         // string's own bridge force must not enter this port a second time.
-        let f = self.bottom.force(self.dt) + self.top.force(self.dt)
+        let finger = self.finger.force(self.dt);
+        let mut key_p = 0.;
+        let mut support = 0.;
+        for mode in &mut self.key {
+            let [force, p] = mode.step(self.dt, finger);
+            key_p += p;
+            support += force;
+        }
+        let f = support + self.bottom.force(self.dt) + self.top.force(self.dt)
             - 0.018 * hammer_force
             - 0.12 * inertia;
         let mut y = [0.0; 2];
@@ -173,6 +199,7 @@ impl Action {
             y[0] += force;
             y[1] += pressure;
         }
+        y[1] += key_p;
         std::mem::swap(&mut y[0], &mut self.delay[self.cursor]);
         self.cursor = (self.cursor + 1) % self.delay.len();
         y
@@ -270,5 +297,24 @@ mod tests {
             a.step(0.0, 1.0);
         }
         assert!(a.step(0.0, 1.0).iter().all(|v| v.abs() < 1e-12));
+    }
+}
+
+#[cfg(test)]
+mod touch_check {
+    use super::*;
+    #[test]
+    fn finger_can_precede_the_string() {
+        let mut a = Action::new(48000., 68);
+        assert_eq!(a.step(0., 1.), [0., 0.]);
+        a.finger(76);
+        let mut peak = [0.0_f64; 2];
+        for _ in 0..384 {
+            let v = a.step(0., 1.);
+            for i in 0..2 {
+                peak[i] = peak[i].max(v[i].abs());
+            }
+        }
+        assert!(peak.iter().all(|x| *x > 0. && x.is_finite()));
     }
 }
