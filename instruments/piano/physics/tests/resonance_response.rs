@@ -184,3 +184,32 @@ fn bridge_is_chunk_independent_and_resets() {
         assert!(energy(&a) > 1e-12);
     }
 }
+
+#[test]
+fn bridge_reset_drops_other_strings_last_pickup() {
+    for field in [false, true] {
+        let mut p = player(48000, 1);
+        p.bridge_response(field);
+        assert!(p.prepare_profile(1761));
+        let mut play = |key| {
+            p.reset();
+            p.control(64, 127);
+            let mut y = block(&mut p, 480, 32);
+            assert!(p.score_on(key, 127));
+            y.extend(block(&mut p, 12000, 32));
+            p.score_release(key, 64);
+            y.extend(block(&mut p, 11520, 32));
+            y
+        };
+        let a = play(68);
+        let _ = play(56);
+        let b = play(68);
+        let peak = a
+            .iter()
+            .flatten()
+            .zip(b.iter().flatten())
+            .map(|(x, y)| (x - y).abs())
+            .fold(0_f32, f32::max);
+        assert!(peak < 1e-7, "reset error {peak}");
+    }
+}

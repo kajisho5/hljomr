@@ -1682,6 +1682,12 @@ impl Live {
             b.x.fill(0.);
             b.transverse = [0.; 2];
             b.compression = 0.;
+            if self.modal_loss {
+                // Otherwise sympathetic radiation still uses the velocity
+                // of the last strike before the transport was reset.
+                b.segment = 0.;
+                b.segment_goal = 0.;
+            }
             b.delta.fill(0.);
             b.previous = 0.;
             b.landing = 0.;
