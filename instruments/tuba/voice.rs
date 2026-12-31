@@ -1,0 +1,14 @@
+// EXP-TUB-001 · initial research parameters, not measured constants.
+Setup {
+    code: "TUB",
+    midi: 36,
+    gain: 0.189305,
+    model: Model::Pipe {
+        driver: Driver::Lip,
+        brightness: 1.21,
+        breath: 0.035,
+        formant: 324.0,
+        attack: 0.028,
+        detune: 0.0,
+    },
+}

@@ -1,10 +1,22 @@
 # コントラバス / Double bass
 
-[楽器一覧](../) · 擦弦楽器 / Bowed strings · `EXP-DBS` · 設計案 / Proposed
+[楽器一覧](../) · 擦弦楽器 / Bowed strings · `EXP-DBS` · 単音試作 / Single-note prototype
 
-2026年12月31日 JST の設計案。音源は未実装で、数値は実験条件の候補です。
+## EXP-DBS-001　最初の発音
 
-## 研究対象
+2026年12月31日 JST · [楽器固有の設定](voice.rs) · [計算と再生](../../shared/voices/#bow) · [出力測定](../../docs/disclosure/I-055/results.csv)
+
+弓の固着と滑走、弦の反射、胴の共鳴を1本の弦で計算します。移弦や他弦からの戻りは未実装です。
+
+`shared/voices` で以下を実行すると、基準音（MIDI 33、操作強度0.72）を2秒間試聴できます。試験時の48 kHzの出力ピークは0.346、最初の1秒の実効値は-21.01 dBFSです。打楽器のMIDI番号はモード群の基準です。
+
+```sh
+cargo run --offline --locked --release -- double-bass | ffplay -nodisp -autoexit -f f32le -ar 48000 -i -
+```
+
+## 次の研究課題
+
+以下はI-054の設計案です。提案した比較実験は未実施です。
 
 同じ開放E線を弓で弾く場合と指ではじく場合で低次倍音の立ち上がりを比べる。
 
@@ -14,7 +26,7 @@
 
 計算式と状態の更新手順は[弓の固着と滑走](../../docs/acoustics/#bow)、[弦の進行波と駒](../../docs/acoustics/#pluck)を参照。
 
-## 最初の比較
+## 比較計画
 
 弦長の1/8で励振し、最初の100 msの駒入力エネルギーを揃えて第2〜5部分音の最大時刻を比べる。
 

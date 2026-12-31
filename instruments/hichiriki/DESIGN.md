@@ -1,10 +1,22 @@
 # 篳篥 / Hichiriki
 
-[楽器一覧](../) · 和楽器 / Japanese instruments · `EXP-HCK` · 設計案 / Proposed
+[楽器一覧](../) · 和楽器 / Japanese instruments · `EXP-HCK` · 単音試作 / Single-note prototype
 
-2026年12月31日 JST の設計案。音源は未実装で、数値は実験条件の候補です。
+## EXP-HCK-001　最初の発音
 
-## 研究対象
+2026年12月31日 JST · [楽器固有の設定](voice.rs) · [計算と再生](../../shared/voices/#pipe) · [出力測定](../../docs/disclosure/I-055/results.csv)
+
+周期的な励振、非線形な流量変化、気柱の共鳴を近似します。運指、発音閾値、管形状から音程を求める計算は未実装です。
+
+`shared/voices` で以下を実行すると、基準音（MIDI 67、操作強度0.72）を2秒間試聴できます。試験時の48 kHzの出力ピークは0.215、最初の1秒の実効値は-20.07 dBFSです。打楽器のMIDI番号はモード群の基準です。
+
+```sh
+cargo run --offline --locked --release -- hichiriki | ffplay -nodisp -autoexit -f f32le -ar 48000 -i -
+```
+
+## 次の研究課題
+
+以下はI-054の設計案です。提案した比較実験は未実施です。
 
 蘆舌をくわえる深さと息圧による塩梅の音高変化を追う。
 
@@ -14,7 +26,7 @@
 
 計算式と状態の更新手順は[簧の開口](../../docs/acoustics/#reed)を参照。
 
-## 最初の比較
+## 比較計画
 
 くわえる深さを基準から±1 mm変え、息圧を2段階にして同一運指の連続した音高変化と発音限界を測る。
 

@@ -1,0 +1,93 @@
+"""Seal staged research inputs. Check new records without rewriting old ones."""
+import argparse
+import hashlib
+import re
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+RECORD = re.compile(r"docs/disclosure/(I-[0-9]{3,})(?:/.*|\.sha256)$")
+SCOPES = ("instruments/", "shared/", "docs/acoustics/", "ensembles/")
+CODE = (".rs", ".cpp", ".js", ".cjs", ".py", ".toml", ".lock", ".sh")
+EXTRA = {"tools/disclosure.py", "tools/test_disclosure.py", "AGENTS.md", "LICENSE", "NOTICE",
+         ".github/workflows/research.yml"}
+
+
+def git(*args):
+    return subprocess.check_output(["git", "-C", str(ROOT), *args])
+
+
+def changed(base):
+    # Include both sides of renames so renaming a record cannot bypass checks.
+    return set(git("diff", "--cached", "--no-renames", "--name-only", "-z",
+                   base, "--").decode().split("\0")) - {""}
+
+
+def manifest(number):
+    folder = f"docs/disclosure/{number}/"
+    files = set(git("ls-files", "-z").decode().split("\0")) - {""}
+    if folder + "README.md" not in files:
+        raise SystemExit("Stage an experiment report under " + folder)
+    scope = {p for p in files if p.startswith(SCOPES + (folder,)) or p in EXTRA}
+    # Hash Git's staged bytes, unaffected by working-tree changes or CRLF.
+    with subprocess.Popen(["git", "-C", str(ROOT), "cat-file", "--batch"],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+        rows = []
+        for path in sorted(scope):
+            if any(ch in path for ch in "\n\r\\"):
+                raise SystemExit("Unsupported manifest path: " + repr(path))
+            proc.stdin.write(f":{path}\n".encode())
+            proc.stdin.flush()
+            _, typ, size = proc.stdout.readline().split()
+            if typ != b"blob":
+                raise SystemExit("Not a staged file: " + path)
+            data = proc.stdout.read(int(size))
+            if proc.stdout.read(1) != b"\n":
+                raise SystemExit("Incomplete Git object: " + path)
+            rows.append(f"{hashlib.sha256(data).hexdigest()}  {path}\n")
+        proc.stdin.close()
+    if proc.returncode:
+        raise SystemExit("git cat-file failed")
+    return "".join(rows).encode()
+
+
+def seal(number):
+    if not re.fullmatch(r"I-[0-9]{3,}", number):
+        raise SystemExit("Expected an ID such as I-055")
+    path = ROOT / "docs/disclosure" / (number + ".sha256")
+    data = manifest(number)
+    with path.open("xb") as f:
+        f.write(data)
+    print(f"Stage {path.relative_to(ROOT)} ({len(data.splitlines())} entries)")
+
+
+def check(base):
+    diff = changed(base)
+    old = git("ls-tree", "--name-only", "-r", "-z", base,
+              "--", "docs/disclosure").decode().split("\0")
+    existing = {m[1] for p in old if (m := RECORD.fullmatch(p))}
+    new = {m[1] for p in diff if (m := RECORD.fullmatch(p))}
+    if new & existing:
+        raise SystemExit("Published record is immutable: " + str(new & existing))
+    research = {p for p in diff if p.startswith(SCOPES) and
+                (p.endswith(CODE + ("/DESIGN.md", "/PLAN.md", ".csv"))
+                 or p.startswith("docs/acoustics/"))}
+    if research and not new:
+        raise SystemExit("Add a new disclosure record for changed research")
+    for number in sorted(new):
+        path = f"docs/disclosure/{number}.sha256"
+        if path not in diff or manifest(number) != git("show", ":" + path):
+            raise SystemExit(f"Missing or stale manifest for {number}")
+        print(f"{number} matches the staged research tree")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="action", required=True)
+    sub.add_parser("seal").add_argument("number")
+    sub.add_parser("check").add_argument("--base", default="HEAD")
+    args = parser.parse_args()
+    if args.action == "seal":
+        seal(args.number)
+    else:
+        check(args.base)

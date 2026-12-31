@@ -1,10 +1,22 @@
 # ウード / Oud
 
-[楽器一覧](../) · 撥弦楽器・ギター / Plucked strings and guitars · `EXP-OUD` · 設計案 / Proposed
+[楽器一覧](../) · 撥弦楽器・ギター / Plucked strings and guitars · `EXP-OUD` · 単音試作 / Single-note prototype
 
-2026年12月31日 JST の設計案。音源は未実装で、数値は実験条件の候補です。
+## EXP-OUD-001　最初の発音
 
-## 研究対象
+2026年12月31日 JST · [楽器固有の設定](voice.rs) · [計算と再生](../../shared/voices/#pluck) · [出力測定](../../docs/disclosure/I-055/results.csv)
+
+撥弦位置と部分音損失を振動モードに反映します。指や撥の接触形状の時間発展は解いていません。
+
+`shared/voices` で以下を実行すると、基準音（MIDI 50、操作強度0.72）を2秒間試聴できます。試験時の48 kHzの出力ピークは0.389、最初の1秒の実効値は-22.61 dBFSです。打楽器のMIDI番号はモード群の基準です。
+
+```sh
+cargo run --offline --locked --release -- oud | ffplay -nodisp -autoexit -f f32le -ar 48000 -i -
+```
+
+## 次の研究課題
+
+以下はI-054の設計案です。提案した比較実験は未実施です。
 
 フレットのない指板で押さえる位置を動かし、複弦の音高と減衰を追う。
 
@@ -14,7 +26,7 @@
 
 計算式と状態の更新手順は[弦の進行波と駒](../../docs/acoustics/#pluck)を参照。
 
-## 最初の比較
+## 比較計画
 
 200 msで1、2、3半音上げ、2本の瞬時周波数の差と高次部分音の減衰率を測る。
 

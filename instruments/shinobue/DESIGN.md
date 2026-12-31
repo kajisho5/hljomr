@@ -1,10 +1,22 @@
 # 篠笛 / Shinobue
 
-[楽器一覧](../) · 和楽器 / Japanese instruments · `EXP-SHB` · 設計案 / Proposed
+[楽器一覧](../) · 和楽器 / Japanese instruments · `EXP-SHB` · 単音試作 / Single-note prototype
 
-2026年12月31日 JST の設計案。音源は未実装で、数値は実験条件の候補です。
+## EXP-SHB-001　最初の発音
 
-## 研究対象
+2026年12月31日 JST · [楽器固有の設定](voice.rs) · [計算と再生](../../shared/voices/#pipe) · [出力測定](../../docs/disclosure/I-055/results.csv)
+
+周期的な励振、非線形な流量変化、気柱の共鳴を近似します。運指、発音閾値、管形状から音程を求める計算は未実装です。
+
+`shared/voices` で以下を実行すると、基準音（MIDI 76、操作強度0.72）を2秒間試聴できます。試験時の48 kHzの出力ピークは0.188、最初の1秒の実効値は-20.28 dBFSです。打楽器のMIDI番号はモード群の基準です。
+
+```sh
+cargo run --offline --locked --release -- shinobue | ffplay -nodisp -autoexit -f f32le -ar 48000 -i -
+```
+
+## 次の研究課題
+
+以下はI-054の設計案です。提案した比較実験は未実施です。
 
 指孔の開きと吹き込みの速さが呂音と甲音の移行に与える影響を調べる。
 
@@ -14,7 +26,7 @@
 
 計算式と状態の更新手順は[気流とエッジ](../../docs/acoustics/#jet)を参照。
 
-## 最初の比較
+## 比較計画
 
 1孔を全閉、半開、全開とし、息の速さを往復掃引して甲音に移る速さと呂音に戻る速さを測る。
 

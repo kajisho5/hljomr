@@ -1,10 +1,22 @@
 # 鍵盤ハーモニカ / Melodica
 
-[楽器一覧](../) · 鍵盤・自由簧 / Keyboards and free reeds · `EXP-MLD` · 設計案 / Proposed
+[楽器一覧](../) · 鍵盤・自由簧 / Keyboards and free reeds · `EXP-MLD` · 単音試作 / Single-note prototype
 
-2026年12月31日 JST の設計案。音源は未実装で、数値は実験条件の候補です。
+## EXP-MLD-001　最初の発音
 
-## 研究対象
+2026年12月31日 JST · [楽器固有の設定](voice.rs) · [計算と再生](../../shared/voices/#pipe) · [出力測定](../../docs/disclosure/I-055/results.csv)
+
+周期的な励振、非線形な流量変化、気柱の共鳴を近似します。運指、発音閾値、管形状から音程を求める計算は未実装です。
+
+`shared/voices` で以下を実行すると、基準音（MIDI 64、操作強度0.72）を2秒間試聴できます。試験時の48 kHzの出力ピークは0.175、最初の1秒の実効値は-20.02 dBFSです。打楽器のMIDI番号はモード群の基準です。
+
+```sh
+cargo run --offline --locked --release -- melodica | ffplay -nodisp -autoexit -f f32le -ar 48000 -i -
+```
+
+## 次の研究課題
+
+以下はI-054の設計案です。提案した比較実験は未実施です。
 
 息圧一定で押鍵数を変え、共通気室での流量配分を測る。
 
@@ -14,7 +26,7 @@
 
 計算式と状態の更新手順は[自由簧](../../docs/acoustics/#free)、[気室と流量](../../docs/acoustics/#wind)を参照。
 
-## 最初の比較
+## 比較計画
 
 1、3、5鍵を同時に開け、最初の鍵に流れる空気の割合と音圧の落ち込みを測る。
 
