@@ -12,6 +12,7 @@ on:
       - instruments/piano/keisan-grand/**
       - instruments/piano/private-core/**
       - .github/check-keisan.py
+      - .github/keisan_window.py
       - .github/workflows/keisan-plugins.yml
 
 permissions:
