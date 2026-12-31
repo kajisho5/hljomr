@@ -2,6 +2,8 @@
 
 [日本語](README.md) · English · [Apache-2.0](LICENSE)
 
+[100 instrument designs](instruments/) · [9 ensemble plans](ensembles/) · [Model equations and test procedures](docs/acoustics/) · [Disclosure history](docs/disclosure/)
+
 HLJOMR is a research project exploring how musical instruments produce sound. The name comes from the Old Norse [hljómr](https://oldnorsedictionary.com/home/word/hljomr), meaning sound or melody. Its first instrument, **Nocturne Lab**, is an 88-key grand piano built in Rust.
 
 Our second instrument is a [bowed violin](instruments/violin). The first prototype models one string at a time. You can hear how moving the bow toward the bridge changes the sound of the same A4. The [372 test strokes](instruments/violin/results.csv) cover all four strings.

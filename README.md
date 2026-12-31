@@ -2,6 +2,8 @@
 
 日本語 · [English](README.en.md) · [Apache-2.0](LICENSE)
 
+[100種類の楽器と設計案](instruments/) · [9つの編成例](ensembles/) · [計算式と比較手順](docs/acoustics/) · [設計資料の公開履歴](docs/disclosure/)
+
 HLJOMR（ヒョームル）は、楽器が音を生み出す仕組みをRustで再現する研究プロジェクトです。名前は古ノルド語で音や旋律を意味する [hljómr](https://oldnorsedictionary.com/home/word/hljomr) に由来します。最初の楽器は88鍵のグランドピアノ **Nocturne Lab** です。
 
 第2の楽器は[バイオリン](instruments/violin)です。最初の試作では1本ずつ弦を鳴らし、同じA4でも弓を駒に近づけると音色がどう変わるかを聴き比べられます。4弦の[測定結果372件](instruments/violin/results.csv)も公開しています。
