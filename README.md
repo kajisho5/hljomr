@@ -2,6 +2,8 @@
 
 [日本語](README.ja.md) · [Instrument catalog](instruments/) · [Piano research](README.en.md) · [Apache 2.0](LICENSE)
 
+[100 experimental designs](docs/disclosure/I-074/) · [Prior work and patent review](docs/disclosure/I-074/prior-art.md)
+
 HLJOMR is an open-source project that explores how musical instruments make sound. Its Rust models calculate how a string vibrates, how air moves through a pipe, or how a drumhead responds to a strike. You can change the way a note starts and hear how that changes its tone.
 
 The collection covers **100 instruments**. The grand piano and violin have dedicated engines. The other 98 are early models that play one note at a time. They generate sound without a library of instrument recordings.

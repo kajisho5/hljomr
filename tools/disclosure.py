@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RECORD = re.compile(r"docs/disclosure/(I-[0-9]{3,})(?:/.*|\.sha256)$")
 SCOPES = ("instruments/", "shared/", "docs/acoustics/", "ensembles/")
-EXTRA = {".github/workflows/instrument-dois.yml", "tools/zenodo_register.py",
+EXTRA = {"tools/check_designs.py", ".github/workflows/instrument-dois.yml", "tools/zenodo_register.py",
          "tools/zenodo_pack.py", "tools/zenodo_probe.py", "tools/test_zenodo.py",
          "CITATION.cff", ".zenodo.json", "tools/catalog.py", ".github/response-dmg.json",
          ".github/pack-response.py", ".github/response-mac.sh", ".github/verify-response-mac.py",
