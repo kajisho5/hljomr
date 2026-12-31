@@ -1,0 +1,26 @@
+name: Violin
+on:
+  push:
+    paths: ['instruments/violin/**', '.github/workflows/violin.yml']
+  pull_request:
+    paths: ['instruments/violin/**', '.github/workflows/violin.yml']
+permissions:
+  contents: read
+jobs:
+  strokes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: instruments/violin
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo fmt --check
+      - run: cargo clippy --offline --locked --all-targets -- -D warnings
+      - run: cargo test --offline --locked
+      - run: python3 -m pip install numpy
+      - name: Check pitch, harmonic energy and release
+        shell: bash
+        run: cargo run --release --locked --offline --example probe | python3 measure.py > "$RUNNER_TEMP/strokes.csv"

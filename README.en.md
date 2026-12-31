@@ -4,6 +4,8 @@
 
 HLJOMR is a research project exploring how musical instruments produce sound. The name comes from the Old Norse [hljómr](https://oldnorsedictionary.com/home/word/hljomr), meaning sound or melody. Its first instrument, **Nocturne Lab**, is an 88-key grand piano built in Rust.
 
+Our second instrument is a [bowed violin](instruments/violin). The first prototype models one string at a time. You can hear how moving the bow toward the bridge changes the sound of the same A4. The [372 test strokes](instruments/violin/results.csv) cover all four strings.
+
 When a hammer strikes a string, vibration travels through the bridge to the soundboard. The soundboard can set other strings in motion, even when their keys are untouched. Nocturne Lab simulates this interaction and explores how microphone position and the player's posture affect what a listener hears. Recordings of a real piano serve as references for evaluating the synthesized sound.
 
 [Experiment index](instruments/piano/live-wasm/study/README.md) · [Measurements for all 88 keys](instruments/piano/live-wasm/study/scale1500/keys.csv) · [Real-time performance](docs/PERFORMANCE.md)
@@ -165,6 +167,7 @@ The listening room requires access. Compare models 1300 and 1400 with [a treble 
 
 | Area | Contents |
 |---|---|
+| [Bowed violin](instruments/violin) | Bow friction, stopped strings, body resonances and test strokes |
 | [Piano physics](instruments/piano/physics) | Interactions between strings, hammers, bridge, soundboard, and pedals |
 | [WebAssembly engine](instruments/piano/live-wasm) · [MIDI](instruments/piano/midi-mixer) | Real-time performance and rendering in blocks |
 | [Microphones](shared/microphones) · [Placement examples](shared/microphones/PLACEMENTS.md) | Polar patterns, proximity effect, propagation delay, and 54 setups for 25 types of sound source |
