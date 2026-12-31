@@ -1,0 +1,26 @@
+[
+  {
+    "id": "I-054",
+    "url": "https://raw.githubusercontent.com/kajisho5/hljomr/289e52f007f841877f0f54e523280d06406445a1/docs/disclosure/I-054.sha256",
+    "observed_utc": "2026-12-31T04:24:31+00:00",
+    "sha256": "b805b53bfe3546ef7d8ca214f8d9d0f77f0dbad7b6c493cb2d15edc6a8677391"
+  },
+  {
+    "id": "I-055",
+    "url": "https://raw.githubusercontent.com/kajisho5/hljomr/6041ecd70b62c20c524746058b3d3c8af25e6283/docs/disclosure/I-055.sha256",
+    "observed_utc": "2026-12-31T04:24:31+00:00",
+    "sha256": "e21335d145f82d6a477f1f32a49ebcd895597695e5d231e948c8d1bd2785fce8"
+  },
+  {
+    "id": "I-056",
+    "url": "https://raw.githubusercontent.com/kajisho5/hljomr/937b7847b89ff01b567269220287773675413a49/docs/disclosure/I-056.sha256",
+    "observed_utc": "2026-12-31T04:24:31+00:00",
+    "sha256": "b196066112d719b71d8963b8fdf1cfde141509ab9d0293c0243aecebb4b31067"
+  },
+  {
+    "id": "I-057",
+    "url": "https://raw.githubusercontent.com/kajisho5/hljomr/32c1b4ddb3db1171d19b06e23bb4828ee4f86742/docs/disclosure/I-057.sha256",
+    "observed_utc": "2026-12-31T04:24:32+00:00",
+    "sha256": "9ed95d1a014421622308100ecfbc24f0ef6a452881efac0fe33d0296c15dc66e"
+  }
+]

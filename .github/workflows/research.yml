@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -27,6 +27,54 @@ jobs:
             echo "[Research snapshot]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_SHA/docs/disclosure)"
             git diff --name-only --diff-filter=A "$BASE" HEAD -- 'docs/disclosure/*.sha256'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify historical manifests and reproduce the instrument index
+        run: |
+          python3 tools/evidence_index.py | cmp - docs/disclosure/I-058/instruments.md
+          mkdir "$RUNNER_TEMP/evidence"
+          python3 tools/disclosure.py audit > "$RUNNER_TEMP/evidence/history.json"
+          cp docs/disclosure/I-*.sha256 "$RUNNER_TEMP/evidence/"
+      - name: Save the verified ledger for signing
+        if: github.event_name == 'push' && github.repository == 'kajisho5/hljomr' && !github.event.repository.private
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: verified-ledger
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: error
+  provenance:
+    needs: [disclosure, voices]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'kajisho5/hljomr' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      # No checkout or project code in the job with signing permissions.
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: verified-ledger
+          path: evidence
+      - uses: actions/attest@508db95dd578ae2727ebd6217d5ba78e4fbda05d # v4.2.1
+        id: sign
+        with:
+          create-storage-record: false
+          subject-path: |
+            evidence/history.json
+            evidence/I-*.sha256
+      - name: Collect the signature bundle
+        env:
+          BUNDLE: ${{ steps.sign.outputs.bundle-path }}
+        run: |
+          test -s "$BUNDLE"
+          cp "$BUNDLE" evidence/signature.json
+      - name: Retain the signature with the verified files
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: signed-evidence
+          path: evidence/
+          if-no-files-found: error
   voices:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -34,7 +82,7 @@ jobs:
       run:
         working-directory: shared/voices
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
       - run: cargo fmt --check
