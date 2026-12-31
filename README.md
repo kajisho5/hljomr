@@ -4,6 +4,8 @@
 
 HLJOMR（ヒョームル）は、楽器が音を生み出す仕組みをRustで再現する研究プロジェクトです。名前は古ノルド語で音や旋律を意味する [hljómr](https://oldnorsedictionary.com/home/word/hljomr) に由来します。最初の楽器は88鍵のグランドピアノ **Nocturne Lab** です。
 
+第2の楽器は[バイオリン](instruments/violin)です。最初の試作では1本ずつ弦を鳴らし、同じA4でも弓を駒に近づけると音色がどう変わるかを聴き比べられます。4弦の[測定結果372件](instruments/violin/results.csv)も公開しています。
+
 鍵を一つ押すと、ハンマーが弦を打ち、振動が駒から響板へ伝わります。その振動は、打っていない弦にも伝わります。Nocturne Lab ではこの相互作用を計算し、マイクの位置や奏者の姿勢によって聴こえ方がどう変わるかを調べています。実際のピアノの録音は、合成した音との比較に使います。
 
 [実験一覧](instruments/piano/live-wasm/study/README.md) · [全88鍵の測定データ](instruments/piano/live-wasm/study/scale1500/keys.csv) · [リアルタイム処理の検証](docs/PERFORMANCE.md)
@@ -163,6 +165,7 @@ cargo test --locked --offline --all-features --release \
 
 | 分野 | 内容 |
 |---|---|
+| [バイオリンの物理モデル](instruments/violin) | 弓と弦の摩擦、押弦、胴の共鳴、試聴と測定の手順 |
 | [ピアノの物理モデル](instruments/piano/physics) | 弦、ハンマー、駒、響板、ペダルの相互作用 |
 | [WebAssembly音源](instruments/piano/live-wasm) · [MIDI](instruments/piano/midi-mixer) | リアルタイム演奏と分割合成 |
 | [マイク](shared/microphones) · [配置例](shared/microphones/PLACEMENTS.md) | 指向性、近接効果、音の到達時間、25種類の音源に対応する54通りの配置 |
