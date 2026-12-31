@@ -83,6 +83,19 @@ jobs:
           name: signed-evidence
           path: evidence/
           if-no-files-found: error
+  keisan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: shared/keisan
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: cargo fmt --check
+      - name: Test the 99 calculated instruments from I-077
+        run: cargo test --release --locked --offline
   voices:
     runs-on: ubuntu-latest
     timeout-minutes: 10
