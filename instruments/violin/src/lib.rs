@@ -133,6 +133,7 @@ const MODES: [(f64, f64, f64); 11] = [
 ];
 pub struct Violin {
     bridge: Line,
+    neighbours: [hljomr_bridge::Course; 3],
     finger: Line,
     bridge_time: f64,
     period: f64,
@@ -184,7 +185,15 @@ impl Violin {
         // phase correction is common to all courses and stops.
         let damp = 1. - 0.006 * 440. / note;
         let smooth = 0.22 * (r / 192000.).powi(2);
+        let mut others = Course::ALL
+            .into_iter()
+            .filter(|&c| c as usize != string as usize);
+        let neighbours = std::array::from_fn(|_| {
+            let midi = others.next().unwrap().midi();
+            hljomr_bridge::Course::new(r, a4 * 2f64.powf((midi as f64 - 69.) / 12.), 0.003)
+        });
         Ok(Self {
+            neighbours,
             bridge: Line::new(damp, smooth),
             finger: Line::new(damp, smooth),
             bridge_time: r / open * (contact_mm / 328.),
@@ -202,6 +211,9 @@ impl Violin {
     }
     /// Silence the string and body immediately. Keep the physical setup.
     pub fn reset(&mut self) {
+        for c in &mut self.neighbours {
+            c.clear();
+        }
         for line in [&mut self.bridge, &mut self.finger] {
             line.x.fill(0.);
             line.prev = [0.; 2];
@@ -251,9 +263,13 @@ impl Violin {
             (mu * limit).copysign(mismatch)
         };
         let out = c + drive;
-        self.bridge.reflect(out);
+        let mut reflected = out;
+        for c in &mut self.neighbours {
+            reflected = c.scatter(reflected);
+        }
+        self.bridge.reflect(reflected);
         self.finger.reflect(a + drive);
-        self.z2 * out
+        self.z2 * (0.5 * (out + reflected))
     }
     /// One output sample with 2–4 internal string steps. Invalid input lifts the bow.
     pub fn sample(&mut self, mut target: Bow) -> f32 {

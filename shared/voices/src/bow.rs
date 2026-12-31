@@ -37,6 +37,7 @@ impl Line {
 pub(super) struct StringPair {
     a: Line,
     b: Line,
+    returns: Vec<hljomr_bridge::Course>,
     load: f64,
     speed: f64,
     force: f64,
@@ -44,12 +45,25 @@ pub(super) struct StringPair {
     track: f64,
 }
 impl StringPair {
-    pub fn new(rate: f64, hz: f64, point: f64, load: f64) -> Self {
+    pub fn new(rate: f64, hz: f64, point: f64, load: f64, open: &[u8]) -> Self {
         let period = rate * 2. / hz;
         let loss = (-2.4 / hz).exp();
+        // Assume the highest course no higher than the requested note.
+        let fundamental = |n: u8| 440. * 2f64.powf((n as f64 - 69.) / 12.);
+        let active = open
+            .iter()
+            .rposition(|&m| fundamental(m) <= hz)
+            .unwrap_or(0);
+        let returns = open
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| *i != active)
+            .map(|(_, &m)| hljomr_bridge::Course::new(2. * rate, fundamental(m), 0.23))
+            .collect();
         Self {
             a: Line::new(period * point, loss),
             b: Line::new(period * (1. - point), loss),
+            returns,
             load,
             speed: 0.,
             force: 0.,
@@ -72,9 +86,13 @@ impl StringPair {
             } else {
                 dv
             };
-            self.a.write(b + force);
+            let mut reflected = b + force;
+            for string in &mut self.returns {
+                reflected = string.scatter(reflected);
+            }
+            self.a.write(reflected);
             self.b.write(a + force);
-            raw += b + force;
+            raw += 0.5 * (b + force + reflected);
         }
         raw * 0.5
     }

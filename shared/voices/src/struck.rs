@@ -1,4 +1,4 @@
-use super::{Body, Material, Mode, Model, PI, Rotor, Voice};
+use super::{Body, Material, Mode, Model, PI, Rotor, Voice, contact::Pulse};
 impl Voice {
     pub(super) fn prepare_pluck(&mut self) {
         let Model::Pluck {
@@ -13,6 +13,11 @@ impl Voice {
         else {
             unreachable!()
         };
+        // A finger releases over a finite interval. A plectrum closer to
+        // the bridge is faster. A pickup samples the string after release.
+        let duration = (0.00011 + 0.0018 * point) / (0.55 + self.touch);
+        self.pulse = Pulse::new(self.rate, duration);
+        self.response = 1. - (-2. * PI * 3700. / self.rate).exp();
         // Fourier coefficients of the velocity of a triangular release.
         // A pickup measures at a second position, with a finite aperture.
         for (course, cents) in [0., pair].into_iter().enumerate() {
@@ -41,6 +46,9 @@ impl Voice {
                 self.modes.push(Mode {
                     state,
                     weight,
+                    damper: (-(12. + 2.4 * p.sqrt() + 6. * (PI * p * 0.18).sin().powi(2))
+                        / self.rate)
+                        .exp(),
                     start: (course as f64 * 0.002 * self.rate) as u64,
                 });
             }
@@ -50,27 +58,38 @@ impl Voice {
             .push(Body::new(self.rate, body * 2.24, 4., 0.45));
         self.resonances
             .push(Body::new(self.rate, body * 4.85, 3., 0.36));
-        self.level = 1.;
-        self.attack = (-1. / (0.052 * self.rate)).exp();
     }
     pub(super) fn pluck(&mut self) -> f64 {
         let Model::Pluck { buzz, pickup, .. } = self.model else {
             unreachable!()
         };
         let mut v = 0.;
+        let pulse = self.pulse.at(self.time);
+        let delay = (0.002 * self.rate) as u64;
+        let second = self
+            .time
+            .checked_sub(delay)
+            .map_or(0., |t| self.pulse.at(t));
         for m in &mut self.modes {
             if self.time >= m.start {
-                let excitation = if self.time == m.start { m.weight } else { 0. };
+                let excitation = (if m.start == 0 { pulse } else { second }) * m.weight;
+                let loss = if self.release.is_some() {
+                    m.damper * self.damping
+                } else {
+                    self.damping
+                };
+                if loss != 1. {
+                    m.state.x *= loss;
+                    m.state.y *= loss;
+                }
                 v += m.state.tick(excitation);
             }
         }
-        if self.release.is_some() {
-            self.level *= self.attack;
-        }
-        let contact = (v - 0.24).max(0.);
-        let impulse = contact - self.prev;
-        self.prev = contact;
-        let x = (v + buzz * impulse) * self.level;
+        // Unilateral buzzing contact with finite compliance. Resolving
+        // the contact before differencing limits high-frequency spikes.
+        let old = self.contact;
+        self.contact += self.response * ((v - 0.24).max(0.) - self.contact);
+        let x = v + buzz * (self.contact - old);
         let body: f64 = self.resonances.iter_mut().map(|m| m.tick(x)).sum();
         if pickup > 0. {
             x + 0.18 * x * x + 0.1 * body
@@ -91,12 +110,14 @@ impl Voice {
             unreachable!()
         };
         let width = contact_ms * 0.001 / (0.35 + self.touch);
+        self.pulse = Pulse::new(self.rate, width);
+        // Share the attack roll-off between the pulse and contact footprint.
         for (i, &r) in ratios.iter().enumerate() {
             let f = self.hz * r;
             if f * (1. + sweep.abs()) > 0.43 * self.rate {
                 continue;
             }
-            let w = (1. + (width * f).powi(2)).recip();
+            let w = (1. + (0.42 * width * f).powi(2)).recip();
             let weight = self.touch * w / (1. + 0.15 * i as f64);
             let t = decay
                 / (1.
@@ -110,8 +131,31 @@ impl Voice {
                 state,
                 weight,
                 start: 0,
+                damper: 1.,
             });
         }
+        // A second resonator represents the lower head, coupled bar,
+        // or a neighbouring plate mode. Exchange rotates the velocity pair.
+        let (ratio, send) = match material {
+            Material::Membrane => (1.12, 29.),
+            Material::Plate => (1.27, 45.),
+            Material::Tine => (1.004, 11.),
+            Material::Rotor => (0.996, 7.),
+            Material::Metal => (1.011, 9.),
+            Material::Wood => (0.971, 12.),
+        };
+        self.drivers[0] = Rotor::new(self.rate, self.hz * ratio, decay * 0.68);
+        (self.exchange_sin, self.exchange_cos) = (send / self.rate).sin_cos();
+        // A random force applied every step otherwise builds up with both
+        // sample rate and modal lifetime. Scale its RMS by the inverse
+        // square root of the number of independent kicks in one decay.
+        let density = (48000. / self.rate).sqrt();
+        self.scatter_scale = density
+            * if material == Material::Plate {
+                0.094 / decay.max(1.).sqrt()
+            } else {
+                0.024
+            };
         self.level = self.touch;
         self.glide = sweep * self.touch;
         self.attack = (-1. / (self.rate * 0.042)).exp();
@@ -134,18 +178,23 @@ impl Voice {
         let high = n - self.noise;
         let u = self.glide;
         self.glide *= self.attack;
-        let plate = material == Material::Plate;
-        let shake = if plate { 0.12 } else { 0.024 };
-        let scatter = shake * high * self.level * rattle;
+        let pulse = self.pulse.at(self.time);
+        let scatter = high * self.level * rattle * self.scatter_scale;
+        let partner = &mut self.drivers[0];
+        if let Some(m) = self.modes.first_mut() {
+            let a = m.state.y;
+            let b = partner.y;
+            m.state.y = self.exchange_cos * a - self.exchange_sin * b;
+            partner.y = self.exchange_sin * a + self.exchange_cos * b;
+        }
+        partner.x *= self.damping;
+        partner.y *= self.damping;
+        sum += 0.56 * partner.tick(0.);
         for (i, m) in self.modes.iter_mut().enumerate() {
             let state = &mut m.state;
-            let impulse = if self.time == 0 {
-                1.
-            } else if i > 0 {
-                scatter
-            } else {
-                0.
-            };
+            let impulse = pulse + if i > 0 { scatter } else { 0. };
+            state.x *= self.damping;
+            state.y *= self.damping;
             // Transient pitch sweep as a stretched head relaxes.
             // Cayley rotation preserves the norm even for large pitch shifts.
             if u.abs() > 1e-7 {
@@ -157,7 +206,7 @@ impl Voice {
             }
             sum += state.tick(impulse * m.weight);
         }
-        self.level *= 1. - 1. / (self.rate * decay * 0.38);
+        self.level *= self.damping * (1. - 1. / (self.rate * decay * 0.38));
         let shell = self.resonances[0].tick(sum);
         match material {
             Material::Tine => sum + 0.13 * sum * sum + shell,

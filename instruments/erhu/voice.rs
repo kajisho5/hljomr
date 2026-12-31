@@ -4,6 +4,7 @@ Setup {
     midi: 62,
     gain: 0.415,
     model: Model::Bow {
+        open: &[62, 69],
         contact: 0.133,
         friction: 1.695,
         body: 785.0,

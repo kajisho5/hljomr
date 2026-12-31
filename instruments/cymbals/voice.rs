@@ -2,7 +2,7 @@
 Setup {
     code: "CYM",
     midi: 62,
-    gain: 0.086025,
+    gain: 0.067500,
     model: Model::Strike {
         material: Material::Plate,
         decay: 1.49,

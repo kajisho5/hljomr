@@ -2,7 +2,7 @@
 Setup {
     code: "CRC",
     midi: 65,
-    gain: 0.090896,
+    gain: 0.064536,
     model: Model::Strike {
         material: Material::Plate,
         decay: 1.21,

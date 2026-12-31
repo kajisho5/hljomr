@@ -2,9 +2,9 @@
 Setup {
     code: "BRH",
     midi: 50,
-    gain: 0.137453,
+    gain: 0.120959,
     model: Model::Pipe {
-        driver: Driver::Lip { cup_hz: 590, opening: 565 },
+        driver: Driver::Lip { hand: 0., bell_mm: 220, cup_hz: 590, opening: 565 },
         brightness: 1.47,
         breath: 0.023,
         formant: 627.0,

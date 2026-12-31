@@ -2,8 +2,9 @@
 Setup {
     code: "VCL",
     midi: 43,
-    gain: 0.411685,
+    gain: 0.349932,
     model: Model::Bow {
+        open: &[36, 43, 50, 57],
         contact: 0.091,
         friction: 2.36,
         body: 175.0,

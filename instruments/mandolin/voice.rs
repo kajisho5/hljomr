@@ -2,7 +2,7 @@
 Setup {
     code: "MDL",
     midi: 62,
-    gain: 0.5765,
+    gain: 0.559205,
     model: Model::Pluck {
         point: 0.119,
         loss: 0.61,

@@ -21,9 +21,9 @@ cargo run --release --locked --offline --example listen | ffplay -nodisp -autoex
 
 ## How it works
 
-The bow grips the string, slips and grips it again. Waves travel from the bow in both directions. The returning waves influence the next slip. A simplified model of the violin body shapes the sound.
+The bow grips the string, slips and grips it again. Waves travel from the bow in both directions. The returning waves influence the next slip. Three modes on each of the other open strings exchange energy with the bowed string through a [shared bridge](../../shared/bridge/src/lib.rs). A simplified model of the violin body shapes the sound.
 
-In [372 test strokes](results.csv), the median absolute pitch error during the sustained part of each note was 0.49 cents. The largest was 5.03 cents. A semitone is 100 cents. The tests use the same settings we explored while adjusting the model. A test on real instruments and a listening study are still needed.
+In [372 test strokes](../../docs/disclosure/I-059/violin.csv), the median absolute pitch error during the sustained part of each note was 0.49 cents. The largest was 4.53 cents, compared with 5.03 cents in the [first experiment](results.csv). A semitone is 100 cents. The tests use the same settings we explored while adjusting the model. A test on real instruments and a listening study are still needed.
 
 See the [listening example](examples/listen.rs) to change bow speed, force or position. To repeat the measurements, install Python 3 and NumPy and run the following in this directory.
 

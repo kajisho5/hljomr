@@ -160,6 +160,7 @@ struct Key {
     radiation_gain: f64,
     hammer_mass: f64,
     felt_scale: f64,
+    previous_gap: f64,
     pos: f64,
     speed: f64,
     env: f64,
@@ -260,6 +261,7 @@ impl Key {
             } else {
                 0.009
             },
+            previous_gap: 0.,
             felt_scale: 2f64.powf((a - 49.) / 9.),
             radiation_gain: 0.004 * (1. + 1.5 * ((53. - a) / 32.).clamp(0., 1.)),
             pos: 0.,
@@ -273,6 +275,7 @@ impl Key {
     }
     fn clear(&mut self) {
         self.string.clear_motion();
+        self.previous_gap = 0.;
         self.pos = 0.;
         self.speed = 0.;
         self.env = 1.;
@@ -301,6 +304,7 @@ pub struct Piano {
     soft: f64,
     scheduled: bool,
     bridge_prev: f64,
+    felt_loss: f64,
 }
 impl Piano {
     fn prepare(
@@ -363,11 +367,22 @@ impl Piano {
             soft: p[29],
             scheduled,
             bridge_prev: 0.,
+            felt_loss: 0.,
         }
     }
     /// Experimental 88-key bank. The fixed hammer travel is 12 ms after a press.
     pub fn keyboard(rate: u32) -> Result<Self, &'static str> {
         Self::voiced_keyboard(rate, 2., 1.)
+    }
+    /// Research keyboard with a dissipative felt contact. Zero preserves
+    /// the reference response. Scale is dimensionless and uncalibrated.
+    pub fn felt_keyboard(rate: u32, loss: f64) -> Result<Self, &'static str> {
+        if !(0.0..=0.4).contains(&loss) {
+            return Err("felt loss outside 0..0.4");
+        }
+        let mut piano = Self::keyboard(rate)?;
+        piano.felt_loss = loss;
+        Ok(piano)
     }
     /// Prepare a keyboard for a controlled comparison. The two lowest partials
     /// share this spread in cents (subject to the treble cap). Coupling scales
@@ -457,6 +472,7 @@ impl Piano {
         }
         for k in &mut self.keys {
             k.string.clear_motion();
+            k.previous_gap = 0.;
             k.pos = 0.;
             k.speed = 0.;
             k.cut_until = 0;
@@ -531,6 +547,7 @@ impl Piano {
         }
         let k = &mut self.keys[usize::from(midi - 21)];
         k.stroke = None;
+        k.previous_gap = 0.;
         k.pos = 0.;
         k.speed = 0.;
         if !k.held {
@@ -633,6 +650,7 @@ impl Piano {
                     if i == s.tick {
                         k.speed = s.hit;
                         k.pos = -0.00035;
+                        k.previous_gap = 0.;
                     }
                     let mut xh = 0.;
                     for m in 0..K {
@@ -643,6 +661,15 @@ impl Piano {
                     } else {
                         s.stiffness * (1. - 0.43 * soft) * (k.pos - xh).max(0.).powf(2.45)
                     };
+                    if self.felt_loss > 0. {
+                        let gap = (k.pos - xh).max(0.);
+                        let speed = (gap - k.previous_gap) / dt;
+                        // Dissipative loading and unloading. The rate term
+                        // always does nonnegative work on the felt, and the
+                        // force stays compressive throughout separation.
+                        force *= 1. + self.felt_loss * speed / (1. + speed.abs());
+                        k.previous_gap = gap;
+                    }
                     k.speed -= dt * force / k.hammer_mass;
                     k.pos += dt * k.speed;
                 }
@@ -997,4 +1024,27 @@ mod coupled_tests {
             assert!(audio.iter().all(|frame| frame[0] == 0.));
         }
     }
+}
+
+#[test]
+fn felt_contact_is_optional_and_resets() {
+    assert!(Piano::felt_keyboard(48000, f64::NAN).is_err());
+    let play = |p: &mut Piano| {
+        let mut block = vec![[0.; 8]; 2048];
+        p.note_on(72, 0.86);
+        p.process(&mut block);
+        assert!(block.iter().flatten().all(|v| v.is_finite()));
+        block
+    };
+    let original = play(&mut Piano::keyboard(48000).unwrap());
+    assert!(original == play(&mut Piano::felt_keyboard(48000, 0.).unwrap()));
+    let mut felt = Piano::felt_keyboard(48000, 0.18).unwrap();
+    let x = play(&mut felt);
+    assert!(
+        x.iter()
+            .zip(&original)
+            .any(|(a, b)| (a[0] - b[0]).abs() > 1e-6)
+    );
+    felt.reset();
+    assert!(x == play(&mut felt));
 }

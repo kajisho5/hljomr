@@ -36,7 +36,7 @@ The [nine ensemble plans](ensembles/) describe possible groups of players. Full 
 
 ## How we check the sound
 
-The latest [98-instrument study](docs/disclosure/I-056/) covers 686 test cases. We check for silence, excessive peaks and changes in tone. For strings and winds, we also measure pitch. These checks help catch errors. They cannot tell us whether a listener would mistake the result for a real instrument.
+Our [defensive publication](docs/disclosure/I-059/) documents 100 instrument models, their assumptions and reproducible tests. In a two-second sweep of 7,154 single notes across 98 instruments, full-scale excursions fell from 138 cases to zero before output protection. The sweep includes pitches outside some instruments’ playing ranges. A separate set covers 686 reference and comparison cases. We check for silence, excessive peaks and changes in tone. For strings and winds, we also measure pitch. These checks help catch errors. They cannot tell us whether a listener would mistake the result for a real instrument.
 
 Follow an instrument from its [design to its code and measurements](docs/disclosure/I-058/instruments.md). You can [verify a published version](docs/disclosure/#verify-the-publication-history) with Git and Python.
 

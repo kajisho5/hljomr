@@ -4,7 +4,7 @@ Setup {
     midi: 55,
     gain: 0.155881,
     model: Model::Pipe {
-        driver: Driver::Lip { cup_hz: 415, opening: 340 },
+        driver: Driver::Lip { hand: 0.36, bell_mm: 310, cup_hz: 415, opening: 340 },
         brightness: 1.04,
         breath: 0.028,
         formant: 570.0,

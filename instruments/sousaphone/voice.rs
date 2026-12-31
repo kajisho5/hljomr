@@ -2,9 +2,9 @@
 Setup {
     code: "SUS",
     midi: 38,
-    gain: 0.155748,
+    gain: 0.137058,
     model: Model::Pipe {
-        driver: Driver::Lip { cup_hz: 360, opening: 360 },
+        driver: Driver::Lip { hand: 0., bell_mm: 660, cup_hz: 360, opening: 360 },
         brightness: 1.57,
         breath: 0.038,
         formant: 448.0,

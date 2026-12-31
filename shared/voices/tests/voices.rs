@@ -88,3 +88,76 @@ fn full_touch_near_reference_and_common_pitch() {
     }
     assert!(failures.is_empty(), "{failures:?}");
 }
+
+#[test]
+fn common_octaves_full_touch_fit_the_output_range() {
+    let mut excess = vec![];
+    for i in BANK {
+        for midi in (24..=96).step_by(12) {
+            let mut voice = i.start(48000, midi, 1.).unwrap();
+            let mut peak = 0f64;
+            for k in 0..96000 {
+                if k == 48000 {
+                    voice.release();
+                }
+                let x = voice.raw_sample();
+                assert!(x.is_finite());
+                peak = peak.max(x.abs());
+            }
+            if peak >= 1. {
+                excess.push((i.code(), midi, peak));
+            }
+        }
+    }
+    assert!(excess.is_empty(), "{excess:?}");
+}
+
+#[test]
+fn independent_attacks_and_pauses() {
+    for i in BANK {
+        let make = || i.start(48000, i.midi(), 0.73).unwrap();
+        let mut a = make();
+        let mut b = make();
+        let mut x = [0.; 4096];
+        let mut y = [0.; 4096];
+        a.render(&mut x);
+        b.render(&mut y);
+        assert!(x == y);
+        assert!(a.damp(f64::NAN).is_err());
+        assert!(a.effort(f64::INFINITY).is_err());
+        let continuous = a.effort(0.).is_ok();
+        if continuous {
+            assert!(a.damp(0.5).is_err());
+            a.render(&mut x);
+            assert!(x[..512].iter().any(|v| *v != 0.), "{}", i.name);
+            a.effort(0.83).unwrap();
+            a.render(&mut x);
+            assert!(x.iter().any(|v| v.abs() > 1e-5), "{}", i.name);
+            a.release();
+            assert!(a.effort(0.4).is_err());
+        } else {
+            a.damp(1.).unwrap();
+            for _ in 0..2 {
+                a.render(&mut x);
+                b.render(&mut y);
+            }
+            let power = |v: &[f32]| v.iter().map(|v| v * v).sum::<f32>();
+            assert!(power(&x) < power(&y), "{}", i.name);
+        }
+    }
+}
+
+#[test]
+fn attack_variation_is_repeatable() {
+    let flute = BANK.iter().find(|i| i.code() == "FLT").unwrap();
+    let sample = |seed| {
+        let mut v = flute.start(48000, 72, 0.75).unwrap();
+        v.variation(seed).unwrap();
+        let mut x = [0.; 4096];
+        v.render(&mut x);
+        assert!(v.variation(42).is_err());
+        x
+    };
+    assert!(sample(0) != sample(1));
+    assert!(sample(1) == sample(1));
+}

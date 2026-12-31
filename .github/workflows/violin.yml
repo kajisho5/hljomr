@@ -1,9 +1,9 @@
 name: Violin
 on:
   push:
-    paths: ['instruments/violin/**', '.github/workflows/violin.yml']
+    paths: ['instruments/violin/**', 'shared/bridge/**', '.github/workflows/violin.yml']
   pull_request:
-    paths: ['instruments/violin/**', '.github/workflows/violin.yml']
+    paths: ['instruments/violin/**', 'shared/bridge/**', '.github/workflows/violin.yml']
 permissions:
   contents: read
 jobs:

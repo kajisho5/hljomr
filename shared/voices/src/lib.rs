@@ -6,6 +6,7 @@ use std::f64::consts::{PI, TAU};
 #[derive(Clone, Copy, Debug)]
 enum Model {
     Bow {
+        open: &'static [u8],
         contact: f64,
         friction: f64,
         body: f64,
@@ -43,7 +44,12 @@ enum Driver {
     Single,
     Double,
     Cylinder,
-    Lip { cup_hz: u16, opening: u16 },
+    Lip {
+        hand: f64,
+        bell_mm: u16,
+        cup_hz: u16,
+        opening: u16,
+    },
     Free,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -113,10 +119,23 @@ impl Instrument {
             touch,
             model: self.setup.model,
             gain: self.setup.gain,
-            modes: Vec::with_capacity(64),
-            resonances: vec![],
+            modes: Vec::with_capacity(match self.setup.model {
+                Model::Pluck { pair, .. } if pair != 0. => 72,
+                Model::Pluck { .. } => 36,
+                Model::Strike { ratios, .. } => ratios.len(),
+                _ => 0,
+            }),
+            resonances: Vec::with_capacity(match self.setup.model {
+                Model::Pipe { .. } => 15,
+                Model::Bow { .. } => 7,
+                Model::Pluck { .. } => 3,
+                Model::Strike { .. } => 1,
+            }),
             drivers: [Rotor::default(); 2],
-            rng: 1234567,
+            seed: self.code().bytes().fold(u32::from(midi) + 1, |acc, b| {
+                acc.wrapping_mul(16777619) ^ u32::from(b)
+            }),
+            rng: 0,
             noise: 0.,
             level: 0.,
             time: 0,
@@ -128,7 +147,22 @@ impl Instrument {
             attack: 0.,
             glide: 1.,
             tremolo: Rotor::default(),
+            pulse: contact::Pulse::default(),
+            bell: 0.,
+            hand_pole: 0.,
+            hand_loss: 0.,
+            hand_state: 0.,
+            bell_pole: 0.,
+            pressure: 0.,
+            feedback: 0.,
+            scatter_scale: 0.,
+            exchange_cos: 0.,
+            response: 0.,
+            exchange_sin: 0.,
+            damping: 1.,
+            contact: 0.,
         };
+        v.rng = v.seed;
         v.prepare();
         Ok(v)
     }
@@ -164,6 +198,7 @@ struct Mode {
     state: Rotor,
     weight: f64,
     start: u64,
+    damper: f64,
 }
 struct Body {
     state: Rotor,
@@ -192,6 +227,7 @@ pub struct Voice {
     modes: Vec<Mode>,
     resonances: Vec<Body>,
     drivers: [Rotor; 2],
+    seed: u32,
     rng: u32,
     noise: f64,
     level: f64,
@@ -204,20 +240,38 @@ pub struct Voice {
     attack: f64,
     glide: f64,
     tremolo: Rotor,
+    pulse: contact::Pulse,
+    bell: f64,
+    hand_pole: f64,
+    hand_loss: f64,
+    hand_state: f64,
+    bell_pole: f64,
+    pressure: f64,
+    feedback: f64,
+    scatter_scale: f64,
+    exchange_cos: f64,
+    response: f64,
+    exchange_sin: f64,
+    damping: f64,
+    contact: f64,
 }
 mod bow;
+mod contact;
 mod pipe;
 mod struck;
 impl Voice {
     fn prepare(&mut self) {
         match self.model {
             Model::Bow {
+                open,
                 contact,
                 friction,
                 body,
                 air,
             } => {
-                self.bow = Some(bow::StringPair::new(self.rate, self.hz, contact, friction));
+                self.bow = Some(bow::StringPair::new(
+                    self.rate, self.hz, contact, friction, open,
+                ));
                 for (f, q, g) in [
                     (air, 9., 0.8),
                     (body, 13., 1.),
@@ -239,13 +293,49 @@ impl Voice {
     pub fn release(&mut self) {
         self.release.get_or_insert(self.time);
     }
+    /// Mute a ringing body by adding modal loss, independent of note-off.
+    /// Applies only to plucked and struck instruments.
+    pub fn damp(&mut self, amount: f64) -> Result<(), &'static str> {
+        if !(0.0..=1.).contains(&amount)
+            || !matches!(self.model, Model::Strike { .. } | Model::Pluck { .. })
+        {
+            return Err("use 0..1 for a struck or plucked voice");
+        }
+        self.damping = (-amount * 54. / self.rate).exp();
+        Ok(())
+    }
     pub fn render(&mut self, block: &mut [f32]) {
         for x in block {
             *x = self.sample();
         }
     }
+    /// New pressure or bow target, smoothed at the existing driver rate.
+    /// A zero target pauses the drive without freezing the returning waves.
+    pub fn effort(&mut self, amount: f64) -> Result<(), &'static str> {
+        if self.release.is_some()
+            || !(0.0..=1.).contains(&amount)
+            || !matches!(self.model, Model::Bow { .. } | Model::Pipe { .. })
+        {
+            return Err("use 0..1 on a held bowed or wind instrument");
+        }
+        self.touch = amount;
+        Ok(())
+    }
+    /// Set a reproducible attack number before the first sample. Vary this
+    /// on repeats to avoid locking turbulence to the preceding attack.
+    pub fn variation(&mut self, attack: u32) -> Result<(), &'static str> {
+        if self.time != 0 {
+            return Err("set variation before rendering");
+        }
+        self.rng = self.seed ^ attack.wrapping_mul(0x9e3779b9);
+        Ok(())
+    }
     pub fn sample(&mut self) -> f32 {
-        if self.touch == 0. {
+        protect(self.raw_sample()) as f32
+    }
+    /// Pre-protection diagnostic. Advances the voice by one sample.
+    pub fn raw_sample(&mut self) -> f64 {
+        if self.touch == 0. && self.time == 0 {
             return 0.;
         }
         self.rng = self.rng.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -265,6 +355,16 @@ impl Voice {
         self.time += 1;
         // Suppress static bow and nonlinear pickup offsets before radiation.
         self.dc += self.pole * (value - self.dc);
-        ((value - self.dc) * self.gain) as f32
+        (value - self.dc) * self.gain
+    }
+}
+
+// A continuous slope at the knee, bounded even after f32 rounding.
+fn protect(x: f64) -> f64 {
+    let excess = x.abs() - 0.9;
+    if excess <= 0. {
+        x
+    } else {
+        (0.9 + excess / (1. + 10.1 * excess)).copysign(x)
     }
 }
