@@ -6,6 +6,7 @@ How can you check what a model did at a particular point in its development? Eac
 
 | Study | What it contains | Public record |
 | --- | --- | --- |
+| I-068 | [Zenodo citation guide and individual software packages](I-068/) · [Inventory](I-068/files.csv) | [Manifest](I-068.sha256) |
 | I-067 | [Nocturne Response and Grand](I-067/) · [Cite 100 instruments](I-067/instruments.md) | [Manifest](I-067.sha256) |
 | I-059 | [Defensive publication of the instrument models](I-059/) · [Peak checks](I-059/grid.csv) | [Manifest](I-059.sha256) |
 | I-058 | [Methods, measurements and 100 instruments](I-058/) | [PR 63](https://github.com/kajisho5/hljomr/pull/63) · [Manifest](I-058.sha256) |

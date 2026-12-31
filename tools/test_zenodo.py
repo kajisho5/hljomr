@@ -1,0 +1,76 @@
+"""Simulated API only. These tests never send requests."""
+import hashlib
+import unittest
+from unittest.mock import Mock
+
+from zenodo_register import DOI, REV, existing, matches, publish, verify_file
+
+META = dict(title="HLJOMR — Cello (VCL), physical model", version="I-067", upload_type="software",
+            access_right="open", license="apache-2.0", description=REV,
+            creators=[{"name": "Kajiyama, Shogo"}],
+            related_identifiers=[dict(relation="isPartOf", identifier=DOI)])
+DATA = b"sample archive"
+FILE = dict(filename="HLJOMR-VCL-I067.zip", filesize=len(DATA),
+            checksum=hashlib.md5(DATA, usedforsecurity=False).hexdigest())
+DRAFT = dict(metadata=META, id=123, state="inprogress", submitted=False, files=[],
+             links={"bucket": "https://zenodo.org/api/files/abcd-1234"})
+READY = dict(DRAFT, files=[FILE])
+DONE = dict(READY, state="done", submitted=True, doi="10.5281/zenodo.123")
+
+
+class TestDeposits(unittest.TestCase):
+    def test_publish(self):
+        client = Mock()
+        client.request.side_effect = [DRAFT, FILE, READY, {}, DONE]
+        self.assertEqual(publish(client, "VCL", META, DATA, None), DONE["doi"])
+        self.assertEqual([c.args[0] for c in client.request.call_args_list],
+                         ["POST", "PUT", "GET", "POST", "GET"])
+
+    def test_resume(self):
+        client = Mock()
+        client.request.side_effect = [READY, {}, DONE]
+        publish(client, "VCL", META, DATA, READY)
+        self.assertEqual(client.request.call_count, 3)
+        client.reset_mock()
+        self.assertEqual(publish(client, "VCL", META, DATA, DONE), DONE["doi"])
+        client.request.assert_not_called()
+
+    def test_wrong_account(self):
+        client = Mock()
+        client.request.return_value = [DONE]
+        with self.assertRaises(ValueError):
+            existing(client)
+        client.request.return_value = [dict(DONE, doi=DOI)]
+        self.assertEqual(len(existing(client)), 1)
+
+    def test_ambiguous_or_changed(self):
+        for rows in ([DONE, READY], [dict(DONE, metadata=dict(META, version="other"))],
+                     [dict(DRAFT, metadata=dict(META, related_identifiers=[]))]):
+            with self.assertRaises(ValueError):
+                matches(rows, "VCL", META)
+
+    def test_altered_file(self):
+        for files in ([], [FILE, FILE], [dict(FILE, checksum="wrong")], [dict(FILE, filename="other")]):
+            with self.assertRaises(ValueError):
+                verify_file(files, FILE["filename"], DATA)
+
+    def test_no_untrusted_upload_or_ambiguous_retry(self):
+        client = Mock()
+        with self.assertRaises(ValueError):
+            publish(client, "VCL", META, DATA, dict(DRAFT, links={"bucket": "https://invalid.example"}))
+        client.request.assert_not_called()
+        client.request.side_effect = TimeoutError()
+        with self.assertRaises(TimeoutError):
+            publish(client, "VCL", META, DATA, None)
+        self.assertEqual(client.request.call_count, 1)
+
+    def test_dont_count_reservations_or_reuse_collection(self):
+        for record in (READY, dict(DONE, doi=DOI)):
+            client = Mock()
+            client.request.side_effect = [record, {}, record]
+            with self.assertRaises(ValueError):
+                publish(client, "VCL", META, DATA, record)
+
+
+if __name__ == "__main__":
+    unittest.main()
