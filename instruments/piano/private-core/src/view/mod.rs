@@ -21,6 +21,7 @@ pub mod piece;
 pub mod plate;
 pub(crate) mod screen;
 pub mod sheet;
+pub mod stage;
 
 pub use font::Type;
 pub use line::{Area, Point, at};

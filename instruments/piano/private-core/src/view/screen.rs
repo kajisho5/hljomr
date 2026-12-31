@@ -16,6 +16,7 @@ use crate::runtime::taste::{CYCLE, Wave};
 use crate::runtime::wire::News;
 use crate::view::parts::{Face, HEAD, Heard, Kind, MARGIN, Mood, Paper, Pose, Typing};
 use crate::view::piece::{Change, Key, Phase, Piece, Sound, Touch, far};
+use crate::view::stage::Stage;
 use crate::view::sheet::{DARK, GROUND, HINT, INK, LIGHT, NAME, Side, THIN, Theme};
 
 const LONG: f64 = 200.0; // dragging this far moves it from end to end
@@ -140,8 +141,11 @@ fn zoom_for(face: &Face, foot: f32, width: f32, height: f32) -> f32 {
 
 impl Screen {
     /// The first picture is already the shape after moving
-    pub(crate) fn new(info: &'static PluginInfo, theme: Theme, zoom: f32, values: &[f64]) -> Self {
-        let face = Face::standard(info);
+    pub(crate) fn new(info: &'static PluginInfo, stage: Option<Stage>, theme: Theme, zoom: f32, values: &[f64]) -> Self {
+        let (face, picture) = match stage {
+            Some(Stage { size, spots, piece }) => (Face::staged(info, size, spots), Some(piece)),
+            None => (Face::standard(info), None),
+        };
         let own = natural(&face, 0.0);
         let size = ((own.0 * zoom).ceil() as usize, (own.1 * zoom).ceil() as usize);
         let zoom = zoom * zoom_for(&face, 0.0, own.0, own.1);
@@ -149,7 +153,7 @@ impl Screen {
         let stale = vec![true; face.parts.len() + face.buttons.len() + 1];
         let bar = face.bar.map(Bar::new);
         let tab = Leap::at(face.tab_line(0));
-        let meters = face.meters.iter().map(|meter| (&info.readouts[meter.readout], meter.area)).map(|(r, area)| r.look.gauge(r, area.x1 - area.x0)).collect();
+        let meters = if let Some(picture) = picture { vec![picture] } else { face.meters.iter().map(|meter| (&info.readouts[meter.readout], meter.area)).map(|(r, area)| r.look.gauge(r, area.x1 - area.x0)).collect() };
         let buttons = info.actions.iter().zip(&face.buttons).map(|(action, &area)| Button::new(action.name, action.look, action.feel, area)).collect();
         let mut screen = Screen {
             face, width: 0, height: 0, paper: Paper { theme, zoom, shift: at(0.0, 0.0) }, poses, meters, buttons, pressed: Vec::new(), over: None, page: 0, slide: Spring::new(0.0), tab, taste: None, shown: values.into(), turned: false, stale, hold: None, open: None,
@@ -227,6 +231,19 @@ impl Screen {
 
     /// Lets the meters hear the sound and values that arrived
     pub(crate) fn hear(&mut self, news: &News) {
+        if self.is_staged() {
+            let Some(picture) = self.meters.first_mut() else { return };
+            let [left, right] = &news.sound[1];
+            if !left.is_empty() {
+                picture.hear(&Sound { left, right, rate: news.rate });
+            }
+            for (i, readout) in self.face.info().readouts.iter().enumerate() {
+                if let Reading::Drop { slot, .. } | Reading::Value { slot, .. } = readout.reading {
+                    picture.told(i, &news.shown[slot]);
+                }
+            }
+            return;
+        }
         for (meter, piece) in self.face.meters.iter().zip(&mut self.meters) {
             let sound = |which: usize| Sound { left: &news.sound[which][0], right: &news.sound[which][1], rate: news.rate };
             let ([left, right], rate) = match self.face.info().readouts[meter.readout].reading {
@@ -248,7 +265,16 @@ impl Screen {
             button.hear(&news.shown[action.slot]);
         }
     }
+    /// Does a picture of the product take the place of the standard screen?
+    fn is_staged(&self) -> bool {
+        !self.face.spots.is_empty()
+    }
     fn show_meters(&mut self) {
+        if self.is_staged() {
+            // Below the handles, in the place of the page names, which such a window does not have
+            let marks = self.meters.first().map_or(Vec::new(), |picture| self.paper.draw(|to| picture.draw(to)));
+            return self.canvas.show(1, marks);
+        }
         for (i, piece) in self.meters.iter().enumerate() {
             let marks = self.face.meter(i, &self.paper, &**piece);
             self.canvas.show(2 + self.face.parts.len() + i, marks);
@@ -256,7 +282,7 @@ impl Screen {
     }
     /// Tells a meter that it was touched. Pressing twice in a row puts it back to how it began
     fn touch_meter(&mut self, i: usize, touch: &Touch) {
-        let from = self.face.meter_from(i);
+        let from = if self.is_staged() { at(0.0, 0.0) } else { self.face.meter_from(i) };
         let near = |p: Point| at(p.x - from.x, p.y - from.y);
         if touch.phase == Phase::Down && touch.taps == 2 {
             self.meters[i].reset();
@@ -376,6 +402,7 @@ impl Screen {
                     dial.go(turn, self.shown[part.param] as f32);
                     dial.step(turn, seconds)
                 }
+                Pose::Slide(slide) => slide.step(self.shown[part.param] as f32, held == Some(part.param), seconds),
                 Pose::Latch { latch, flip } => {
                     (flip.on, flip.down) = (self.shown[part.param] >= 0.5, self.hold == Some(Hold::Press(i)));
                     latch.step(flip, seconds)
@@ -428,6 +455,12 @@ impl Screen {
             }
             self.unroll();
             moving |= went;
+        }
+        if self.is_staged()
+            && let Some(picture) = self.meters.first_mut()
+        {
+            let values: Vec<f32> = self.face.spots.iter().zip(&self.face.parts).map(|(_, part)| self.shown[part.param] as f32).collect();
+            picture.turned(&values);
         }
         if !self.meters.is_empty() {
             self.meters.iter_mut().for_each(|piece| {
@@ -624,9 +657,12 @@ impl Screen {
         if let Some(on) = self.bar.as_ref().and_then(|bar| bar.spot(p)) {
             return Some(Hold::Bar(on));
         }
+        let part = self.is_staged().then(|| self.hit(p)).flatten(); // the handles lie on the picture
         let other = || self.face.tab(p).map(Hold::Page).or_else(|| self.face.over(p).map(Hold::Meter)).or_else(|| self.face.button(p).map(Hold::Button));
-        other().or_else(|| {
-            let part = self.hit(p)?;
+        if part.is_none() && let Some(other) = other() {
+            return Some(other);
+        }
+        part.or_else(|| self.hit(p)).and_then(|part| {
             if !matches!(self.face.parts[part].kind, Kind::Knob | Kind::Turn) || self.face.is_label(part, p) {
                 return Some(Hold::Press(part));
             }
@@ -665,6 +701,11 @@ impl Screen {
                 self.turn_to(param, to, acts);
             }
         }
+        if let (Pose::Slide(slide), Some(spot)) = (&self.poses[part], self.face.spots.get(part)) {
+            exact = spot.at(touch.at);
+            let to = slide.snapped(exact);
+            self.turn_to(param, to, acts);
+        }
         self.hold = Some(Hold::Drag { part, last: touch.at, exact });
     }
 
@@ -677,6 +718,9 @@ impl Screen {
             let near = |p: Point| at(p.x - from.x, p.y - from.y);
             exact = dial.pull(turn, &fit, (near(last), near(touch.at)), exact, long as f32, touch.fine);
             dial.snapped(turn, exact)
+        } else if let (Pose::Slide(slide), Some(spot)) = (&self.poses[part], self.face.spots.get(part)) {
+            exact = (exact + spot.along(last, touch.at) * if touch.fine { FINE } else { 1.0 }).clamp(0.0, 1.0);
+            slide.snapped(exact)
         } else {
             let moved = f64::from(touch.at.x - last.x - (touch.at.y - last.y));
             exact = (exact + moved / long * if touch.fine { FINE } else { 1.0 }).clamp(0.0, 1.0);
@@ -1148,9 +1192,9 @@ impl Grid {
 
 /// Drawing without opening a window
 impl Screen {
-    pub(crate) fn of(info: &'static PluginInfo, look: &Look, values: &[f64]) -> Self {
+    pub(crate) fn of(info: &'static PluginInfo, stage: Option<Stage>, look: &Look, values: &[f64]) -> Self {
         let zoom = if look.zoom.is_finite() { look.zoom.clamp(0.5, 4.0) } else { 1.0 };
-        Screen::new(info, if look.dark == 0 { LIGHT } else { DARK }, zoom, values)
+        Screen::new(info, stage, if look.dark == 0 { LIGHT } else { DARK }, zoom, values)
     }
 
     /// Opens the requested page and list, in the shape after moving

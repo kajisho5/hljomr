@@ -11,6 +11,14 @@ name = "keisan-grand"
 version = "0.0.0"
 dependencies = [
  "grand-engine",
+ "keisan-window",
+ "volund",
+]
+
+[[package]]
+name = "keisan-window"
+version = "0.1.0"
+dependencies = [
  "volund",
 ]
 

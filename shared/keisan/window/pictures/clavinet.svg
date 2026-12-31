@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400">
+<g data-m="string @150.0,196.0 @548.0,196.0 9">
+</g>
+<path d="M144.0 210.0L150.0 196.0L156.0 210.0Z" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<path d="M542.0 210.0L548.0 196.0L554.0 210.0Z" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<path d="M130.0 212.0L564.0 212.0" fill="none" stroke="#111" stroke-width="3"/>
+<g data-m="press @360.0,285.0 -1.7">
+<path d="M90.0 270.0L452.0 270.0L452.0 284.0L90.0 284.0Z" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<path d="M351.0 302.0L360.0 285.0L369.0 302.0Z" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<path d="M90.0 270.0L90.0 284.0M214.0 270.0L214.0 284.0" fill="none" stroke="#111" stroke-width="1.1"/>
+<path d="M90.0 268.0L214.0 268.0L214.0 273.0L90.0 273.0Z" fill="#111"/>
+</g>
+<path d="M150.0 284.0L160.0 284.0L160.0 286.0L150.0 286.0Z" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<g data-m="raise 0 -4">
+<path d="M176.0 270.0L176.0 218.0" fill="none" stroke="#111" stroke-width="2.6"/>
+<path d="M183.0 212.0L182.6 214.3L181.5 216.3L179.8 217.9L177.7 218.8L175.4 219.0L173.2 218.4L171.3 217.2L169.8 215.3L169.1 213.2L169.1 210.8L169.8 208.7L171.3 206.8L173.2 205.6L175.4 205.0L177.7 205.2L179.8 206.1L181.5 207.7L182.6 209.7Z" fill="#111" stroke="#111" stroke-width="1.8"/>
+</g>
+<path d="M166.0 180.0L186.0 180.0L186.0 188.0L166.0 188.0Z" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<path d="M300.0 212.0L330.0 212.0L330.0 232.0L300.0 232.0Z" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<path d="M360.0 212.0L390.0 212.0L390.0 232.0L360.0 232.0Z" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<path d="M512.0 186.0L513.1 189.3L513.8 192.7L514.0 196.0L513.8 199.3L513.1 202.7L512.0 206.0" fill="none" stroke="#111" stroke-width="3"/>
+<path d="M517.0 186.0L518.1 189.3L518.8 192.7L519.0 196.0L518.8 199.3L518.1 202.7L517.0 206.0" fill="none" stroke="#111" stroke-width="3"/>
+<path d="M522.0 186.0L523.1 189.3L523.8 192.7L524.0 196.0L523.8 199.3L523.1 202.7L522.0 206.0" fill="none" stroke="#111" stroke-width="3"/>
+<path d="M527.0 186.0L528.1 189.3L528.8 192.7L529.0 196.0L528.8 199.3L528.1 202.7L527.0 206.0" fill="none" stroke="#111" stroke-width="3"/>
+<path d="M532.0 186.0L533.1 189.3L533.8 192.7L534.0 196.0L533.8 199.3L533.1 202.7L532.0 206.0" fill="none" stroke="#111" stroke-width="3"/>
+<path d="M537.0 186.0L538.1 189.3L538.8 192.7L539.0 196.0L538.8 199.3L538.1 202.7L537.0 206.0" fill="none" stroke="#111" stroke-width="3"/>
+<g data-k="touch @112.0,256.0 @112.0,124.0 @112.0,86.0 middle 0">
+</g>
+<g data-k="volund.output @396.0,338.0 @508.0,338.0 @396.0,362.0 left 0">
+</g>
+<g data-k="room @560.0,338.0 @692.0,338.0 @560.0,362.0 left 0">
+</g>
+<g data-k="ring @60.0,338.0 @280.0,338.0 @60.0,362.0 left 0">
+</g>
+</svg>

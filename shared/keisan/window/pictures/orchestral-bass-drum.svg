@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400">
+<path d="M262.0 130.0L350.0 130.0L350.0 292.0L262.0 292.0Z" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<path d="M350.0 130.0L350.0 292.0" fill="none" stroke="#111" stroke-width="2.6"/>
+<g data-m="skin @262.0,211.0 81 22 v">
+</g>
+<path d="M258.0 126.0L268.0 126.0L268.0 296.0L258.0 296.0Z" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<path d="M345.0 126.0L355.0 126.0L355.0 296.0L345.0 296.0Z" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<path d="M268.0 152.0L345.0 152.0" fill="none" stroke="#111" stroke-width="1.1"/>
+<path d="M268.0 190.0L345.0 190.0" fill="none" stroke="#111" stroke-width="1.1"/>
+<path d="M268.0 228.0L345.0 228.0" fill="none" stroke="#111" stroke-width="1.1"/>
+<path d="M268.0 266.0L345.0 266.0" fill="none" stroke="#111" stroke-width="1.1"/>
+<path d="M280.0 296.0L240.0 312.0M332.0 296.0L372.0 312.0" fill="none" stroke="#111" stroke-width="2.6"/>
+<g data-m="swing @158.0,262.0 -1">
+<path d="M250.0 208.0L158.0 262.0" fill="none" stroke="#111" stroke-width="2.6"/>
+<path d="M259.0 212.0L258.6 215.0L257.4 217.9L255.5 220.5L253.0 222.7L250.0 224.4L246.5 225.5L242.9 226.0L239.2 225.8L235.7 225.0L232.5 223.6L229.7 221.6L227.4 219.2L225.9 216.5L225.1 213.5L225.1 210.5L225.9 207.5L227.4 204.8L229.7 202.4L232.5 200.4L235.7 199.0L239.2 198.2L242.9 198.0L246.5 198.5L250.0 199.6L253.0 201.3L255.5 203.5L257.4 206.1L258.6 209.0Z" fill="#fff" stroke="#111" stroke-width="1.8"/>
+</g>
+<path d="M225.0 172.0L232.0 178.0L225.0 184.0" fill="none" stroke="#888" stroke-width="1.6"/>
+<g data-k="touch @120.0,178.0 @220.0,178.0 @120.0,132.0 left 0">
+</g>
+<g data-k="volund.output @396.0,338.0 @508.0,338.0 @396.0,362.0 left 0">
+</g>
+<g data-k="room @560.0,338.0 @692.0,338.0 @560.0,362.0 left 0">
+</g>
+<g data-k="ring @60.0,338.0 @280.0,338.0 @60.0,362.0 left 0">
+</g>
+</svg>

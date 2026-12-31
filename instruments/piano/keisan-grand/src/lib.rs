@@ -2,16 +2,31 @@
 #![forbid(unsafe_code)]
 
 use grand_engine::Grand;
+use keisan_window::Fingers;
 use volund::prelude::*;
 
 volund::params!();
 
-#[derive(Default)]
 struct KeisanGrand {
     grand: Grand,
     held: Channels,
     owners: Channels, // 鳴っている音を弾いたチャンネル
+    fingers: Fingers, // 画面の図へ送る、いま弾いた鍵
 }
+
+impl Default for KeisanGrand {
+    fn default() -> Self {
+        KeisanGrand {
+            grand: Grand::default(),
+            held: Channels::default(),
+            owners: Channels::default(),
+            fingers: Fingers::new(KEYS),
+        }
+    }
+}
+
+/// 鳴る鍵の範囲
+const KEYS: (u8, u8) = (21, 108);
 
 /// 鍵ごとの、16 チャンネルの印
 struct Channels([u16; 88]);
@@ -28,6 +43,10 @@ fn index(key: u8) -> Option<usize> {
 impl Effect for KeisanGrand {
     type Params = Params;
     const PHYSICAL_PEDAL: bool = true;
+    const STAGE: Option<fn() -> volund::view::stage::Stage> = Some(|| {
+        let picture = include_str!("../../../../shared/keisan/window/pictures/piano.svg");
+        keisan_window::open(picture, KEYS)
+    });
 
     fn prepare(&mut self, _: &Params, s: &Setup) {
         self.grand.prepare(s.rate);
@@ -35,6 +54,7 @@ impl Effect for KeisanGrand {
     fn reset(&mut self) {
         // 鍵とペダルは、離した状態から始まる。VOLUND も、このときに忘れる
         self.grand.reset();
+        self.fingers.cut(None, None);
         (self.held, self.owners) = Default::default();
     }
     fn control(&mut self, p: &Params, _: &Context) {
@@ -55,9 +75,11 @@ impl Effect for KeisanGrand {
                 self.owners.0[i] | bit
             };
             self.held.0[i] |= bit;
+            self.fingers.on(note.key, note.force, note.channel);
             self.grand
                 .note_on(note.key, note.force, (p.touch.now() * 0.01).exp2());
         } else if self.held.0[i] & bit != 0 {
+            self.fingers.off(note.key, note.channel);
             // 同じ鍵を、ほかのチャンネルがまだ押さえていれば、離さない
             self.held.0[i] &= !bit;
             if self.held.0[i] == 0 {
@@ -67,6 +89,7 @@ impl Effect for KeisanGrand {
     }
     /// 強制的に音を止める知らせ。そのチャンネルだけが鳴らしている弦を止める
     fn cut(&mut self, channel: Option<u8>, key: Option<u8>) {
+        self.fingers.cut(channel, key);
         let mask = channel.map_or(u16::MAX, |channel| {
             1u16.checked_shl(channel.into()).unwrap_or(0)
         });
@@ -85,7 +108,8 @@ impl Effect for KeisanGrand {
             }
         }
     }
-    fn process(&mut self, _: &Params, b: &mut Block) {
+    fn process(&mut self, p: &Params, b: &mut Block) {
+        b.show(&p.played, self.fingers.show());
         let mut out = [[0.0; 32]; 2];
         let n = b.frames();
         self.grand.next(n, &mut out);

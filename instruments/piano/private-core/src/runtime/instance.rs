@@ -26,11 +26,12 @@ use std::sync::{Arc, Mutex, MutexGuard, Once, PoisonError};
 pub(crate) struct Product {
     pub info: &'static PluginInfo,
     pub create: fn() -> Fresh,
+    pub stage: Option<fn() -> crate::view::stage::Stage>,
 }
 
 impl Product {
     pub(crate) const fn of<E: Effect>() -> Self {
-        Product { info: E::Params::INFO, create: make::<E> }
+        Product { info: E::Params::INFO, create: make::<E>, stage: if crate::glue::WINDOW { E::STAGE } else { None } }
     }
 }
 
@@ -204,6 +205,9 @@ impl Instance {
     /// A window begins to watch the sound and the values. None for a product with no values to show in the window
     pub(crate) fn watch(&self) -> Option<Watch> {
         self.wire.as_ref().map(Watch::new)
+    }
+    pub(crate) fn stage(&self) -> Option<crate::view::stage::Stage> {
+        self.product.stage.map(|open| open())
     }
     pub(crate) fn info(&self) -> &'static PluginInfo {
         self.product.info

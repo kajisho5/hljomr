@@ -14,6 +14,21 @@ WORDS = {
     "pluck": "弦を弾いて", "strike": "打って", "cycle": "弓・息・ふいごで",
 }
 
+# 画面の図を動かすために、窓へ送るもの（shared/keisan/window）
+SEEN = '''
+[[readout]]
+id   = "sound"
+name = "Sound"
+kind = "output"
+
+[[readout]]
+id   = "played"
+name = "Played"
+kind = "value"
+min  = 0
+max  = 2097152
+'''
+
 def knob(name, title, text, low, high, start):
     return (f'\n[[param]]\nid      = "{name}"\nname    = "{title}"\nhelp    = "{text}"\n'
             f'unit    = "%"\nmin     = {low:.1f}\nmax     = {high:.1f}\ndefault = {start:.1f}\n')
@@ -68,7 +83,8 @@ layouts = ["stereo"]
 output = true
 ''' + knob("touch", "Touch", "強弱の付き方。下げると軽く弾いても強い音が出て、上げると弱い音を出しやすい", -100, 100, 0)
       + knob(extra, title, note, 0 if held else 10, 200, 100 if usual(text) else 0)
-      + knob("room", "Room", "部屋の響きの量。0 で楽器だけの音になる", 0, 200, 60))
+      + knob("room", "Room", "部屋の響きの量。0 で楽器だけの音になる", 0, 200, 60)
+      + SEEN)
     write(here / "Cargo.toml", f'''[package]
 name = "keisan-{folder}"
 edition = "2024"
@@ -80,6 +96,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 keisan-engine = {{ path = "{up("shared/keisan")}" }}
+keisan-window = {{ path = "{up("shared/keisan/window")}" }}
 volund = {{ path = "{up("instruments/piano/private-core")}" }}
 
 [profile.release]
@@ -91,6 +108,7 @@ strip = "symbols"
     code = (Path(__file__).parent / "plugin.rs").read_text()
     write(here / "src/lib.rs", code
           .replace("SETTING", os.path.relpath(source, here / "src"))
+          .replace("PICTURE", os.path.relpath(Path(__file__).parent / f"window/pictures/{folder}.svg", here / "src"))
           .replace("EXTRA", extra))
 
 if __name__ == "__main__":

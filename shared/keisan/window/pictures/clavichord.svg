@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400">
+<g data-m="string @150.0,170.0 @548.0,170.0 9">
+</g>
+<path d="M144.0 184.0L150.0 170.0L156.0 184.0Z" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<path d="M542.0 184.0L548.0 170.0L554.0 184.0Z" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<path d="M130.0 186.0L564.0 186.0" fill="none" stroke="#111" stroke-width="3"/>
+<g data-m="press @300.0,285.0 -1.7">
+<path d="M90.0 270.0L470.0 270.0L470.0 284.0L90.0 284.0Z" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<path d="M291.0 302.0L300.0 285.0L309.0 302.0Z" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<path d="M90.0 270.0L90.0 284.0M214.0 270.0L214.0 284.0" fill="none" stroke="#111" stroke-width="1.1"/>
+<path d="M90.0 268.0L214.0 268.0L214.0 273.0L90.0 273.0Z" fill="#111"/>
+</g>
+<g data-m="raise 0 -4">
+<path d="M446.0 214.0L454.0 214.0L454.0 270.0L446.0 270.0Z" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<path d="M443.0 214.0L450.0 176.0L457.0 214.0Z" fill="#111"/>
+</g>
+<path d="M160.0 158.0L165.6 159.5L170.9 160.4L176.0 160.9L180.9 160.9L185.5 160.4L189.9 159.5L194.0 158.0" fill="none" stroke="#111" stroke-width="3"/>
+<path d="M160.0 164.0L165.6 165.5L170.9 166.4L176.0 166.9L180.9 166.9L185.5 166.4L189.9 165.5L194.0 164.0" fill="none" stroke="#111" stroke-width="3"/>
+<path d="M160.0 170.0L165.6 171.5L170.9 172.4L176.0 172.9L180.9 172.9L185.5 172.4L189.9 171.5L194.0 170.0" fill="none" stroke="#111" stroke-width="3"/>
+<g data-k="touch @112.0,256.0 @112.0,124.0 @112.0,86.0 middle 0">
+</g>
+<g data-k="volund.output @396.0,338.0 @508.0,338.0 @396.0,362.0 left 0">
+</g>
+<g data-k="room @560.0,338.0 @692.0,338.0 @560.0,362.0 left 0">
+</g>
+<g data-k="ring @60.0,338.0 @280.0,338.0 @60.0,362.0 left 0">
+</g>
+</svg>
