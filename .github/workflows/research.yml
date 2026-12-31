@@ -20,6 +20,7 @@ jobs:
           python3 tools/test_zenodo.py
           python3 tools/zenodo_register.py
           python3 docs/disclosure/I-073/verify.py
+          python3 tools/check_designs.py
       - name: Check new manifests and protect earlier records
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -105,6 +106,20 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
         run: python3 compare.py target/release/hljomr-voices > "$RUNNER_TEMP/extra.csv"
+      - name: Check instrument identity on equal inputs
+        env:
+          OPENBLAS_NUM_THREADS: 1
+        run: |
+          python3 test_identity.py
+          python3 identity.py target/release/hljomr-voices > "$RUNNER_TEMP/identity.csv"
+      - name: Check violin strokes and piano felt responses
+        shell: bash
+        env:
+          OPENBLAS_NUM_THREADS: 1
+        run: |
+          set -eo pipefail
+          (cd ../../instruments/violin && cargo run --release --locked --offline --example probe | python3 measure.py > "$RUNNER_TEMP/violin.csv")
+          (cd ../../instruments/piano/physics && cargo run --release --locked --offline --example felt | python3 examples/felt.py > "$RUNNER_TEMP/felt.csv")
       - name: Check maximum touch before output protection
         run: |
           cargo run --locked --offline --release --example grid > "$RUNNER_TEMP/grid.csv"

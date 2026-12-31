@@ -2,6 +2,8 @@
 
 日本語 · [English](README.md) · [Apache-2.0](LICENSE)
 
+[全100楽器の設計・比較実験案](docs/disclosure/I-074/) · [米国特許19件の調査範囲](docs/disclosure/I-074/prior-art.md)
+
 [100種類の楽器と設計案](instruments/README.ja.md) · [9つの編成例](ensembles/README.ja.md) · [計算式と比較手順](docs/acoustics/) · [設計資料の公開履歴](docs/disclosure/)
 
 [100楽器の個別DOI一覧](docs/disclosure/I-073/) · [CSV](docs/disclosure/I-073/instruments.csv) · [BibTeX](docs/disclosure/I-073/instruments.bib) · [全体のDOI](https://doi.org/10.5281/zenodo.25823373) · [ピアノ物理モデルのDOI](https://doi.org/10.5281/zenodo.25824796)
