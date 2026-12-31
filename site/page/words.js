@@ -5,6 +5,7 @@ const EN={
   "n3":"Plugins",
   "n4":"With AI",
   "n5":"Play it",
+  "z1":"Archived on Zenodo. It is an earlier model, not the sound you hear on this page.",
   "h":"100 instruments,<br>no recordings",
   "hp":"HLJOMR is open source in Rust that calculates how instruments make sound. Your own device is working out everything you hear on this page.",
   "hb":"Play a sound",

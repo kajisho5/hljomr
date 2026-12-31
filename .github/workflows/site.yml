@@ -8,6 +8,7 @@ on:
       - site/**
       - shared/keisan/**
       - instruments/README.md
+      - docs/disclosure/I-073/instruments.csv
       - instruments/*/keisan.rs
       - instruments/piano/keisan-grand/**
       - instruments/piano/private-core/**

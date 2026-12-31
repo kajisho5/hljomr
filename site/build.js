@@ -18,7 +18,8 @@ const engine=wasm('engine','site_engine');
 const kb=String(Math.round(wasm('size','sound_size').length/1000));
 fs.rmSync(out,{recursive:true,force:true});write('engine.wasm',engine);console.log('音の計算だけの大きさ',kb,'KB');
 
-// ---- 楽器の一覧。名前と分類は instruments/README.md、図はプラグインと同じもの、鳴り方は keisan.rs から読む
+// ---- 楽器の一覧。名前と分類は instruments/README.md、図はプラグインと同じもの、鳴り方は keisan.rs、DOI は I-073 から読む
+const DOI={};for(const l of read('docs/disclosure/I-073/instruments.csv').split('\n')){const id=l.match(/\/instruments\/([\w-]+)\//)?.[1];if(id)DOI[id]=l.match(/,(10\.5281\/zenodo\.\d+),/)[1]}
 const SELF={clavichord:'tangent',clavinet:'tangent','pipe-organ':'wind',piano:'piano'},all=[];let group='';
 for(const l of read('instruments/README.md').split('\n')){
   if(l.startsWith('## '))group=l.slice(3);
@@ -26,7 +27,8 @@ for(const l of read('instruments/README.md').split('\n')){
   const[,en,ja,id]=m;let how=SELF[id];
   if(!how){const s=read(`instruments/${id}/keisan.rs`);how=s.match(/\.\.(pluck|strike|cycle)\(/)?.[1];if(how=='cycle')how=s.match(/\b(BOW|JET|CONE|TUBE|LIP|TONGUE)\b/)?.[1]}
   if(!how)throw Error(`${id}: 鳴り方が読み取れない`);
-  all.push({id,en,ja,group,how,svg:read(`shared/keisan/window/pictures/${id}.svg`)});
+  if(!DOI[id])throw Error(`${id}: DOI がない`);
+  all.push({id,en,ja,group,how,doi:DOI[id],svg:read(`shared/keisan/window/pictures/${id}.svg`)});
 }
 if(all.length!=100||new Set(all.map(o=>o.id)).size!=100)throw Error(`楽器が 100 種類ではない：${all.length}`);
 write('instruments.json','[\n'+all.map(o=>JSON.stringify(o)).join(',\n')+'\n]\n');

@@ -108,7 +108,7 @@ $('stage').onclick=()=>hit();
 every('.hero,.step,.end,.size',s=>s.addEventListener('click',e=>{if(e.target.closest('a,button')||!all.length)return;Sand?.tap(e.clientX,e.clientY);const o=all[at],t=[0,2,4,7,9,12,14,16][Math.min(7,e.clientX/innerWidth*8|0)];hit(Math.min(o.hi,Math.max(o.lo,o.base+t)))}));
 
 // ---- 楽器を選ぶ
-function pick(n,quiet){for(const k of[...lit])light(k,0);for(const t of until.values())clearTimeout(t);until.clear();mine.clear();held.clear();playing=false;at=n;shift=0;const o=all[at];$('who').textContent=$('who2').textContent=name(o);$('how1').textContent=HOW[o.how];board();for(const f of faces)f.stale=true;
+function pick(n,quiet){for(const k of[...lit])light(k,0);for(const t of until.values())clearTimeout(t);until.clear();mine.clear();held.clear();playing=false;at=n;shift=0;const o=all[at];$('who').textContent=$('who2').textContent=name(o);$('how1').textContent=HOW[o.how];$('cited').textContent=ja?`${name(o)}の研究記録`:`${name(o)} research record:`;$('doi').textContent='DOI '+o.doi;$('doi').href='https://doi.org/'+o.doi;$('cite').hidden=false;board();for(const f of faces)f.stale=true;
  every('[data-n]',b=>b.setAttribute('aria-pressed',b.dataset.n==at));if(quiet){if(loud)send(['pick',o.n])}else{send(['pick',o.n]);play()}auto()}
 const button=(o,n)=>{const b=document.createElement('button');b.type='button';b.dataset.n=n;b.textContent=name(o);b.onclick=()=>at==n&&loud?play():pick(n);return b};
 every('.auto',b=>b.onclick=play);every('[data-play]',b=>b.onclick=()=>{if(!all.length)return;const n=all.findIndex(o=>o.id==b.dataset.play);n==at&&loud?play():pick(n);const r=b.getBoundingClientRect();Sand?.tap(r.left+r.width/2,r.top)});
