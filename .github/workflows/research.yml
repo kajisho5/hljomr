@@ -1,0 +1,48 @@
+name: Research
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  disclosure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 tools/test_disclosure.py
+      - name: Check new manifests and protect earlier records
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PUBLIC: ${{ github.event.repository.private == false }}
+        run: |
+          python3 tools/disclosure.py check --base "$BASE"
+          {
+            echo "Repository public at event: $PUBLIC"
+            echo "Checked at $(date -u +%FT%TZ)"
+            echo "[Research snapshot]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_SHA/docs/disclosure)"
+            git diff --name-only --diff-filter=A "$BASE" HEAD -- 'docs/disclosure/*.sha256'
+          } >> "$GITHUB_STEP_SUMMARY"
+  voices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: shared/voices
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --offline --all-targets -- -D warnings
+      - run: cargo test --locked --offline
+      - run: python3 -m pip install numpy
+      - name: Render and check all 98 instruments
+        shell: bash
+        env:
+          OPENBLAS_NUM_THREADS: 1
+        run: cargo run --locked --offline --release -- probe | python3 measure.py > "$RUNNER_TEMP/voices.csv"

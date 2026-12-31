@@ -1,0 +1,10 @@
+[package]
+name = "hljomr-voices"
+edition = "2024"
+rust-version = "1.85"
+version = "0.1.0"
+license = "Apache-2.0"
+publish = false
+
+[profile.test]
+opt-level = 2
