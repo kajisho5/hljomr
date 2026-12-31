@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Bongos",
     base: 68,
     keys: (56, 80),
-    trim: -8.4,
+    trim: -8.3,
     ..strike(
         Strike {
             shape: Shape::Skin {

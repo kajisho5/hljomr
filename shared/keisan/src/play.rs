@@ -20,6 +20,7 @@ pub struct Player {
     rate: f32,
     tone: Option<Tone>,
     open: Vec<Group>,
+    choking: bool,  // 閉じたシンバルを打ったあと、開いて打つまで
     ringing: usize, // つられて鳴る弦が、まだ鳴っている残りの検査回数
     body: Option<Conv>,
     hall: Option<Conv>,
@@ -30,7 +31,7 @@ pub struct Player {
     hall_size: f32,
     pub gain: f32, // 抑える前に掛ける倍率。ふつうは 1
     pub room: f32,
-    pub extra: f32, // 余韻の長さ、またはビブラート。1 が標準
+    pub extra: f32, // 余韻の長さ、またはビブラート。標準の値は Instrument::usual
     pub bend: f32,  // 半音
     pub wheel: f32,
 }
@@ -52,6 +53,7 @@ impl Player {
             rate: 48_000.0,
             tone: None,
             open: Vec::new(),
+            choking: false,
             ringing: 0,
             body: None,
             hall: None,
@@ -62,7 +64,7 @@ impl Player {
             hall_size: ROOM,
             gain: 1.0,
             room: 0.6,
-            extra: 1.0,
+            extra: set.usual(),
             bend: 0.0,
             wheel: 0.0,
         }
@@ -114,6 +116,12 @@ impl Player {
         for key in 0..128 {
             self.silence(key);
         }
+        match &mut self.tone {
+            Some(Tone::Modal(courses)) => courses.iter_mut().for_each(Course::reset),
+            Some(Tone::Cycle(bank)) => bank.reset(),
+            None => {}
+        }
+        self.choking = false;
         self.body
             .iter_mut()
             .chain(&mut self.hall)
@@ -155,13 +163,15 @@ impl Player {
         let force = force + (0.75 - force) * self.set.flat as f32;
         match &mut self.tone {
             Some(Tone::Modal(courses)) => {
-                courses[k - usize::from(low)].held = true;
-                courses[k - usize::from(low)].hit(force, self.rate);
+                let course = &mut courses[k - usize::from(low)];
+                course.held = true;
+                course.hit(force, self.rate);
+                self.choking = course.closed;
             }
             Some(Tone::Cycle(bank)) => bank.on(k, force),
             None => {}
         }
-        self.ringing = usize::from(!self.open.is_empty()) * (8.0 * self.rate) as usize / CHECK;
+        self.ringing = self.after();
     }
     pub fn off(&mut self, key: u8, channel: u8) {
         let k = usize::from(key);
@@ -176,6 +186,31 @@ impl Player {
         if self.held[k] == 0 {
             self.release(k);
         }
+    }
+    /// 弾いた音がどれも止まってから、つられて鳴る弦が消えるまでの検査回数
+    fn after(&self) -> usize {
+        usize::from(!self.open.is_empty()) * (8.0 * self.rate) as usize / CHECK
+    }
+    fn sounding(&self) -> bool {
+        match &self.tone {
+            Some(Tone::Modal(courses)) => courses.iter().any(|c| c.on),
+            Some(Tone::Cycle(bank)) => bank.busy(),
+            None => false,
+        }
+    }
+    /// 鍵を離してから 80 dB 下がるまでの秒数。extra は、これから使う値
+    pub fn tail(&self, extra: f32) -> f64 {
+        const DROP: f64 = 9.21; // ln(10^4)
+        let room = 2.5;
+        let open = if self.open.is_empty() { 0.0 } else { 8.0 };
+        let own = match &self.tone {
+            Some(Tone::Modal(courses)) => {
+                let slowest = courses.iter().map(|c| c.slowest).fold(f64::MAX, f64::min);
+                DROP / slowest * f64::from(extra.clamp(0.05, 2.0))
+            }
+            _ => 1.5,
+        };
+        own + open + room
     }
     fn release(&mut self, k: usize) {
         match &mut self.tone {
@@ -206,6 +241,10 @@ impl Player {
                 self.release(k);
             }
         }
+        if !self.sounding() {
+            hush(&mut self.open);
+            self.ringing = 0;
+        }
     }
     /// 32 サンプルまで
     pub fn next(&mut self, n: usize, out: &mut [[f32; 32]; 2]) {
@@ -235,7 +274,9 @@ impl Player {
                     Some(Tone::Cycle(bank)) => bank.check(),
                     None => {}
                 }
-                if self.ringing > 0 {
+                if self.sounding() {
+                    self.ringing = self.after();
+                } else if self.ringing > 0 {
                     self.ringing -= 1;
                     if self.ringing == 0 {
                         hush(&mut self.open);
@@ -256,10 +297,9 @@ impl Player {
                 // 余韻の量を、減り方の足し引きに直す
                 let ring = 1.0 / self.extra.clamp(0.05, 2.0) - 1.0;
                 // 閉じたシンバルを打つと、開いた音は止まる
-                let choke = courses.iter().any(|c| c.closed && c.held);
                 for c in courses.iter_mut().filter(|c| c.on) {
                     let mut y = [[0.0; 32]; 3];
-                    let choke = if choke && !c.closed {
+                    let choke = if self.choking && !c.closed {
                         60.0 / self.rate
                     } else {
                         0.0

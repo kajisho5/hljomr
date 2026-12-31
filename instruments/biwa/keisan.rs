@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Biwa",
     base: 50,
     keys: (40, 79),
-    trim: 14.6,
+    trim: 14.7,
     ..pluck(
         Pluck {
             point: 0.08,

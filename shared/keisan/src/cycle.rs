@@ -188,6 +188,7 @@ pub struct Bank {
     low: usize,       // tables の先頭の鍵
     tables: Vec<f32>, // [鍵][強さ][SIZE + 3]
     voices: Vec<Voice>,
+    seeds: Vec<u32>,
     first: usize,
     hiss: f32,
     base: f32,
@@ -241,18 +242,20 @@ impl Bank {
             }
         }
         let first = usize::from(keys.0);
-        let voices = (first..=usize::from(keys.1))
-            .map(|key| {
-                let dice = (seed as u32).wrapping_mul(2_654_435_761) ^ (key as u32 * 7919 + 1);
-                Voice::new(dice)
-            })
+        let seeds: Vec<u32> = (first..=usize::from(keys.1))
+            .map(|key| (seed as u32).wrapping_mul(2_654_435_761) ^ (key as u32 * 7919 + 1))
             .collect();
+        let voices = seeds.iter().map(|&seed| Voice::new(seed)).collect();
         Bank {
-            set: *set,
+            set: Cycle {
+                vibrato: set.shake(),
+                ..*set
+            },
             rate: rate as f32,
             low,
             tables,
             voices,
+            seeds,
             first,
             hiss: (1.0 / ear.at(set.noise.hz).max(1.0e-3) * (rate / 48_000.0).sqrt()) as f32,
             base: f32::from(base),
@@ -280,6 +283,12 @@ impl Bank {
             .and_then(|i| self.voices.get_mut(i))
         {
             v.held = false;
+        }
+    }
+    /// 位相と雑音の並びも含めて、最初の状態に戻す
+    pub fn reset(&mut self) {
+        for (v, &seed) in self.voices.iter_mut().zip(&self.seeds) {
+            *v = Voice::new(seed);
         }
     }
     pub fn stop(&mut self, key: usize) {

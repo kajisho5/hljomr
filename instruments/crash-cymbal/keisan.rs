@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Crash Cymbal",
     base: 60,
     keys: (48, 72),
-    trim: 5.3,
+    trim: 5.2,
     ..strike(
         PLATE,
         Body {

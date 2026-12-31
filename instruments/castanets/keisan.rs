@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Castanets",
     base: 86,
     keys: (74, 98),
-    trim: -1.7,
+    trim: -1.9,
     ..strike(
         Strike {
             shape: Shape::Bars(&[

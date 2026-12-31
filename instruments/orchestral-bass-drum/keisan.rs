@@ -4,7 +4,7 @@ Instrument {
     base: 31,
     keys: (24, 43),
     hall: 2.0,
-    trim: -7.8,
+    trim: -7.7,
     ..strike(
         Strike {
             shape: Shape::Skin {

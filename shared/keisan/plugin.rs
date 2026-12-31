@@ -52,8 +52,8 @@ impl Effect for Keisan {
     fn latency(&self, _: &Params) -> usize {
         self.0.latency()
     }
-    fn tail(&self, _: &Params) -> f64 {
-        TAIL
+    fn tail(&self, p: &Params) -> f64 {
+        self.0.tail(p.EXTRA.now() * 0.01)
     }
 }
 

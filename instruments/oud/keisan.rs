@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Oud",
     base: 50,
     keys: (36, 79),
-    trim: 11.0,
+    trim: 10.7,
     ..pluck(
         Pluck {
             strings: &[(0.0, 1.0), (0.06, 0.8)],

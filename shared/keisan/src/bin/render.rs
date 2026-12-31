@@ -37,6 +37,7 @@ fn main() {
         .collect();
     events.sort_by_key(|e| e.0);
     let mut player = Player::new(set);
+    player.extra = get("--extra", set.usual().into()) as f32;
     player.room = get("--room", 0.6) as f32;
     player.gain = get("--gain", 1.0) as f32;
     let start = Instant::now();

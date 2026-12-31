@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Clavichord",
     base: 60,
     keys: (36, 89),
-    trim: 7.1,
+    trim: 7.2,
     ..pluck(
         Pluck {
             strings: &[(0.0, 1.0), (0.03, 0.9)],

@@ -4,7 +4,7 @@ Instrument {
     base: 45,
     keys: (36, 60),
     hall: 3.0,
-    trim: 0.2,
+    trim: 0.3,
     ..strike(
         Strike {
             shape: Shape::Bars(&[

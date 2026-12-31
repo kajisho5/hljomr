@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Tom-tom",
     base: 50,
     keys: (38, 65),
-    trim: -7.9,
+    trim: -7.8,
     ..strike(
         Strike {
             shape: Shape::Skin {

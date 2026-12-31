@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Clash Cymbals",
     base: 60,
     keys: (48, 72),
-    trim: -12.6,
+    trim: -11.0,
     ..strike(
         Strike {
             shape: Shape::Plate {

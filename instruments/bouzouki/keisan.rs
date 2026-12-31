@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Bouzouki",
     base: 55,
     keys: (50, 86),
-    trim: 11.1,
+    trim: 11.0,
     ..pluck(
         Pluck {
             strings: &[(0.0, 1.0), (0.05, 0.8), (12.02, 0.4)],

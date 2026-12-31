@@ -256,3 +256,190 @@ fn channels_hold_the_same_key_separately() {
         }
     });
 }
+fn rms(x: &[[f32; 2]]) -> f64 {
+    let sum: f64 = x.iter().flatten().map(|x| f64::from(x * x)).sum();
+    10.0 * (sum / x.len() as f64 + 1.0e-20).log10()
+}
+#[test]
+fn long_notes_keep_the_open_strings_ringing() {
+    each(|i, name| {
+        let set = &BANK[i].1;
+        if set.open.keys.is_empty() || !matches!(set.sound, Sound::Cycle(_)) {
+            return;
+        }
+        let mut p = player(i, 48_000.0);
+        (p.room, p.extra) = (0.0, 0.0);
+        p.on(set.base, 0.8, 1.0, 0);
+        run(&mut p, 7 * 48_000, 32);
+        let before = rms(&run(&mut p, 24_000, 32));
+        run(&mut p, 48_000, 32);
+        let after = rms(&run(&mut p, 24_000, 32));
+        assert!(
+            (before - after).abs() < 1.0,
+            "{name}：{before:.1} → {after:.1} dB"
+        );
+    });
+}
+#[test]
+fn cut_stops_everything_but_the_room() {
+    each(|i, name| {
+        let mut p = player(i, 48_000.0);
+        p.room = 0.0;
+        p.on(BANK[i].1.base, 1.0, 1.0, 0);
+        run(&mut p, 24_000, 32);
+        p.cut(None, None);
+        run(&mut p, 24_000, 32); // 胴の響きが終わるまで
+        assert_eq!(
+            peak(&run(&mut p, 4800, 32)),
+            0.0,
+            "{name}：止めても鳴っている"
+        );
+    });
+}
+#[test]
+fn a_short_closed_hit_stops_the_open_hat() {
+    let i = BANK.iter().position(|(name, _)| *name == "hi-hat").unwrap();
+    let after = |frames: usize| {
+        let mut p = player(i, 48_000.0);
+        p.room = 0.0;
+        p.on(74, 0.9, 1.0, 0);
+        run(&mut p, 9600, 32);
+        p.off(74, 0);
+        p.on(62, 0.3, 1.0, 0);
+        run(&mut p, frames, 32);
+        p.off(62, 0);
+        run(&mut p, 14_400 - frames, 32);
+        rms(&run(&mut p, 4800, 32))
+    };
+    let (short, long) = (after(960), after(14_400));
+    assert!(
+        (short - long).abs() < 1.0,
+        "短く打つと {short:.1} dB、押さえ続けると {long:.1} dB"
+    );
+}
+#[test]
+fn reset_repeats_the_same_sound() {
+    each(|i, name| {
+        let mut p = player(i, 48_000.0);
+        let mut play = || {
+            p.on(BANK[i].1.base, 0.8, 1.0, 0);
+            let mut all = run(&mut p, 6000, 32);
+            p.off(BANK[i].1.base, 0);
+            all.extend(run(&mut p, 3000, 32));
+            p.reset();
+            all
+        };
+        assert!(play() == play(), "{name}：最初の状態に戻すと、違う音になる");
+    });
+}
+#[test]
+fn vibrato_can_be_added_to_every_sustained_instrument() {
+    each(|i, name| {
+        if !matches!(BANK[i].1.sound, Sound::Cycle(_)) {
+            return;
+        }
+        let play = |extra: f32| {
+            let mut p = player(i, 48_000.0);
+            p.extra = extra;
+            p.on(BANK[i].1.base, 0.8, 1.0, 0);
+            run(&mut p, 48_000, 32)
+        };
+        assert!(
+            play(0.0) != play(2.0),
+            "{name}：Vibrato を動かしても変わらない"
+        );
+    });
+}
+/// 打ち直すと、鳴っていた揺れが land の分だけ弱まる。弱く打ち直して、前の揺れの残りを見る
+#[test]
+fn striking_again_damps_the_ringing_plate() {
+    let i = BANK
+        .iter()
+        .position(|(name, _)| *name == "crash-cymbal")
+        .unwrap();
+    let after = |again: bool| {
+        let mut p = player(i, 48_000.0);
+        p.room = 0.0;
+        p.on(60, 1.0, 1.0, 0);
+        run(&mut p, 24_000, 32);
+        if again {
+            p.on(60, 0.05, 1.0, 0);
+        }
+        run(&mut p, 2400, 32);
+        rms(&run(&mut p, 4800, 32))
+    };
+    let change = after(true) - after(false);
+    assert!(
+        (-3.0..-1.0).contains(&change),
+        "打ち直しで {change:.1} dB。設計は -1.9 dB"
+    );
+}
+/// 太鼓の高さの下がり方が、サンプルレートで変わらない
+#[test]
+fn drum_glide_does_not_depend_on_the_rate() {
+    let i = BANK
+        .iter()
+        .position(|(name, _)| *name == "bass-drum")
+        .unwrap();
+    let crossings = |rate: f64| -> Vec<f64> {
+        let mut p = player(i, rate);
+        p.room = 0.0;
+        p.on(BANK[i].1.base, 1.0, 1.0, 0);
+        let x = run(&mut p, (0.3 * rate) as usize, 32);
+        // 高い音を除いてから、下から上へ 0 を通る時刻を並べる
+        let w = 1.0 - (-std::f64::consts::TAU * 90.0 / rate).exp();
+        let (mut a, mut b, mut c, mut out) = (0.0, 0.0, 0.0, Vec::new());
+        for (t, x) in x.iter().enumerate() {
+            let old = c;
+            a += w * (f64::from(x[0]) - a);
+            b += w * (a - b);
+            c += w * (b - c);
+            if old < 0.0 && c >= 0.0 {
+                out.push(1000.0 * t as f64 / rate);
+            }
+        }
+        out
+    };
+    let (a, b) = (crossings(48_000.0), crossings(192_000.0));
+    // 打った瞬間の細かい揺れを除き、揺れ 1 回の長さで比べる。音が出るまでの遅れには左右されない
+    let [a, b] = [a, b].map(|x| {
+        let x: Vec<f64> = x.into_iter().filter(|t| *t > 5.0).collect();
+        x.windows(2)
+            .take(6)
+            .map(|w| w[1] - w[0])
+            .collect::<Vec<_>>()
+    });
+    let most = a
+        .iter()
+        .zip(&b)
+        .map(|(a, b)| (a / b - 1.0).abs())
+        .fold(0.0, f64::max);
+    assert!(
+        a.len() == 6 && most < 0.04,
+        "ずれ {:.1} %\n{a:.1?}\n{b:.1?}",
+        100.0 * most
+    );
+}
+/// 知らせた長さのあとには、聞こえる音が残っていない
+#[test]
+fn tail_covers_the_longest_ringing() {
+    for name in ["tam-tam", "vibraphone", "zither", "violin", "hi-hat"] {
+        let i = BANK.iter().position(|(one, _)| *one == name).unwrap();
+        for extra in [1.0, 2.0] {
+            let mut p = player(i, 44_100.0);
+            p.extra = extra;
+            let key = BANK[i].1.base;
+            p.on(key, 1.0, 1.0, 0);
+            let first = rms(&run(&mut p, 44_100, 32));
+            p.off(key, 0);
+            let tail = p.tail(extra);
+            assert!((2.0..200.0).contains(&tail), "{name}：{tail:.0} 秒");
+            run(&mut p, (tail * 44_100.0) as usize, 32);
+            let left = rms(&run(&mut p, 4410, 32));
+            assert!(
+                left < first - 60.0,
+                "{name}：{tail:.0} 秒のあとに {left:.1} dB 残る（はじめ {first:.1} dB）"
+            );
+        }
+    }
+}

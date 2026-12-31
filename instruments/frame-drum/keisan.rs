@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Frame Drum",
     base: 45,
     keys: (33, 60),
-    trim: -7.0,
+    trim: -7.1,
     ..strike(
         Strike {
             shape: Shape::Skin {

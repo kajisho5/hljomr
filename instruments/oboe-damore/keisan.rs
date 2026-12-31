@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Oboe d'Amore",
     base: 69,
     keys: (56, 88),
-    trim: 3.1,
+    trim: 3.0,
     ..cycle(
         Cycle {
             source: Source::Cone {

@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Sho",
     base: 76,
     keys: (69, 90),
-    trim: 0.7,
+    trim: 0.6,
     ..cycle(
         Cycle {
             source: Source::Tongue {

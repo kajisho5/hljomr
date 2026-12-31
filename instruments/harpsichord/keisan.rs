@@ -4,7 +4,7 @@ Instrument {
     base: 60,
     keys: (29, 89),
     flat: 0.75,
-    trim: 7.9,
+    trim: 8.1,
     ..pluck(
         Pluck {
             strings: &[(0.0, 1.0), (0.025, 0.85), (12.01, 0.45)],

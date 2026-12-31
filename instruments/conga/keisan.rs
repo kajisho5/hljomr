@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Conga",
     base: 55,
     keys: (43, 67),
-    trim: -7.1,
+    trim: -7.0,
     ..strike(
         Strike {
             shape: Shape::Skin {

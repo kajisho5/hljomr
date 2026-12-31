@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Tam-tam",
     base: 48,
     keys: (36, 60),
-    trim: -13.3,
+    trim: -14.0,
     ..strike(
         Strike {
             shape: Shape::Plate {

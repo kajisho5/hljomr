@@ -4,7 +4,7 @@ Instrument {
     base: 40,
     keys: (28, 67),
     hall: 1.8,
-    trim: -1.0,
+    trim: -0.9,
     ..cycle(
         Cycle {
             bright: (700.0, 2800.0),

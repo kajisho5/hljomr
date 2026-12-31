@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Koto",
     base: 62,
     keys: (43, 93),
-    trim: 15.1,
+    trim: 15.3,
     ..pluck(
         Pluck {
             point: 0.07,

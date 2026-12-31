@@ -5,7 +5,7 @@ Instrument {
     keys: (36, 96),
     flat: 0.9,
     hall: 2.5,
-    trim: -8.5,
+    trim: -8.8,
     ..cycle(
         Cycle {
             source: Source::Jet {

@@ -23,6 +23,18 @@ def write(path, text):
     if not path.is_file() or path.read_text() != text:
         path.write_text(text)
 
+def usual(text):
+    """ふつうに弾くときに揺らす楽器か。揺れの指定がなければ、もとにした種類の値を見る"""
+    find = lambda s: re.search(r"\bvibrato: \(([\d.]+), ([\d.]+), ([\d.]+)\)", s)
+    if "..cycle(" not in text:
+        return True
+    own = find(text)
+    if not own:
+        family = (Path(__file__).parent / "src/family.rs").read_text()
+        name = re.search(r"\b(BOW|JET|CONE|TUBE|LIP|TONGUE)\b", text)[1]
+        own = find(family[family.index(f"pub const {name}: Cycle"):])
+    return float(own[2]) != 0 or float(own[3]) != 0
+
 def make(folder, out):
     source = ROOT / "instruments" / folder / "keisan.rs"
     text = source.read_text()
@@ -55,7 +67,7 @@ layouts = ["stereo"]
 [frame]
 output = true
 ''' + knob("touch", "Touch", "強弱の付き方。下げると軽く弾いても強い音が出て、上げると弱い音を出しやすい", -100, 100, 0)
-      + knob(extra, title, note, 0 if held else 10, 200, 100)
+      + knob(extra, title, note, 0 if held else 10, 200, 100 if usual(text) else 0)
       + knob("room", "Room", "部屋の響きの量。0 で楽器だけの音になる", 0, 200, 60))
     write(here / "Cargo.toml", f'''[package]
 name = "keisan-{folder}"
@@ -79,8 +91,7 @@ strip = "symbols"
     code = (Path(__file__).parent / "plugin.rs").read_text()
     write(here / "src/lib.rs", code
           .replace("SETTING", os.path.relpath(source, here / "src"))
-          .replace("EXTRA", extra)
-          .replace("TAIL", "4.0" if held else "25.0"))
+          .replace("EXTRA", extra))
 
 if __name__ == "__main__":
     out = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "plugins/keisan").resolve()

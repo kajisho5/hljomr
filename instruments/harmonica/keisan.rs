@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Harmonica",
     base: 72,
     keys: (60, 96),
-    trim: -1.6,
+    trim: -1.8,
     ..cycle(
         Cycle {
             source: Source::Tongue {

@@ -119,6 +119,28 @@ pub fn sweep(groups: &mut [Group], quiet: f32) -> bool {
     any
 }
 
+/// はじめの m サンプルだけ fade を掛けて揺らす。触れて弱めている間に使う
+fn touched(
+    groups: &mut [Group],
+    x: &[f32],
+    (ratio, ring, calm): (f32, f32, f32),
+    (m, fade): (usize, f32),
+    y: &mut [[f32; 32]; 3],
+) {
+    if m > 0 {
+        run(groups, &x[..m], (ratio, ring, calm * fade), y);
+    }
+    if m < x.len() {
+        let mut late = [[0.0f32; 32]; 3];
+        run(groups, &x[m..], (ratio, ring, calm), &mut late);
+        for (y, late) in y.iter_mut().zip(&late) {
+            for (y, late) in y[m..x.len()].iter_mut().zip(late) {
+                *y += late;
+            }
+        }
+    }
+}
+
 /// 触れている力。山なりで、面積は 1
 #[derive(Clone, Copy, Default)]
 struct Push {
@@ -180,8 +202,10 @@ pub struct Course {
     grow_set: (f32, f32),
     grown: [f32; BANDS],
     growing: bool,
-    high: f32,      // 張りで上がっている高さ（半音）
-    dice: [u32; 3], // 育つ力、響き線、当たる音。別々に進めるので、区切り方で並びが変わらない
+    high: f32, // 張りで上がっている高さ（半音）
+    seed: u32,
+    pub slowest: f64, // いちばん長く残る揺れの減り方 1/s
+    dice: [u32; 3],   // 育つ力、響き線、当たる音。別々に進めるので、区切り方で並びが変わらない
     pub place: f32,
     pub on: bool,
     pub held: bool,
@@ -496,6 +520,8 @@ impl Course {
             grown: [0.0; BANDS],
             growing: false,
             high: 0.0,
+            seed: 1,
+            slowest: plan.rows.iter().map(|r| r.loss).fold(f64::MAX, f64::min),
             dice: [1, 2, 3],
             place: 0.5,
             on: false,
@@ -547,6 +573,11 @@ impl Course {
         self.on = true;
         self.groups.iter_mut().for_each(|g| g.alive = true);
     }
+    /// 雑音の並びも含めて、最初の状態に戻す
+    pub fn reset(&mut self) {
+        self.stop();
+        self.seed(self.seed);
+    }
     pub fn stop(&mut self) {
         self.groups.iter_mut().for_each(Group::quiet);
         self.push = [Push::default(); 3];
@@ -557,6 +588,7 @@ impl Course {
         self.rest();
     }
     fn seed(&mut self, seed: u32) {
+        self.seed = seed;
         self.dice = [seed, seed ^ 0x5bd1_e995, seed ^ 0x9e37_79b9];
     }
     fn noise(&mut self, who: usize) -> f32 {
@@ -598,33 +630,26 @@ impl Course {
                     *z += dice[band] * self.grown[band] * 0.02 / self.pace.sqrt();
                 }
                 for group in self.groups.iter_mut().filter(|g| g.band == band) {
-                    run(
+                    touched(
                         std::slice::from_mut(group),
                         &z[..n],
                         (ratio, ring, calm),
+                        (m, self.fade),
                         &mut y,
                     );
                 }
             }
         } else {
-            if m > 0 {
-                run(
-                    &mut self.groups,
-                    &x[..m],
-                    (ratio, ring, calm * self.fade),
-                    &mut y,
-                );
-            }
-            if m < n {
-                let mut late = [[0.0f32; 32]; 3];
-                run(&mut self.groups, &x[m..n], (ratio, ring, calm), &mut late);
-                for (y, late) in y.iter_mut().zip(&late) {
-                    y[m..n].copy_from_slice(&late[..n - m]);
-                }
-            }
+            touched(
+                &mut self.groups,
+                &x[..n],
+                (ratio, ring, calm),
+                (m, self.fade),
+                &mut y,
+            );
         }
         self.fading -= m;
-        let slow = 0.0015;
+        let slow = 1.0 - (-0.0015 / self.pace).exp(); // およそ 14 ms
         for i in 0..n {
             let sum = y[0][i] + y[1][i] + y[2][i];
             self.heat += slow * (sum * sum * 2.0 - self.heat);

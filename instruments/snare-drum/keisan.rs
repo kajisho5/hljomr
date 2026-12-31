@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Snare Drum",
     base: 55,
     keys: (43, 67),
-    trim: -10.7,
+    trim: -10.9,
     ..strike(
         Strike {
             shape: Shape::Skin {

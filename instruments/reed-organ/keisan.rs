@@ -4,7 +4,7 @@ Instrument {
     base: 60,
     keys: (36, 89),
     flat: 0.8,
-    trim: -4.6,
+    trim: -4.5,
     ..cycle(
         Cycle {
             source: Source::Tongue {

@@ -91,7 +91,7 @@ pub struct Cycle {
     pub range: f64,               // 弱い音と強い音の差 dB
     pub attack: (f64, f64),       // 立ち上がり ms。弱いとき、強いとき
     pub release: f64,             // ms
-    pub vibrato: (f64, f64, f64), // Hz、セント、強さの揺れ（0〜1）
+    pub vibrato: (f64, f64, f64), // Hz、セント、強さの揺れ（0〜1）。ふつう揺らさない楽器は 0
     pub drift: f64,               // 高さのゆらぎ（セント）
     pub scoop: f64,               // 出だしの高さのずれ（セント）
     pub noise: Noise,
@@ -202,3 +202,27 @@ pub const PLAIN: Body = Body {
     crowd: (400.0, 0.02, 0.2),
     tone: &[(60.0, 0.0), (6000.0, 0.0), (12000.0, -8.0)],
 };
+
+impl Cycle {
+    /// ふつうに弾くとき、音を揺らすか
+    pub fn shaken(&self) -> bool {
+        self.vibrato.1 != 0.0 || self.vibrato.2 != 0.0
+    }
+    /// Vibrato が 100 % のときの揺れ。ふつう揺らさない楽器でも、つまみを上げれば揺れる
+    pub fn shake(&self) -> (f64, f64, f64) {
+        if self.shaken() {
+            self.vibrato
+        } else {
+            (self.vibrato.0, 8.0, 0.5)
+        }
+    }
+}
+impl Instrument {
+    /// 余韻の長さ、またはビブラートの、標準の値
+    pub fn usual(&self) -> f32 {
+        match &self.sound {
+            Sound::Cycle(c) if !c.shaken() => 0.0,
+            _ => 1.0,
+        }
+    }
+}

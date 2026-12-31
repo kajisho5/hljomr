@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Shamisen",
     base: 57,
     keys: (47, 84),
-    trim: 15.0,
+    trim: 15.5,
     ..pluck(
         Pluck {
             point: 0.09,

@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Tsuzumi",
     base: 63,
     keys: (53, 74),
-    trim: -4.9,
+    trim: -5.1,
     ..strike(
         Strike {
             shape: Shape::Skin {

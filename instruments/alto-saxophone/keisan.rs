@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Alto Saxophone",
     base: 63,
     keys: (49, 80),
-    trim: 2.6,
+    trim: 2.5,
     ..cycle(
         Cycle {
             source: Source::Cone {
