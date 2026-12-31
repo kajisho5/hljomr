@@ -81,6 +81,8 @@ pub(super) fn observe(mask: u8, b: &mut Bank, key: u8, voicing: u8, dt: f64, aft
 // at the same level require no further changes.
 #[derive(Default)]
 pub(super) struct Pickup {
+    pub(super) study: f32,
+    pub(super) colour: f32,
     pub(super) quiet: f32,
     base: f32,
     range: f32,
@@ -92,7 +94,9 @@ pub(super) struct Pickup {
 impl Pickup {
     fn target(&self) -> f32 {
         let force = ease((f64::from(self.velocity) - 30.) / 48.) as f32;
-        self.base * (1. - self.range * (0.12 + 0.88 * force)) * (1. - self.quiet * (1. - force))
+        let strong = ease((f64::from(self.velocity) - 68.) / 48.) as f32;
+        let bridge = 1. + self.study * (0.22 + (1.45 + self.colour) * strong);
+        bridge * self.base * (1. - self.range * (0.12 + 0.88 * force)) * (1. - self.quiet * (1. - force))
     }
     fn reset_scale(&mut self, scale: &mut f32) {
         self.goal = self.target();
@@ -109,7 +113,7 @@ impl Pickup {
         }
         let first = self.velocity == 0;
         self.velocity = v;
-        if self.range == 0. && self.quiet == 0. {
+        if self.study == 0. && self.range == 0. && self.quiet == 0. {
             return;
         }
         if first {

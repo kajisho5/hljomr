@@ -6,6 +6,7 @@ How can you check what a model did at a particular point in its development? Eac
 
 | Study | What it contains | Public record |
 | --- | --- | --- |
+| I-067 | [Nocturne Response and Grand](I-067/) · [Cite 100 instruments](I-067/instruments.md) | [Manifest](I-067.sha256) |
 | I-059 | [Defensive publication of the instrument models](I-059/) · [Peak checks](I-059/grid.csv) | [Manifest](I-059.sha256) |
 | I-058 | [Methods, measurements and 100 instruments](I-058/) | [PR 63](https://github.com/kajisho5/hljomr/pull/63) · [Manifest](I-058.sha256) |
 | I-057 | [English listening guides and publication history](I-057/) | [PR 62](https://github.com/kajisho5/hljomr/pull/62) · [Manifest](I-057.sha256) |
@@ -37,7 +38,7 @@ Use a recent GitHub CLI with `gh attestation verify`. Set `rev` to the exact sig
 set -eo pipefail
 rev=$(git rev-parse HEAD)
 python3 tools/disclosure.py audit --ref "$rev" > history.json
-for file in history.json docs/disclosure/I-059.sha256; do
+for file in history.json docs/disclosure/I-*.sha256; do
   gh attestation verify "$file" --repo kajisho5/hljomr \
     --signer-workflow kajisho5/hljomr/.github/workflows/research.yml \
     --source-ref refs/heads/main --source-digest "$rev" --deny-self-hosted-runners

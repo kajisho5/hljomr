@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "Cite the archived version you used and include the instrument ID and source path from the catalog. For Nocturne Response 0.1.0, use its own version DOI."
+title: "HLJOMR — Physical models of 100 musical instruments"
+type: software
+authors:
+  - family-names: Kajiyama
+    given-names: Shogo
+    affiliation: SEVENTHWELL
+repository-code: "https://github.com/kajisho5/hljomr"
+license: Apache-2.0
+abstract: "Rust source, design notes and reproducible tests for 100 musical instruments. The piano and violin have separate engines. The other 98 instruments are single-note research models. Includes Nocturne Response research, an independent offline grand piano model and measurement tables."
+keywords:
+  - physical modeling
+  - musical acoustics
+  - musical instruments
+  - sound synthesis
+  - Rust

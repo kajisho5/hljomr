@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.f32
+*.mid
+*.plate
+*.ports
+*.trace
+*.wav
+*.exe
+*.json

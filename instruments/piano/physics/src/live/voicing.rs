@@ -72,6 +72,9 @@ pub(super) fn project(mask: u8, b: &mut Bank, key: u8, dt: f64) {
 // polarization at the bridge. This is an observation model, not a new force.
 #[derive(Default)]
 pub(super) struct Bloom {
+    pub(super) study: f32,
+    pub(super) lower: f32,
+    pub(super) reference: f32,
     pub(super) prompt: f32,
     pub(super) body: f32,
     pub(super) rest: f32,
@@ -112,6 +115,9 @@ impl Bloom {
         self.clear();
     }
     pub fn clear(&mut self) {
+        if self.study > 0. {
+            self.rest = self.reference;
+        }
         self.level = self.rest;
         self.a = 0.;
         self.b = 0.;
@@ -120,6 +126,14 @@ impl Bloom {
         let strike = ease((f64::from(velocity) - 25.) / 85.) as f32;
         self.a = self.prompt * (0.48 + 0.52 * strike);
         self.b = self.body * (0.66 + 0.34 * strike);
+        if self.study > 0. {
+            let soft = 1. - ease((f64::from(velocity) - 35.) / 41.) as f32;
+            let loud = ease((f64::from(velocity) - 76.) / 41.) as f32;
+            // Rebuild from the configured reference on every strike.
+            self.rest = self.reference * (1. - self.study * (0.26 * soft + 0.09 * loud));
+            self.b *= 1. + self.study * (1.45 * loud - 0.28 * soft);
+            self.b += self.lower * (0.31 * loud - 0.055 * soft);
+        }
     }
     #[inline(always)]
     pub fn read(&mut self) -> f32 {

@@ -4,6 +4,10 @@
 
 These notes follow the grand piano through successive changes to its tone, tuning, microphones and processing cost. Each section describes a particular experiment. Older results refer to earlier versions. Some links lead to a private listening room. The linked source files and measurement tables are public.
 
+## Nocturne Response and Grand
+
+[Experiments 1762–1891](docs/disclosure/I-067/) trace the changes from the released [Nocturne Response 0.1.0](https://doi.org/10.5281/zenodo.25822864) through the 0.2.0 research branch to independent experiments with repeated strikes and soundboard radiation. The [download](https://github.com/kajisho5/hljomr/releases/tag/nocturne-response-v0.1.0) remains at 0.1.0.
+
 ## Research findings
 
 ### Which overtones linger in the treble?

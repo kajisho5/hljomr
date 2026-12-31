@@ -295,15 +295,15 @@ pub(super) fn align(key: &mut Key, a4: u16) {
 // Reduce frequency pulling by the shared bridge at the fundamental only.
 // Keep its radiation and retain the reciprocal higher-mode coupling.
 // Rescale the static reaction for the reduced return path.
-pub(super) fn stabilize(b: &mut Bank) {
-    const RETURN: f32 = 0.01;
+pub(super) fn stabilize(b: &mut Bank, extra: f32) {
+    let feedback = 0.01 + extra;
     for i in [0, super::K] {
-        b.correction -= (1. - RETURN) * b.bridge[i] * b.contact[i] / b.spring[i];
-        b.contact[i] *= RETURN;
+        b.correction -= (1. - feedback) * b.bridge[i] * b.contact[i] / b.spring[i];
+        b.contact[i] *= feedback;
     }
     if b.side.return_gain != 0. {
-        b.correction -= (1. - RETURN) * b.side.return_gain * b.side.load[0] / b.side.g[0];
-        b.side.load[0] *= RETURN;
+        b.correction -= (1. - feedback) * b.side.return_gain * b.side.load[0] / b.side.g[0];
+        b.side.load[0] *= feedback;
     }
     // The orthogonal and EXP57 auxiliary oscillators also radiate near f0.
     b.side.g[1] = b.spring[0];

@@ -4,6 +4,8 @@
 
 [100種類の楽器と設計案](instruments/README.ja.md) · [9つの編成例](ensembles/README.ja.md) · [計算式と比較手順](docs/acoustics/) · [設計資料の公開履歴](docs/disclosure/)
 
+[Nocturne Response 0.1.0 配布版](https://github.com/kajisho5/hljomr/releases/tag/nocturne-response-v0.1.0) · [配布版のDOI](https://doi.org/10.5281/zenodo.25822864) · [Mac署名・公証の対象](instruments/piano/nocturne-response/MAC-SIGNING.md) · [ピアノ実験1762〜1891](docs/disclosure/I-067/) · [100楽器の引用索引](docs/disclosure/I-067/instruments.md)
+
 HLJOMR（ヒョームル）は、楽器が音を生み出す仕組みをRustで再現する研究プロジェクトです。名前は古ノルド語で音や旋律を意味する [hljómr](https://oldnorsedictionary.com/home/word/hljomr) に由来します。最初の楽器は88鍵のグランドピアノ **Nocturne Lab** です。
 
 [防衛的公開 I-059](docs/disclosure/I-059/) では弦間の振動伝達、管内圧とベル放射、打撃・撥弦の接触時間、ピアノのフェルト損失を記録しています。98楽器の最大強度・48 kHz・単音2秒間の7,154条件で、保護前の出力上限超過は138件から0件になりました。実器音域外も含む数値検査です。

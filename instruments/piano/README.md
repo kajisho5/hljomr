@@ -4,6 +4,12 @@
 
 When a piano hammer hits a string, the vibration travels through the bridge to the soundboard. Other strings can start to ring even when nobody touches their keys. This project studies how those interactions change the sound of a note, a chord and the silence after you release the keys.
 
+## Choose a version
+
+- [Nocturne Response 0.1.0](https://github.com/kajisho5/hljomr/releases/tag/nocturne-response-v0.1.0) is the public VST3 and CLAP release, with AU on macOS. [Cite this version](https://doi.org/10.5281/zenodo.25822864).
+- [Response 0.2.0](nocturne-response/) is a research build that shares the same plugin IDs. Use a separate test environment. Runway signed and notarized a specific [Mac build](nocturne-response/MAC-SIGNING.md).
+- [Grand](grand-experiment/) is an offline piano experiment. See the [experiment guide](../../docs/disclosure/I-067/) for the source and measurements behind each result.
+
 ## Compare hammer felt
 
 The [felt experiment](../../docs/disclosure/I-059/#grand-piano) compares the same strike with and without rate-dependent compression loss. The default keyboard is unchanged.

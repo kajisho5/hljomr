@@ -1,0 +1,129 @@
+[plugin]
+id = "com.seventh-well.nocturne-response"
+name = "Nocturne Response"
+version = "0.2.0"
+summary = "88鍵の連成、ハンマーと響板を演奏時に計算するピアノ"
+features = ["synthesizer"]
+[maker]
+name = "Nocturne Research"
+code = "NctR"
+[formats]
+build = ["clap", "vst3", "au"]
+[frame]
+output = true
+
+[[param]]
+id = "felt"
+name = "Felt"
+help = "次の打鍵から、ハンマーのフェルトを柔らかく、または硬くします。"
+min = -100
+max = 100
+default = 0
+unit = "%"
+[[param]]
+id = "wear"
+name = "String wear"
+help = "高い部分音ほど早く減衰します。設定変更後も弦の振動は保ちます。"
+min = 0
+max = 100
+default = 0
+unit = "%"
+smooth_ms = 0
+[[param]]
+id = "action"
+name = "Mechanism"
+help = "鍵の底付き、ダンパーとペダルが戻る音の大きさです。"
+min = 0
+max = 100
+default = 25
+unit = "%"
+[[param]]
+id = "pitch"
+name = "A4"
+help = "基準音を切り替えます。変更時には音源を再準備します。"
+steps = ["440 Hz","442 Hz"]
+default = "440 Hz"
+restart = true
+automate = false
+[[param]]
+id = "soft"
+name = "Soft pedal"
+help = "踏み込むと次の打鍵からハンマーの力が弱まります。"
+min = 0
+max = 100
+default = 0
+unit = "%"
+[[param]]
+id = "hold"
+name = "Sostenuto"
+help = "オンにした時に押されていた鍵だけを保ちます。"
+steps = ["Off","On"]
+default = "Off"
+[[param]]
+id = "capsule"
+name = "Microphone"
+help = "振動板の固有振動と損失を選びます。Direct は原音です。"
+steps = ["Direct","Condenser","Dynamic","Ribbon"]
+default = "Direct"
+[[param]]
+id = "drive"
+name = "Preamp"
+help = "前置増幅段の非線形性を増やします。ゼロで素通しです。"
+min = 0
+max = 100
+default = 0
+unit = "%"
+
+[[param]]
+id = "voicing"
+name = "Voicing"
+help = "Stage は打弦・弦の損失・胴の応答を再設計。Player はさらに初期反射を追加。Release は離鍵、Touch は強弱と倍音も変更。Room はさらに初期反射を追加。Balance は Touch の低中域と強打を再調整。"
+steps = ["Original","Even","Refined","Release","Touch","Room","Balance","Stage","Player"]
+default = "Stage"
+restart = true
+automate = false
+
+[[param]]
+id = "resonance"
+name = "Resonance"
+help = "Stage / Player 専用。Off は旧版、Pair は複弦のずれ、Coupled は駒の戻りとダンパーの接触も変更します。"
+steps = ["Off","Pair","Coupled"]
+default = "Off"
+restart = true
+automate = false
+
+[[param]]
+id = "body"
+name = "Body"
+help = "Stage または Player で Resonance が Pair のときに有効。Strings は第2・第3部分音の減衰と連成、Timber はさらに上位部分音の放射を変更します。"
+steps = ["Classic","Strings","Timber"]
+default = "Classic"
+restart = true
+automate = false
+
+[[param]]
+id = "bridge"
+name = "Bridge"
+help = "Stage / Player の Pair + Timber 用。Modal は弦の損失、Field はさらに放射とフェルトの回復を変更。停止中に選択。"
+steps = ["Off","Modal","Field"]
+default = "Off"
+restart = true
+automate = false
+
+[[param]]
+id = "history"
+name = "History"
+help = "Stage / Player、Pair、Timber、Field で有効。打鍵の履歴、弦、放射、ダンパーを個別に試すか Live を選択。停止中に変更。"
+steps = ["Off","Felt","Course","Plate","Pedal","Live"]
+default = "Off"
+restart = true
+automate = false
+
+[[param]]
+id = "duplex"
+name = "Duplex"
+help = "Stage / Player、Pair、Timber、Field、History Live 専用。第4〜6部分音を質量の異なる副振動に連成します。停止中に変更。"
+steps = ["Off","On"]
+default = "Off"
+restart = true
+automate = false
