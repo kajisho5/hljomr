@@ -58,9 +58,12 @@ fn pattern(name: &str, k: u8) -> (Vec<Event>, u32, u8, u32) {
             push(150, k, 76, 120);
             (4000, 127, 3220)
         }
-        "R197" | "R232" | "R233" | "R234" | "R250" | "R251" | "R252" | "R311" => {
-            let gap: u32 = name[1..].parse().unwrap();
-            for i in 0..9 {
+        "R197" | "R232" | "R233" | "R234" | "R250" | "R251" | "R252" | "R311" | "Two232"
+        | "Two233" | "Two234" | "Two251" => {
+            // EXP-PNO-1862: truncate only the event list, never the pedal or tail.
+            let gap: u32 = name[name.len() - 3..].parse().unwrap();
+            let hits = if name.starts_with("Two") { 2 } else { 9 };
+            for i in 0..hits {
                 push(150 + gap * i, k, 76, 120);
             }
             (4000, 127, 3220)
@@ -103,6 +106,18 @@ fn pattern(name: &str, k: u8) -> (Vec<Event>, u32, u8, u32) {
         }
     };
     (notes, len, pedal, end)
+}
+#[test]
+fn two_strikes_keep_pedal_and_timing() {
+    for gap in [232, 233, 234, 251] {
+        let (short, a, b, c) = pattern(&format!("Two{gap}"), 67);
+        let (long, d, e, f) = pattern(&format!("R{gap}"), 67);
+        assert_eq!((a, b, c), (d, e, f));
+        assert_eq!((short.len(), long.len()), (2, 9));
+        for (x, y) in short.iter().zip(long) {
+            assert_eq!((x.k, x.time, x.vel, x.gate), (y.k, y.time, y.vel, y.gate));
+        }
+    }
 }
 pub fn run(a: &[String]) {
     let rate: u32 = a[2].parse().unwrap();

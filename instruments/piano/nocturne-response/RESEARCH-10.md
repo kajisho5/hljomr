@@ -1,5 +1,7 @@
 # EXP-PNO-1853〜1862　駒の回転、再打弦、響板放射を分けて検査
 
+[測定表、検算、再現コード](../grand-experiment/motion_study/) ｜ [3打目の比較](../grand-experiment/motion_study/tables/Third.csv) ｜ [全29鍵の集計](../grand-experiment/motion_study/tables/Keys29.csv)。追加整理時に2打の対照を統合し、Rust試験を1件追加した。
+
 2026年12月31日 JST。前回の[1850](RESEARCH-09.md)を対照にした研究用 Grand。今回も正式版の変更なし。初期状態 c627e1e。比較対象は Windows の Pianoteq 9 PRO VST3、前回と同じ設定の独立インスタンスで6個の FX スイッチをオフ。VST3 と設定のハッシュをローカル照合。単音などは以前の同条件の収録を再使用。比較対象は実ピアノの測定値を代用しない。
 
 ## 変更と反証
