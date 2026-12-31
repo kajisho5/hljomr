@@ -46,3 +46,7 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
         run: cargo run --locked --offline --release -- probe | python3 measure.py > "$RUNNER_TEMP/voices.csv"
+      - name: Compare nearby notes and equal-pitch brass
+        env:
+          OPENBLAS_NUM_THREADS: 1
+        run: python3 compare.py target/release/hljomr-voices > "$RUNNER_TEMP/extra.csv"

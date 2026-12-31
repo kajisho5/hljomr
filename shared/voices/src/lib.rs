@@ -43,7 +43,7 @@ enum Driver {
     Single,
     Double,
     Cylinder,
-    Lip,
+    Lip { cup_hz: u16, opening: u16 },
     Free,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -84,7 +84,7 @@ impl Instrument {
                 Driver::Single => "single-reed",
                 Driver::Double => "double-reed",
                 Driver::Cylinder => "cylindrical-reed",
-                Driver::Lip => "lip",
+                Driver::Lip { .. } => "lip",
                 Driver::Free => "free-reed",
             },
             Model::Strike { material, .. } => match material {

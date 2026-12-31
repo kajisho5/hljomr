@@ -8,7 +8,7 @@ HLJOMR is a research project exploring how musical instruments produce sound. Th
 
 Our second instrument is a [bowed violin](instruments/violin). The first prototype models one string at a time. You can hear how moving the bow toward the bridge changes the sound of the same A4. The [372 test strokes](instruments/violin/results.csv) cover all four strings.
 
-[Listen to the other 98 instruments](shared/voices/) with a single Rust command. These first studies cover bows, plucked strings, winds and percussion. The [392 measured outputs](docs/disclosure/I-055/) check that isolated notes sound and decay across four test conditions. Instrument realism, ensemble playback and plugin support for these voices remain open.
+[Listen to the other 98 instruments](shared/voices/) with a single Rust command. These first studies cover bows, plucked strings, winds and percussion. The [392 reference renders and 294 additional checks](docs/disclosure/I-056/) check that isolated notes sound and decay at several pitches and touch settings. Instrument realism, ensemble playback and plugin support for these voices remain open.
 
 When a hammer strikes a string, vibration travels through the bridge to the soundboard. The soundboard can set other strings in motion, even when their keys are untouched. Nocturne Lab simulates this interaction and explores how microphone position and the player's posture affect what a listener hears. Recordings of a real piano serve as references for evaluating the synthesized sound.
 

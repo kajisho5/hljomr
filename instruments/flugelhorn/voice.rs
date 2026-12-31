@@ -1,10 +1,10 @@
-// EXP-FLH-001 · initial research parameters, not measured constants.
+// EXP-FLH-002 · revised research parameters, not measured constants.
 Setup {
     code: "FLH",
     midi: 62,
     gain: 0.135518,
     model: Model::Pipe {
-        driver: Driver::Lip,
+        driver: Driver::Lip { cup_hz: 645, opening: 640 },
         brightness: 1.15,
         breath: 0.02,
         formant: 810.0,

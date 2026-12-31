@@ -1,10 +1,10 @@
-// EXP-PTP-001 · initial research parameters, not measured constants.
+// EXP-PTP-002 · revised research parameters, not measured constants.
 Setup {
     code: "PTP",
     midi: 79,
     gain: 0.085133,
     model: Model::Pipe {
-        driver: Driver::Lip,
+        driver: Driver::Lip { cup_hz: 1470, opening: 175 },
         brightness: 2.42,
         breath: 0.012,
         formant: 2790.0,
