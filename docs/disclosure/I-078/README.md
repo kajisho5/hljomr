@@ -12,8 +12,9 @@
 | --- | ---: |
 | US grants checked | 19 |
 | Families with a Japanese publication | 12 |
-| Families with a Japanese grant | 10 |
-| Japanese grant numbers in those families | 11, of which 10 were read |
+| Families with a Japanese grant | 9 |
+| Japanese grant numbers in those families | 10, of which 9 were read |
+| Families with an examined publication whose registration is unconfirmed | 1, read |
 | Families with only an unexamined Japanese application | 2, both read |
 | Families known only by a Japanese priority application | 1 |
 | Families with no Japanese member listed | 3 |

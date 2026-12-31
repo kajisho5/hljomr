@@ -8,7 +8,7 @@ This page extends the [US review in I-074](../I-074/prior-art.md) to Japan. It s
 
 A mapping indicates a relevant comparison. It does not establish a claim match, novelty, enforceability or freedom to operate. We did not check the Japanese register, so nothing here states whether a right is in force. Dates marked “gazette” are the publication dates of the patent gazette, not registration dates. Check live claims, dates, appeals and legal events with a qualified professional before commercial adoption.
 
-Twelve of the 19 US grants have a Japanese family publication and one more has a Japanese priority application. Ten families include a grant, with 11 grant numbers in total. We read claims from ten of those numbers and from two unexamined applications. The [search log](sources.md) lists the sources that failed.
+Twelve of the 19 US grants have a Japanese family publication and one more has a Japanese priority application. Nine families include a grant, with ten grant numbers in total. We read claims from nine of those numbers, from one examined publication and from two unexamined applications. An examined publication (特公平) was issued for opposition before registration under the system used until 1996. The B2 code on it does not show that a patent was registered. The [search log](sources.md) lists the sources that failed.
 
 ## Families of the 19 US grants
 
@@ -16,7 +16,7 @@ Twelve of the 19 US grants have a Japanese family publication and one more has a
 
 [JP H07-92668 B2 · examined gazette 1995-10-09 · claims 1–3](https://patents.google.com/patent/JPH0792668B2/ja) · 楽音合成装置
 
-Several loops with different delay times receive one nonlinearly changed signal. The signal sent to the loops is accumulated, combined with the signal taken from them and returned to the nonlinear stage. The circulating signals are the sound. Claim 2 allows the loops to differ in delay or filter response. Claim 3 adds a choice of which loops receive the nonlinear output.
+Several loops with different delay times receive one nonlinearly changed signal. The signal sent to the loops is accumulated, combined with the signal taken from them and returned to the nonlinear stage. The circulating signals are the sound. We did not confirm registration. Claim 2 allows the loops to differ in delay or filter response. Claim 3 adds a choice of which loops receive the nonlinear output.
 
 **Design review** — Several strings that meet at one bridge or one exciter also share a return signal. Record whether the shared path is a force balance at a contact or an accumulated sum fed to a table.
 
@@ -34,7 +34,7 @@ A performer-operated control senses acceleration. Its negative part forms a sign
 
 At least two variable delays form a loop. Excitation enters at their inputs. Pitch information controls both the sum of the delays and their ratio.
 
-**Design review** — A pluck or strike position that changes with pitch sets a comparable ratio. State whether position enters as a mode-shape weight or as a split delay.
+**Design review** — The [bowed-string model](../../../shared/voices/src/bow.rs) in the 98-instrument engine already splits one string into two delay lines at the bow point. Pitch sets their sum, while the ratio is a constant of each instrument. The [violin engine](../../../instruments/violin/src/lib.rs) also uses two lines. It holds the bridge side at the contact distance and changes the finger side with pitch, so both the sum and the ratio follow pitch. Compare the violin engine first. In models that sum modes, position enters as a mode-shape weight instead.
 
 ### US5587548 family
 
@@ -70,7 +70,7 @@ A delay loop contains a filter that cuts a frequency band. The loop output is co
 
 An excitation signal circulates in a delay loop. The circulating signal controls a noise signal, and that noise modulates the signal at a chosen point inside the loop.
 
-**Design review** — Breath noise in I-077 is added while a stored period is read and does not enter a loop. Repeat the comparison for any model that feeds flow noise back through a bore.
+**Design review** — The [wind model](../../../shared/voices/src/pipe.rs) in the 98-instrument engine already has noise inside a feedback path. The oscillator signal scales the flow noise, the flow drives the bore resonances and their pressure returns to the flow. It uses resonances and no delay line. The [bow model](../../../shared/voices/src/bow.rs) also adds noise to the slip force inside its delay lines. Compare both with the claim. In [I-077](../../../shared/keisan/src/cycle.rs) the tone waveform can scale the added breath noise, but nothing returns to a loop.
 
 ### US12818870 family
 
@@ -110,7 +110,7 @@ The [front page of the US grant](https://image-ppubs.uspto.gov/dirsearch-public/
 
 Two readers take data from a delay line. A crossfader moves smoothly from one to the other while a controller assigns their positions, which gives a legato transition between two pitches. The source lists the application as ceased. We found no Japanese grant number in the family.
 
-**Design review** — Pitch changes in the wavetable instruments of I-077 also blend tables. They blend tables of neighbouring strength within one note, without a second read position for a new pitch.
+**Design review** — In the wavetable instruments of I-077, bend and vibrato change the speed at which a table is read. Only a change of strength blends neighbouring tables, and both are read at the same position. There is no second read position for a new pitch.
 
 ### US12802668 family, application only
 
