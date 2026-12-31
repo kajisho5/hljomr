@@ -1,5 +1,9 @@
 # HLJOMR 引き継ぎ
 
+2026年12月31日 JST ｜ CHG-217 ｜ I-066 ｜ EXP-PNO-1880〜1891
+
+実装・数表20a661d。[接触力から響板まで](../instruments/piano/nocturne-response/RESEARCH-13.md) ／ [検算](../instruments/piano/grand-experiment/path_tables/)。Pianoteq 9 PRO VST3で29鍵×3速度を収録。G4・233 msの連打は力積と重心を復元しても合力の形で第3部分音が約6 dB変わる。A♯4は響板での基音の干渉、G♯4の強打は打弦位置と駒の荷重分布が重要。FeltNarrowで高域MAEは12.16→8.33 dB、強打では悪化しH3も残る。BR_Angleは連打で改善するが単音で副作用。Fullを維持。Rust 27試験、前回108行の照合。試聴・実演・全88鍵・製品変更なし。復帰は23a1be9。次は1892の空きを確認し、入射速度とフェルト圧縮履歴、リブの曲げ剛性を独立に調べる。
+
 2026年12月31日 JST ｜ CHG-216 ｜ I-065 ｜ EXP-PNO-1871〜1879
 
 実装・数表8aec9a3。[離鍵と復帰機構の研究](../instruments/piano/nocturne-response/RESEARCH-12.md) ／ [検算と再現](../instruments/piano/grand-experiment/release_tables/)。Pianoteq 9 PRO VST3で60条件を測定。ペダル全開のG4・233 msでは離鍵時刻の変更による第3打の区間比の幅が0.004 dB。離鍵型のMedは2.21 dBと過敏。圧縮モデルとMaxwell要素は後半が均質化し、反動を強める案は別23組の誤差が拡大。Fullを維持。Rust 24試験、代表2条件の3レート、公開用コードでの音色270行と比較対象の表を照合。試聴・実演・全鍵・製品変更はなし。復帰は9c3541c。次は1880の空きを確認し、接触力、駒、放射圧の第3部分音と3 kHz以上を同時に測り、偏りの発生源を切り分ける。
