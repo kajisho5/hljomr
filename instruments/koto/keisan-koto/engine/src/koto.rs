@@ -1,7 +1,7 @@
 //! 13 本の弦を張った箏。弾いた弦が胴を揺らし、胴がほかの弦と、柱の左側を揺らす。
 //! 弦の振動が胴に逃げる分は、弦の減り方に入れてある。胴から弦へは一方向に伝える
 use crate::body::{Body, Shape};
-use crate::press::{STRETCH, TENSION, WHOLE, length};
+use crate::press::{Press, STRETCH, TENSION, WHOLE, length};
 use crate::string::{LANES, Line, Span};
 use grand_engine::conv::Conv;
 use grand_engine::design::room;
@@ -16,7 +16,16 @@ const SLIDE: f64 = 0.6; // 速い張力の変化が、柱を越えて左側に�
 const STIFF: f64 = 4.0e-5; // 七の糸の硬さ B。より糸なので、中まで詰まった棒の 1/4 とした
 const DIRECT: f32 = 5.0; // 柱のすぐ下の板から、まっすぐ出る音の強さ。設計値
 const KNOCK: f32 = 3.0; // 爪が次の弦に当たって止まる音の強さ。設計値
+const MIDDLE: f64 = 0.55; // m。正面に来る柱。平調子の 13 本の中ほど
+const SPREAD: f64 = 0.6; // 端の柱の片寄り。設計値
+const PAST: usize = 1024;
+const AROUND: f64 = 0.5; // 直接音に対する、離れた所から出る音の大きさ。設計値
+const LONG: f64 = 0.004; // s。それが続く長さ。設計値
+const PATHS: usize = 12; // 板の離れた所から遅れて出る音の数
 const CHECK: usize = 512;
+const DEEP: f64 = 0.08; // m。押し手の深さの表の終わり
+const DEPTHS: usize = 65;
+const PULL: f32 = 50.0; // 半音/m。柱のほうへ糸を引いて下げるときの割合。設計値
 const BEND: (f32, f32) = (-2.0, 4.0); // 押し手と引き色で動かせる範囲。半音
 
 /// 爪。押して弦をずらし、離す
@@ -26,6 +35,8 @@ struct Nail {
     rise: f32, // 押し込む長さ（サンプル）
     slip: f32, // 離れる長さ
     force: f32,
+    from: f32, // 弾き始めの力。弾き直しでは、前の爪の力から続ける
+    now: f32,
     on: bool,
     rest: f32, // 次の弦に当たって止まるときの力
     last: f32,
@@ -36,18 +47,20 @@ impl Nail {
             return 0.0;
         }
         self.at += 1.0;
-        if self.at < self.rise {
+        self.now = if self.at < self.rise {
             let u = self.at / self.rise;
-            self.force * u * u * (3.0 - 2.0 * u)
+            self.from + (self.force - self.from) * u * u * (3.0 - 2.0 * u)
         } else {
             let u = (self.at - self.rise) / self.slip;
             if u >= 1.0 {
                 self.on = false;
                 self.rest = self.force;
+                self.now = 0.0;
                 return 0.0;
             }
             self.force * (0.5 + 0.5 * (std::f32::consts::PI * u).cos())
-        }
+        };
+        self.now
     }
 }
 struct Voice {
@@ -55,17 +68,28 @@ struct Voice {
     side: Line, // 板に平行な揺れ
     left: Line, // 柱の左側
     weights: Vec<[f32; LANES]>,
+    sides: [f32; 2], // 直接音の左右の大きさ。柱の位置で決まる
     nail: Nail,
-    hold: f64,    // 1 mm ずらすのに要る力 N
-    lean: f32,    // 張力の変化が柱を押し下げる割合
-    pull: f32,    // 傾きの 2 乗の和から、張力の変化 N
-    tense: f32,   // ならした張力の変化
-    moved: f32,   // 1 つ前の柱の速さ
-    touch: usize, // 弾き直しで触れている残り
-    press: f32,   // いまの押し手。半音
+    hold: f64,            // 1 mm ずらすのに要る力 N
+    lean: f32,            // 張力の変化が柱を押し下げる割合
+    pull: f32,            // 傾きの 2 乗の和から、張力の変化 N
+    tense: f32,           // ならした張力の変化
+    moved: f32,           // 1 つ前の柱の速さ
+    touch: usize,         // 弾き直しで触れている残り
+    press: f32,           // いまの押し手。半音
+    curve: [f32; DEPTHS], // 押した深さごとの、上がる高さ。半音
+    hand: [f32; 2],       // 押した深さ m。2 段でなめらかに動かす
+    open: f32,            // 直接音の開き具合。0〜1
+    fresh: bool,          // 弾き始めて、まだ柱の速さを読んでいない
+    leaving: bool,        // 弦が止まり、残りを消している
     seed: u32,
     start: u32, // 弾くたびに、ここから少しずつ進める
     on: bool,
+}
+/// 奏者の右端の竜角から x m の柱が、弾く人の正面から左右どちらにあるか。低い弦ほど左
+fn sides(x: f64) -> [f32; 2] {
+    let turn = SPREAD * ((x - MIDDLE) / 0.6).clamp(-1.0, 1.0);
+    [1.0 + turn, 1.0 - turn].map(|p| p.sqrt() as f32)
 }
 impl Voice {
     fn new(key: u8, shape: &Shape, rate: f64, open: bool) -> Voice {
@@ -109,11 +133,17 @@ impl Voice {
             rate,
         );
         let start = u32::from(key) * 7919 + 1;
+        let curve = std::array::from_fn(|i| {
+            let mut press = Press::new(right.min(WHOLE - 0.12), 0.0);
+            press.to(DEEP * i as f64 / (DEPTHS - 1) as f64);
+            (press.cents() / 100.0) as f32
+        });
         Voice {
             up,
             side,
             left: left_line,
             weights: shape.weights(right, f64::MAX),
+            sides: sides(right),
             nail: Nail::default(),
             hold: TENSION * 1.0e-3 * right / (POINT * (right - POINT)),
             lean: (HEIGHT / right + HEIGHT / left) as f32,
@@ -122,10 +152,36 @@ impl Voice {
             moved: 0.0,
             touch: 0,
             press: 0.0,
+            curve,
+            hand: [0.0; 2],
+            open: 0.0,
+            fresh: false,
+            leaving: false,
             seed: start,
             start,
             on: false,
         }
+    }
+    /// 半音 want だけ動かすのに要る、手の深さ
+    fn reach(&self, want: f32) -> f32 {
+        if want <= 0.0 {
+            return want / PULL;
+        }
+        let i = self
+            .curve
+            .partition_point(|&c| c < want)
+            .clamp(1, DEPTHS - 1);
+        let (a, b) = (self.curve[i - 1], self.curve[i]);
+        (i as f32 - 1.0 + ((want - a) / (b - a)).min(1.0)) * DEEP as f32 / (DEPTHS - 1) as f32
+    }
+    /// 深さ depth で上がる高さ。半音
+    fn raised(&self, depth: f32) -> f32 {
+        if depth <= 0.0 {
+            return depth * PULL;
+        }
+        let x = (depth / DEEP as f32 * (DEPTHS - 1) as f32).min(DEPTHS as f32 - 1.001);
+        let i = x as usize;
+        self.curve[i] + (x - i as f32) * (self.curve[i + 1] - self.curve[i])
     }
     fn hit(&mut self, force: f32, rate: f32) {
         let v = force.clamp(0.02, 1.0);
@@ -136,13 +192,17 @@ impl Voice {
             rise: (0.011 - 0.006 * v) * rate,
             slip: (1.3e-4 - 0.9e-4 * v.sqrt()) * rate,
             force: self.hold as f32 * far,
+            from: self.nail.now,
+            now: self.nail.now,
             on: true,
-            rest: 0.0,
-            last: 0.0,
+            rest: self.nail.rest,
+            last: self.nail.last,
         };
         self.start = self.start.wrapping_mul(69_069).wrapping_add(1);
         self.seed = self.start;
         self.touch = if self.on { (0.004 * rate) as usize } else { 0 };
+        self.fresh |= !self.on;
+        self.leaving = false;
         self.on = true;
         for line in [&mut self.up, &mut self.side, &mut self.left] {
             line.wake();
@@ -152,7 +212,8 @@ impl Voice {
         for line in [&mut self.up, &mut self.side, &mut self.left] {
             line.stop();
         }
-        (self.nail.on, self.on) = (false, false);
+        self.nail = Nail::default();
+        (self.on, self.leaving, self.open) = (false, false, 0.0);
         (self.tense, self.moved, self.touch) = (0.0, 0.0, 0);
     }
     fn noise(&mut self) -> f32 {
@@ -182,7 +243,9 @@ pub struct Koto {
     near: Option<Body>,     // 弾いた弦が揺らす胴
     after: Option<Body>,    // つられた弦が揺らす胴
     hall: Option<Conv>,
-    slow: f32, // 柱の速さの、ゆっくりした成分
+    slow: [f32; 2],    // 柱の速さの、ゆっくりした成分
+    past: [f32; PAST], // 直接音の、少し前の値
+    paths: [(usize, f32); PATHS],
     count: usize,
     awake: usize, // 最後に弦が鳴ってから、つられた音を計算する残りサンプル
     last: usize,  // 最後に弾いた弦
@@ -201,7 +264,9 @@ impl Default for Koto {
             near: None,
             after: None,
             hall: None,
-            slow: 0.0,
+            slow: [0.0; 2],
+            past: [0.0; PAST],
+            paths: [(1, 0.0); PATHS],
             count: 0,
             awake: 0,
             last: 0,
@@ -237,6 +302,17 @@ impl Koto {
                 }
             })
             .collect();
+        let r = |k: usize, j: u64| chance(9000 + k as u64 * 2 + j);
+        let raw: [(f64, f64); PATHS] = std::array::from_fn(|k| {
+            let late = LONG * (k as f64 + 0.2 + 0.8 * r(k, 0)) / PATHS as f64;
+            let sign = if r(k, 1) < 0.5 { -1.0 } else { 1.0 };
+            (late, sign * (-2.0 * late / LONG).exp())
+        });
+        let all: f64 = raw.iter().map(|p| p.1 * p.1).sum();
+        self.paths = raw.map(|(late, size)| {
+            let late = ((late * rate) as usize).clamp(1, PAST - 1);
+            (late, (size * AROUND / all.sqrt()) as f32)
+        });
         self.end = shape.end();
         self.near = Some(Body::new(&shape, rate));
         self.after = Some(Body::new(&shape, rate));
@@ -250,6 +326,7 @@ impl Koto {
         if let Some(v) = self.voices.get_mut(i) {
             if !v.on {
                 v.press = self.bend.clamp(BEND.0, BEND.1); // 押してから弾く
+                v.hand = [v.reach(v.press); 2];
             }
             v.hit(force, self.rate);
             self.last = i;
@@ -265,12 +342,14 @@ impl Koto {
         let part = 1.0 - (-std::f32::consts::TAU * 1300.0 / self.rate).exp();
         let calm = (-1.0 / (0.008 * self.rate)).exp();
         let soft = 1.0 - (-std::f32::consts::TAU * 9000.0 / self.rate).exp();
-        let glide = 1.0 - (-1.0 / (0.004 * self.rate)).exp();
+        let glide = 1.0 - (-1.0 / (0.006 * self.rate)).exp(); // 押す手の動き
         let slow = 1.0 - (-1.0 / (0.006 * self.rate)).exp();
         let hush = (-55.0 / self.rate).exp(); // 指で押さえた左側が止まる速さ
         let land = (-520.0 / self.rate).exp(); // 弾き直しで爪が触れる
         let bend = self.bend.clamp(BEND.0, BEND.1);
+        let reach = self.voices.get(self.last).map_or(0.0, |v| v.reach(bend));
         let fade = (0.016 * self.rate) as usize;
+        let (ajar, shut) = (1.0 / (0.004 * self.rate), 1.0 / (0.02 * self.rate));
         let mut dry = [[0.0f32; 32]; 2];
         for t in 0..n {
             if self.voices.iter().any(|v| v.on) {
@@ -280,11 +359,18 @@ impl Koto {
             } else {
                 self.awake -= 1;
             }
-            let (mut end, mut under) = (0.0, 0.0);
+            let (mut end, mut under) = (0.0, [0.0f32; 2]);
             for (i, v) in self.voices.iter_mut().enumerate().filter(|(_, v)| v.on) {
                 // 押し手は 1 本ずつ。次の弦を弾くと、前の弦からは手が離れる
-                let want = if i == self.last { bend } else { 0.0 };
-                v.press += glide * (want - v.press);
+                let want = if i == self.last { reach } else { 0.0 };
+                if v.hand != [want; 2] {
+                    v.hand[0] += glide * (want - v.hand[0]);
+                    v.hand[1] += glide * (v.hand[0] - v.hand[1]);
+                    if (v.hand[1] - want).abs() + (v.hand[0] - want).abs() < 1.0e-7 {
+                        v.hand = [want; 2];
+                    }
+                    v.press = v.raised(v.hand[1]);
+                }
                 let ratio = (v.press / 12.0).exp2();
                 let quiet = if v.press.abs() > 0.02 { hush } else { 1.0 };
                 let f = v.nail.next();
@@ -305,9 +391,24 @@ impl Koto {
                     1.0
                 };
                 let moved = near.moving(&v.weights);
+                if v.fresh {
+                    (v.moved, v.fresh) = (moved, false);
+                }
                 let shake = moved - v.moved;
                 v.moved = moved;
-                under += moved;
+                // ほかの弦で揺れている板の音が、急に出入りしないように開け閉めする
+                v.open = if v.leaving {
+                    v.open - shut
+                } else {
+                    (v.open + ajar).min(1.0)
+                };
+                if v.open <= 0.0 {
+                    v.stop();
+                    continue;
+                }
+                let heard = moved * v.open * v.open * (3.0 - 2.0 * v.open);
+                under[0] += heard * v.sides[0];
+                under[1] += heard * v.sides[1];
                 let high = ratio * (1.0 + v.tense / (2.0 * TENSION as f32)) - 1.0;
                 let (a, s1, e1) = v.up.next(f * 0.75, 0.0, high, keep);
                 let (b, s2, e2) = v.side.next(f * 0.66, 0.0, high, keep);
@@ -316,6 +417,7 @@ impl Koto {
                 v.tense += slow * (extra - v.tense);
                 near.push(&v.weights, a + b + (extra - v.tense) * v.lean + 0.3 * knock);
                 if v.left.alive {
+                    let quiet = if v.leaving { quiet.min(land) } else { quiet };
                     let (c, ..) = v.left.next(0.0, shake, 0.0, quiet);
                     after.push(&v.weights, c);
                 }
@@ -350,17 +452,26 @@ impl Koto {
             }
             let (x, y) = (near.next(), after.next());
             // 小さな面から出る音は、低いほど外に出にくい
-            self.slow += part * (under - self.slow);
-            let straight = DIRECT * (under - self.slow);
-            (dry[0][t], dry[1][t]) = (x[0] + y[0] + straight, x[1] + y[1] + straight);
+            let mut straight = [0.0; 2];
+            for c in 0..2 {
+                self.slow[c] += part * (under[c] - self.slow[c]);
+                straight[c] = DIRECT * (under[c] - self.slow[c]);
+            }
+            // 板を伝わり、離れた所から遅れて出る音。左右に逆向きで足すので、中央の音は変わらない
+            self.past[self.count % PAST] = (straight[0] + straight[1]) / 2.0;
+            let around: f32 = self
+                .paths
+                .iter()
+                .map(|&(late, size)| size * self.past[(self.count + PAST - late) % PAST])
+                .sum();
+            dry[0][t] = x[0] + y[0] + straight[0] + around;
+            dry[1][t] = x[1] + y[1] + straight[1] - around;
             self.count += 1;
             if self.count.is_multiple_of(CHECK) {
                 for v in self.voices.iter_mut().filter(|v| v.on && !v.nail.on) {
                     v.up.check();
                     v.side.check();
-                    if !v.up.alive && !v.side.alive {
-                        v.stop();
-                    }
+                    v.leaving = !v.up.alive && !v.side.alive;
                 }
             }
         }
@@ -485,5 +596,111 @@ mod tests {
         assert!(slope(&mut koto) > before * 0.05);
         play(&mut koto, 0.1);
         assert!(slope(&mut koto) < before * 1.0e-4);
+    }
+    /// 鳴っている間に次の弦を弾いても、弦が動く前に音が跳ばない
+    #[test]
+    fn starts_without_a_step() {
+        let ring = |second: bool| {
+            let mut koto = ready();
+            koto.on(50, 0.9);
+            play(&mut koto, 0.2);
+            if second {
+                koto.on(74, 0.02);
+            }
+            play(&mut koto, 8.0 * 32.0 / 48_000.0)
+        };
+        let (one, two) = (ring(false), ring(true));
+        let step = (0..16).map(|i| (one[i] - two[i]).abs()).fold(0.0, f32::max);
+        assert!(step < 1.0e-3, "{step}");
+    }
+    /// 弦が止まるときに、音が跳ばない
+    #[test]
+    fn stops_without_a_step() {
+        let mut koto = ready();
+        koto.on(93, 0.05);
+        for _ in 0..5 {
+            koto.on(50, 0.9);
+            let x = play(&mut koto, 1.0);
+            let jump = x[9_600..]
+                .windows(3)
+                .map(|w| (w[2] - 2.0 * w[1] + w[0]).abs())
+                .fold(0.0, f32::max);
+            assert!(jump < 1.5e-3, "{jump}");
+        }
+        assert!(!koto.voices[usize::from(93 - KEYS.0)].on);
+    }
+    /// 鳴り始めた弦の左側が、胴の動きを急な衝撃として受けない
+    #[test]
+    fn starts_the_left_side_at_rest() {
+        let mut koto = ready();
+        koto.on(50, 1.0);
+        play(&mut koto, 0.2);
+        koto.on(74, 0.02);
+        koto.next(1, &mut [[0.0; 32]; 2]);
+        // 柱は、つられる側の左の弦も同じように揺らす。急な衝撃がなければ、それより強くはならない
+        let i = usize::from(74 - KEYS.0);
+        let most = |line: &mut Line| {
+            (0..200)
+                .map(|_| line.next(0.0, 0.0, 0.0, 1.0).1)
+                .fold(0.0, f32::max)
+        };
+        let new = most(&mut koto.voices[i].left);
+        let old = most(&mut koto.open[9].left);
+        assert!(new < old * 1.0e-6, "{new} {old}");
+    }
+    /// 弾いた音が消えても、つられて揺れている左側を急に止めない
+    #[test]
+    fn lets_the_left_side_fade() {
+        let mut koto = ready();
+        koto.on(81, 0.05);
+        let i = usize::from(81 - KEYS.0);
+        let (mut most, mut last) = (0.0f32, 0.0);
+        for t in 0..12_000 {
+            if t % 750 == 0 {
+                koto.on(50, 1.0);
+            }
+            play(&mut koto, 32.0 / 48_000.0);
+            if !koto.voices[i].on {
+                assert!(last < most * 1.0e-3, "{last} {most}");
+                return;
+            }
+            last = koto.voices[i].left.next(0.0, 0.0, 0.0, 1.0).1;
+            most = most.max(last);
+        }
+        panic!("止まらない");
+    }
+    /// 爪が押している途中で弾き直しても、力が 0 に戻らない
+    #[test]
+    fn plucks_again_from_the_same_force() {
+        let mut koto = ready();
+        koto.on(62, 0.3);
+        let v = &mut koto.voices[usize::from(62 - KEYS.0)];
+        let mut before = 0.0;
+        for _ in 0..240 {
+            before = v.nail.next();
+        }
+        v.hit(0.3, 48_000.0);
+        let after = v.nail.next();
+        assert!((after - before).abs() < before * 0.05, "{before} {after}");
+    }
+    /// 押し手は、計算した深さまで手を動かして、求めた高さになる。深さが半分では、高さは半分に届かない
+    #[test]
+    fn presses_to_the_calculated_depth() {
+        for key in [50, 67, 81] {
+            let mut koto = ready();
+            koto.on(key, 0.7);
+            play(&mut koto, 0.1);
+            koto.bend = 2.0;
+            play(&mut koto, 0.2);
+            let v = &koto.voices[usize::from(key - KEYS.0)];
+            let right = length(440.0 * ((f64::from(key) - 69.0) / 12.0).exp2());
+            let (deep, _) = crate::press::depth(Press::new(right, 0.0), 200.0);
+            assert!((v.press - 2.0).abs() < 0.01, "{key} {}", v.press);
+            assert!((f64::from(v.hand[1]) / deep - 1.0).abs() < 0.01);
+            assert!(v.raised(v.hand[1] / 2.0) < 0.7);
+            koto.bend = -1.0;
+            play(&mut koto, 0.2);
+            assert!((koto.voices[usize::from(key - KEYS.0)].press + 1.0).abs() < 0.01);
+        }
     }
 }

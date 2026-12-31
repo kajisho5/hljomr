@@ -152,13 +152,15 @@ impl Line {
                 let (mut c, mut s) = (c0[i], s0[i]);
                 if BENT {
                     let a = angle[i] * bend;
-                    let (ds, dc) = (a - a * a * a / 6.0, 1.0 - a * a / 2.0);
+                    let b = a * a;
+                    // cos は 4 次まで取る。2 次で止めると、曲げた高い振動ほど早く減る
+                    let (ds, dc) = (a - a * b / 6.0, 1.0 - b / 2.0 + b * b / 24.0);
                     (c, s) = ((c * dc - s * ds) * keep, (s * dc + c * ds) * keep);
                 }
-                let b = v[i] + pluck * g.pluck[i] + shake * g.shake[i] + FAINT;
+                let w = v[i] + pluck * g.pluck[i] + shake * g.shake[i] + FAINT;
                 let x = q[i];
-                q[i] = x * c + b * s;
-                v[i] = b * c - x * s;
+                q[i] = x * c + w * s;
+                v[i] = w * c - x * s;
                 force[i] += q[i] * g.pull[i];
                 end[i] += q[i] * g.end[i];
                 let t = q[i] * g.slope[i];
@@ -201,5 +203,36 @@ mod tests {
             (f64::from(last) - want).abs() < 0.05 * want,
             "{last} {want}"
         );
+    }
+    /// 高さを上げても、高い振動の減り方は変わらない
+    #[test]
+    fn bends_without_extra_loss() {
+        let left = |bend: f32| {
+            let mut line = Line::new(
+                &Span {
+                    length: length(10_000.0),
+                    tension: TENSION,
+                    detune: 1.0,
+                    stiff: 0.0,
+                    point: 0.005,
+                    width: 1.0e-4,
+                    most: 1,
+                    couple: &|_| 1.0,
+                    drain: &|_| 0.0,
+                },
+                48_000.0,
+            );
+            line.next(1.0, 0.0, bend, 1.0);
+            let mut part = |n: usize| {
+                (0..n)
+                    .map(|_| line.next(0.0, 0.0, bend, 1.0).1)
+                    .sum::<f32>()
+            };
+            let early = part(480);
+            part(1_440);
+            10.0 * (part(480) / early).log10()
+        };
+        let (flat, bent) = (left(1.0e-6), left(0.26));
+        assert!((flat - bent).abs() < 0.5, "{flat} {bent}");
     }
 }
