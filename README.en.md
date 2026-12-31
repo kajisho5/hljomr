@@ -8,6 +8,8 @@ These notes follow the grand piano through successive changes to its tone, tunin
 
 [Experiments 1762–1891](docs/disclosure/I-067/) trace the changes from the released [Nocturne Response 0.1.0](https://doi.org/10.5281/zenodo.25822864) through the 0.2.0 research branch to independent experiments with repeated strikes and soundboard radiation. The [download](https://github.com/kajisho5/hljomr/releases/tag/nocturne-response-v0.1.0) remains at 0.1.0.
 
+Cite the [piano research code](https://doi.org/10.5281/zenodo.25824796) for model PNO in I-067. The [full index](docs/disclosure/I-073/) covers all 100 instruments.
+
 ## Research findings
 
 ### Which overtones linger in the treble?
