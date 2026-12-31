@@ -14,7 +14,7 @@ on:
       action:
         description: "Dry run or permanently publish on Zenodo"
         type: choice
-        options: [check, publish]
+        options: [check, publish, refresh-accordion]
         default: check
         required: true
 permissions:
@@ -40,6 +40,11 @@ jobs:
           KNOWN: ${{ inputs.known }}
           INSTRUMENT: ${{ inputs.instrument }}
         run: python3 tools/zenodo_register.py --publish "$INSTRUMENT" --known "$KNOWN"
+      - name: Resubmit unchanged accordion metadata for DOI synchronization
+        if: inputs.action == 'refresh-accordion' && inputs.instrument == 'ACC'
+        env:
+          ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+        run: python3 tools/zenodo_register.py --publish ACC --refresh-accordion
       - name: Preserve confirmed DOI receipts even after a partial run
         if: always() && hashFiles('published.csv') != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

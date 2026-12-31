@@ -59,6 +59,34 @@ class TestDeposits(unittest.TestCase):
         self.assertEqual(reconcile([DONE], sample, "ALL", {"VCL": prior})[0][3], DONE)
         self.assertEqual(reconcile([], sample, "VCL", {})[0][3], None)
 
+    def test_encoded_titles(self):
+        from zenodo_register import validate_metadata
+        expected = dict(META, title="HLJOMR — Oboe d’amore (ODA), physical model")
+        for mark in ("’", "&#x27;", "&#x2019;", "'", "&rsquo;"):
+            validate_metadata(dict(expected, title=expected["title"].replace("’", mark)), expected)
+        with self.assertRaises(ValueError):
+            validate_metadata(dict(expected, title=expected["title"].replace("ODA", "OBO")), expected)
+
+    def test_resync_existing_accordion_only(self):
+        from zenodo_register import refresh_accordion
+        meta = dict(META, title="HLJOMR — Accordion (ACC), physical model")
+        record = dict(DONE, id=25823780, doi="10.5281/zenodo.25823780", metadata=meta,
+                      files=[dict(FILE, filename="HLJOMR-ACC-I067.zip")])
+        draft = dict(record, state="inprogress")
+        client = Mock()
+        with self.assertRaises(ValueError):
+            refresh_accordion(client, DONE, meta, DATA)
+        client.request.assert_not_called()
+        client.request.side_effect = [record, {}, dict(draft, metadata=META)]
+        with self.assertRaises(ValueError):
+            refresh_accordion(client, record, meta, DATA)
+        self.assertEqual(client.request.call_count, 3)
+        client.reset_mock()
+        client.request.side_effect = [record, {}, draft, {}, record]
+        refresh_accordion(client, record, meta, DATA)
+        self.assertEqual([c.args[1].split("/")[-1] for c in client.request.call_args_list
+                          if c.args[0] == "POST"], ["edit", "publish"])
+
     def test_publish(self):
         client = Mock()
         client.request.side_effect = [DRAFT, FILE, READY, {}, DONE]
