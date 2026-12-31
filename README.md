@@ -12,7 +12,7 @@ Download [Nocturne Response 0.1.0](https://github.com/kajisho5/hljomr/releases/t
 
 ## Cite the research
 
-Use the [100-instrument citation index](docs/disclosure/I-067/instruments.md) to find the ID, code and measurements for each model. [Piano experiments 1762–1891](docs/disclosure/I-067/) cover the released plugin, research builds and the independent Grand model. The [Nocturne Response 0.1.0 DOI](https://doi.org/10.5281/zenodo.25822864) identifies that plugin revision only.
+Cite the [100-instrument collection on Zenodo](https://doi.org/10.5281/zenodo.25823373) for release I-067. See the [citation guide](docs/disclosure/I-068/) for examples. Use the [100-instrument citation index](docs/disclosure/I-067/instruments.md) to find the ID, code and measurements for each model. [Piano experiments 1762–1891](docs/disclosure/I-067/) cover the released plugin, research builds and the independent Grand model. The [Nocturne Response 0.1.0 DOI](https://doi.org/10.5281/zenodo.25822864) identifies that plugin revision only.
 
 ## Hear the difference
 

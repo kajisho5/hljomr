@@ -15,6 +15,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - run: python3 tools/test_disclosure.py
+      - name: Check I-067 component archives without access to Zenodo
+        run: |
+          python3 tools/test_zenodo.py
+          python3 tools/zenodo_register.py
       - name: Check new manifests and protect earlier records
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

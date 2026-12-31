@@ -1,0 +1,43 @@
+name: Register I-067 instrument DOIs
+on:
+  workflow_dispatch:
+    inputs:
+      instrument:
+        description: "One three-letter instrument code, or ALL to publish all remaining models"
+        type: string
+        required: true
+      action:
+        description: "Dry run or permanently publish on Zenodo"
+        type: choice
+        options: [check, publish]
+        default: check
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: zenodo-i067
+  cancel-in-progress: false
+jobs:
+  register:
+    if: github.repository == 'kajisho5/hljomr' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 tools/test_zenodo.py && python3 tools/zenodo_register.py
+      - name: Register reviewed software records
+        if: inputs.action == 'publish'
+        env:
+          ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+          INSTRUMENT: ${{ inputs.instrument }}
+        run: python3 tools/zenodo_register.py --publish "$INSTRUMENT"
+      - name: Preserve confirmed DOI receipts even after a partial run
+        if: always() && hashFiles('published.csv') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: published-instrument-dois
+          path: published.csv
+          if-no-files-found: error
