@@ -1,0 +1,47 @@
+# site/ を https://hljomr.seventh-well.com に公開する。公開の手順と鍵は、全サイト共通の kajisho5/tower のもの
+# 音源をソースから変換して載せるので、音源と画面のコードが変わったときも公開し直す
+name: site
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - site/**
+      - shared/keisan/**
+      - instruments/README.md
+      - instruments/*/keisan.rs
+      - instruments/piano/keisan-grand/**
+      - instruments/piano/private-core/**
+      - llms.txt
+      - .github/workflows/site.yml
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # プルリクエストでは、作れることだけを確かめる。鍵は使わない
+  build:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node site/build.js
+      - run: node site/test.js
+  site:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    uses: kajisho5/tower/.github/workflows/deploy-workers.yml@main
+    with:
+      working-directory: site
+      build-command: node build.js
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

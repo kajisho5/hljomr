@@ -14,6 +14,7 @@ Base URL: https://raw.githubusercontent.com/kajisho5/hljomr/main/
 - [Agent skill: physical modeling](agent/skills/physical-modeling/SKILL.md): choose a method, hear the nearest instrument, change it and check it
 - [Script](agent/skills/physical-modeling/scripts/hljomr.py): list, play and locate the models. Python standard library only
 - [Instrument catalog](instruments/README.md): all 100 instruments and their folders
+- [Play them in a browser](https://hljomr.seventh-well.com/): the same sound code compiled to WebAssembly
 
 ## How the models work
 

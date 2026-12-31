@@ -52,8 +52,9 @@ def bank(root):
 def render(root, name):
     """Build the program that writes WAV files, and give its command up to the score."""
     folder, package = ("instruments/piano/keisan-grand", ["-p", "grand-engine"]) if name == "piano" else ("shared/keisan", [])
-    subprocess.run(["cargo", "build", "--quiet", "--release", "--locked", *package], cwd=root / folder, check=True)
-    program = root / folder / "target/release" / ("render.exe" if os.name == "nt" else "render")
+    target = root / folder / "target"  # said outright, so that a shared Cargo folder set elsewhere does not move it
+    subprocess.run(["cargo", "build", "--quiet", "--release", "--locked", "--target-dir", str(target), *package], cwd=root / folder, check=True)
+    program = target / "release" / ("render.exe" if os.name == "nt" else "render")
     return [str(program)] if name == "piano" else [str(program), name]
 
 

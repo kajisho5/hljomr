@@ -1,5 +1,19 @@
 # HLJOMR 引き継ぎ
 
+2027年1月1日 JST ｜ CHG-232 ｜ I-081
+
+## AI向けのスキルと、100種類を弾けるホームページ
+
+- 変更前は、AI向けの案内がなく、READMEにも計算だけで鳴る100種類の音源が載っていなかった。所有者の依頼で、物理モデリング用の[スキル](../agent/skills/physical-modeling/SKILL.md)、[llms.txt](../llms.txt)、READMEの案内と、[ホームページ](https://hljomr.seventh-well.com/ja/)を用意した。[I-081](disclosure/I-081/)に記録した。
+- スキルは、設計の前に近い楽器を探し、音を書き出し、読むソースを示す。利用者が別の方法を選んだときは従う。最初の文面ではAIが一から設計を答えたため、手順を直した。
+- ホームページは、見本を所有者が見て公開を指示した。音と図はプラグインと同じRustのコードをWebAssemblyに変換して動かす。変換は公開のたびにソースから行い、実行ファイルはリポジトリに入れない。設計と採用しなかった案は[site/DESIGN.md](../site/DESIGN.md)。
+- ロゴは、所有者が3案から「板に現れる砂の図形」を選んだ。採用しなかったのは「弦が横棒になったH」と「文字の高さを音階にした名前」。四角い板の振動を表す簡単な式から線を描き、サイトの左上とアイコンに使った（`site/files/favicon.svg`）。同じ現象を使うAudionとCamerata de Lausanneの図案を見て、形が違うことを確かめた。商標の調査は未実施。
+- 公開前のレビューで10件を直した。つまみが初期値に戻る、続けて押した鍵が切れる、Bypassが効かないなど。音源側は `node site/test.js` で確かめる。
+- 公開は[site.yml](../.github/workflows/site.yml)が行う。鍵とDNSは kajisho5/tower の `projects/hljomr.toml`。
+- サーバー上のChromiumで100種類すべての音、2つの予備方式、つまみ、日英の画面を確認した。
+- 未確認は、実物のiPhone、Safari、Firefox、Claude以外のAI、ネイティブの音との1サンプルごとの一致。シンバルなど計算の重い楽器は、遅い端末で途切れる可能性がある。
+- 次は、所有者の感想を受けて音とページを直す。戻すときは、`site` とワークフロー、`agent` と `.claude-plugin` を別々に外せる。公開したページを止めるには、CloudflareのWorker「hljomr-site」の削除も必要。
+
 2027年1月1日 JST ｜ CHG-231 ｜ I-080
 
 ## 100種類のプラグインをWindowsとMacでビルドして検査

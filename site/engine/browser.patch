@@ -1,0 +1,192 @@
+diff --git a/instruments/piano/private-core/src/foreign.rs b/instruments/piano/private-core/src/foreign.rs
+index e3042b6..be0fefb 100644
+--- a/instruments/piano/private-core/src/foreign.rs
++++ b/instruments/piano/private-core/src/foreign.rs
+@@ -444,7 +444,10 @@ unsafe extern "C" fn keep(cx: *const WiredContext, saved: *const WiredSaved, x:
+ }
+ 
+ // what the header says too
++#[cfg(target_pointer_width = "64")]
+ const _: () = assert!(size_of::<WiredSaved>() == 24 && align_of::<WiredSaved>() == align_of::<WiredKnob>());
+ const _: () = assert!(GRID == 32 && MAX_CHANNELS == 2);
++#[cfg(target_pointer_width = "64")]
+ const _: () = assert!(size_of::<WiredKnob>() == 40 && size_of::<WiredSetup>() == 16 && size_of::<WiredTransport>() == 40);
++#[cfg(target_pointer_width = "64")]
+ const _: () = assert!(size_of::<WiredNote>() == 24 && size_of::<WiredTouch>() == 16 && size_of::<WiredContext>() == 24 && size_of::<WiredBlock>() == 72);
+diff --git a/instruments/piano/private-core/src/lib.rs b/instruments/piano/private-core/src/lib.rs
+index bd3606f..65b8775 100644
+--- a/instruments/piano/private-core/src/lib.rs
++++ b/instruments/piano/private-core/src/lib.rs
+@@ -29,7 +29,7 @@
+ //! ```
+ 
+ // A panic in the product could not be caught and would take the DAW down with it
+-#[cfg(panic = "abort")]
++#[cfg(all(panic = "abort", not(target_arch = "wasm32")))]
+ compile_error!("VOLUND does not work with panic = \"abort\" in Cargo.toml: remove it");
+ 
+ #[cfg(any(test, volund_app))]
+diff --git a/instruments/piano/private-core/src/math/mod.rs b/instruments/piano/private-core/src/math/mod.rs
+index 96f05ee..d981540 100644
+--- a/instruments/piano/private-core/src/math/mod.rs
++++ b/instruments/piano/private-core/src/math/mod.rs
+@@ -13,21 +13,33 @@
+ 
+ #![allow(clippy::neg_cmp_op_on_partial_ord)] // written as !(a < b), so that NaN goes the same way as the values at the edge
+ 
++#[cfg(not(target_arch = "wasm32"))]
+ mod atan;
++#[cfg(not(target_arch = "wasm32"))]
+ mod exp;
++#[cfg(not(target_arch = "wasm32"))]
+ mod log;
++#[cfg(not(target_arch = "wasm32"))]
+ pub(crate) mod names;
++#[cfg(target_arch = "wasm32")]
++pub(crate) mod names { pub(crate) fn choose() {} }
++#[cfg(not(target_arch = "wasm32"))]
+ mod other;
++#[cfg(not(target_arch = "wasm32"))]
+ mod pair;
++#[cfg(not(target_arch = "wasm32"))]
+ mod single;
++#[cfg(not(target_arch = "wasm32"))]
+ mod trig;
+ 
+ pub(crate) use names::choose;
+ #[cfg(test)]
+ pub(crate) use names::hold;
++#[cfg(not(target_arch = "wasm32"))]
+ use pair::Pair;
+ 
+ /// How to multiply and add. On a CPU with an instruction that does it at once, using that is faster. Either way, the functions give the same answers
++#[cfg(not(target_arch = "wasm32"))]
+ trait Way {
+     const HAS_INSTRUCTION: bool;
+     /// a * b + c. What is left over on the way differs, so only the f32 functions use it. There is only one closest f32, so the answer does not change
+@@ -57,7 +69,9 @@ impl Way for Apart {
+         (a - head * few) - (b - head) * few
+     }
+ }
++#[cfg(not(target_arch = "wasm32"))]
+ struct Fused;
++#[cfg(not(target_arch = "wasm32"))]
+ impl Way for Fused {
+     const HAS_INSTRUCTION: bool = true;
+     #[inline(always)]
+diff --git a/instruments/piano/private-core/src/runtime/denormals.rs b/instruments/piano/private-core/src/runtime/denormals.rs
+index 866f1a5..b9f33eb 100644
+--- a/instruments/piano/private-core/src/runtime/denormals.rs
++++ b/instruments/piano/private-core/src/runtime/denormals.rs
+@@ -1,6 +1,7 @@
+ //! Treats extremely small numbers as 0, only while the audio thread is at work (this keeps the computing from suddenly getting heavy).
+ //! Does not touch how floating-point results are rounded
+ 
++#[cfg(not(target_arch = "wasm32"))]
+ use std::arch::asm;
+ 
+ /// From when it is made until it goes away
+@@ -45,12 +46,17 @@ impl NoDenormals {
+     }
+ }
+ 
+-#[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
++#[cfg(target_arch = "wasm32")]
++impl NoDenormals {
++    pub(crate) fn new() -> Self { NoDenormals {} }
++}
++#[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64", target_arch = "wasm32")))]
+ compile_error!("VOLUND does not know how this CPU treats extremely small numbers");
+ 
+ impl Drop for NoDenormals {
+     #[inline]
+     fn drop(&mut self) {
++        #[cfg(not(target_arch = "wasm32"))]
+         Self::set(self.old);
+     }
+ }
+diff --git a/instruments/piano/private-core/src/runtime/sounds.rs b/instruments/piano/private-core/src/runtime/sounds.rs
+index 0583f7d..49174cf 100644
+--- a/instruments/piano/private-core/src/runtime/sounds.rs
++++ b/instruments/piano/private-core/src/runtime/sounds.rs
+@@ -168,6 +168,10 @@ fn place() -> Option<PathBuf> {
+ fn place() -> Option<PathBuf> {
+     from_home("Library/Audio/Presets")
+ }
++#[cfg(target_arch = "wasm32")]
++fn place() -> Option<PathBuf> {
++    None
++}
+ #[cfg(all(not(test), target_os = "linux"))]
+ fn place() -> Option<PathBuf> {
+     std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).filter(|path| path.is_absolute()).or_else(|| from_home(".local/share"))
+diff --git a/instruments/piano/private-core/src/runtime/thread.rs b/instruments/piano/private-core/src/runtime/thread.rs
+index 8f1cb56..d3ad44e 100644
+--- a/instruments/piano/private-core/src/runtime/thread.rs
++++ b/instruments/piano/private-core/src/runtime/thread.rs
+@@ -19,3 +19,6 @@ pub(crate) fn id() -> usize {
+     // SAFETY: it may be called at any time, from any thread
+     unsafe { GetCurrentThreadId() as usize }
+ }
++
++#[cfg(target_arch = "wasm32")]
++pub(crate) fn id() -> usize { 1 }
+diff --git a/instruments/piano/private-core/src/window/mod.rs b/instruments/piano/private-core/src/window/mod.rs
+index 9425547..7a8ae8b 100644
+--- a/instruments/piano/private-core/src/window/mod.rs
++++ b/instruments/piano/private-core/src/window/mod.rs
+@@ -26,6 +26,26 @@ use std::time::{Duration, Instant};
+ use win32::Surface;
+ #[cfg(target_os = "linux")]
+ use x11::Surface;
++#[cfg(target_arch = "wasm32")]
++use web::Surface;
++/// ブラウザには OS の窓がない。窓を開く処理は volund_windowless で除かれるので、ここは呼ばれない
++#[cfg(target_arch = "wasm32")]
++mod web {
++    use super::{Beat, Event};
++    pub(crate) struct Surface { pub(crate) window: usize }
++    impl Surface {
++        pub(crate) fn open(_: usize, _: u32, _: u32, _: Beat) -> Result<Self, &'static str> { Err("no window here") }
++        pub(crate) fn scale() -> Option<f32> { None }
++        pub(crate) fn dark() -> bool { false }
++        pub(crate) fn show(&mut self, _: bool) {}
++        pub(crate) fn resize(&mut self, _: u32, _: u32) {}
++        pub(crate) fn has_keys(&mut self) -> bool { false }
++        pub(crate) fn take_keys(&mut self, _: bool) {}
++        pub(crate) fn put<T>(&mut self, _: &T) {}
++        pub(crate) fn flush(&mut self) -> Result<(), ()> { Ok(()) }
++        pub(crate) fn poll(&mut self, _: impl FnMut(Event)) -> Result<(), ()> { Ok(()) }
++    }
++}
+ 
+ #[cfg(test)]
+ thread_local! {
+@@ -57,6 +77,8 @@ impl Pace {
+     }
+ }
+ 
++#[cfg(target_arch = "wasm32")]
++pub(crate) const KIND: (&CStr, &CStr) = (c"", c"");
+ /// The names of the kind of OS window. For CLAP and VST3
+ #[cfg(target_os = "linux")]
+ pub(crate) const KIND: (&CStr, &CStr) = (c"x11", c"X11EmbedWindowID");
+diff --git a/instruments/piano/private-core/src/view/stage.rs b/instruments/piano/private-core/src/view/stage.rs
+index 97ce335..787647d 100644
+--- a/instruments/piano/private-core/src/view/stage.rs
++++ b/instruments/piano/private-core/src/view/stage.rs
+@@ -206,6 +206,14 @@ impl Preview {
+             }
+         }
+     }
++    /// Takes over the values of a window of the same product, when it is opened again in another size
++    pub fn carry(&mut self, from: &Preview) {
++        self.values.clone_from(&from.values);
++    }
++    /// Is a number being typed in?
++    pub fn is_writing(&self) -> bool {
++        self.screen.writes()
++    }
+     /// The value of that knob, from 0 to 1
+     pub fn value(&self, id: &str) -> Option<f64> {
+         let info = self.screen.face.info();

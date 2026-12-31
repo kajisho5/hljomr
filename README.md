@@ -1,5 +1,7 @@
 # HLJOMR
 
+**[Play all 100 instruments in your browser](https://hljomr.seventh-well.com/)**
+
 [日本語](README.ja.md) · [Instrument catalog](instruments/) · [Piano research](README.en.md) · [Apache 2.0](LICENSE)
 
 [Implementation plans for all 100 instruments](docs/disclosure/I-075/) · [642 proposed test cases](docs/disclosure/I-075/cases.csv)
