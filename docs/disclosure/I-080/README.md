@@ -2,8 +2,6 @@
 
 **HLJOMR · Defensive publication I-080 · 1 January 2027 JST**
 
-> **Draft.** The final run has not finished. Entries marked *pending* have not been measured, and builds.csv does not exist yet.
-
 [Results for 100 instruments](builds.csv) · [Workflow](../../../.github/workflows/keisan-plugins.yml) · [Check script](../../../.github/check-keisan.py) · [Window check](../../../.github/keisan_window.py) · [Manifest](../I-080.sha256) · [Verify the evidence](../#verify-the-publication-history)
 
 [I-076](../I-076/), [I-077](../I-077/) and [I-079](../I-079/) built and measured their plugins on Linux only and listed Windows and macOS as untested. This study builds all 100 on both systems, plays each one in a separate host and opens four of their windows.
@@ -26,21 +24,26 @@ Built plugins are not kept. The artifacts hold only tables and window images.
 
 ## What was measured
 
-[builds.csv](builds.csv) has one row per instrument. All values come from one run (*pending*).
+[builds.csv](builds.csv) has one row per instrument. All values come from [run 53034440792](https://github.com/kajisho5/hljomr/actions/runs/53034440792) on commit `d2998e3`.
 
 | Check | Windows x86-64 | macOS, Intel and Apple silicon |
 | --- | --- | --- |
-| All rows | *pending* | *pending* |
+| Built | 100 as CLAP and VST3 | 100 as CLAP, VST3 and AU |
+| Size of one plugin | 1,420,800 to 1,518,080 bytes | 2,788,416 to 2,985,872 bytes for both processors |
+| VOLUND checks | 10 or 11 passed per instrument, 0 failed, 12 or 13 not run | 10 or 11 passed per instrument, 0 failed, 12 or 13 not run |
+| AU check | Not applicable | 1 passed per instrument, 0 failed |
+| Largest peak difference from Linux | 0.002 dB | 0.002 dB |
+| Identical after reset | 100 | 100 |
 
 The VOLUND checks that were not run need a release record, another format or features these plugins do not have. The separate host is pedalboard 0.9.26. Its peak level is compared with the Linux value published in I-079. A difference above 0.1 dB, or a repeat after reset that is not identical, fails the run.
 
 ### Windows of four instruments
 
-The Accordion, Alto Saxophone, Bass Drum and Keisan Grand windows were opened in the same host. Each was photographed at rest and twice while notes played, and its Room knob was dragged with the pointer. Results on both systems: *pending*.
+The Accordion, Alto Saxophone, Bass Drum and Keisan Grand windows were opened in the same host. Each was photographed at rest and twice while notes played, and its Room knob was dragged with the pointer. On both systems all eight windows opened, the picture changed while notes played, and the drag moved Room from 60% to 197%. The photographs were also inspected by eye and showed no clipped or overlapping parts.
 
 ## Running it faster
 
-The first runs took 20 to 26 minutes for 25 instruments. Three changes shortened the later runs (*pending*).
+The first runs took 20 to 26 minutes for 25 instruments. The final run built everything again, 20 instruments per machine, in 7 to 9 minutes on Windows and 20 to 23 minutes on macOS. Windows gained most. The time per instrument on macOS hardly changed. Three changes were made.
 
 - VOLUND keeps compiled code inside each project folder, so the shared engine and window code were compiled again for every instrument. Projects are now copied in turn into one working folder. File dates must not be copied with them: a source older than the last build makes VOLUND discard everything. On macOS the product name is part of the compiler settings, so the shared code is still compiled each time.
 - Two instruments are built at once, each in its own working folder.
