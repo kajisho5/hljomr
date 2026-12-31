@@ -2,7 +2,7 @@
 Instrument {
     name: "Keisan Orchestral Bass Drum",
     base: 31,
-    keys: (24, 43),
+    keys: (24, 48),
     hall: 2.0,
     trim: -7.7,
     ..strike(
