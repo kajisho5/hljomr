@@ -14,6 +14,8 @@ const POINT: f64 = 0.028; // m。竜角から爪まで
 const HEIGHT: f64 = 0.05; // m。竜角・雲角より柱が高い分
 const SLIDE: f64 = 0.6; // 速い張力の変化が、柱を越えて左側に伝わる割合。設計値
 const STIFF: f64 = 4.0e-5; // 七の糸の硬さ B。より糸なので、中まで詰まった棒の 1/4 とした
+const DIRECT: f32 = 5.0; // 柱のすぐ下の板から、まっすぐ出る音の強さ。設計値
+const KNOCK: f32 = 3.0; // 爪が次の弦に当たって止まる音の強さ。設計値
 const CHECK: usize = 512;
 
 /// 爪。押して弦をずらし、離す
@@ -23,22 +25,24 @@ struct Nail {
     rise: f32, // 押し込む長さ（サンプル）
     slip: f32, // 離れる長さ
     force: f32,
-    rough: f32,
     on: bool,
+    rest: f32, // 次の弦に当たって止まるときの力
+    last: f32,
 }
 impl Nail {
-    fn next(&mut self, noise: f32) -> f32 {
+    fn next(&mut self) -> f32 {
         if !self.on {
             return 0.0;
         }
         self.at += 1.0;
         if self.at < self.rise {
             let u = self.at / self.rise;
-            self.force * u * u * (3.0 - 2.0 * u) * (1.0 + self.rough * noise * u)
+            self.force * u * u * (3.0 - 2.0 * u)
         } else {
             let u = (self.at - self.rise) / self.slip;
             if u >= 1.0 {
                 self.on = false;
+                self.rest = self.force;
                 return 0.0;
             }
             self.force * (0.5 + 0.5 * (std::f32::consts::PI * u).cos())
@@ -129,8 +133,9 @@ impl Voice {
             rise: (0.011 - 0.006 * v) * rate,
             slip: (1.3e-4 - 0.9e-4 * v.sqrt()) * rate,
             force: self.hold as f32 * far,
-            rough: 0.05,
             on: true,
+            rest: 0.0,
+            last: 0.0,
         };
         self.start = self.start.wrapping_mul(69_069).wrapping_add(1);
         self.seed = self.start;
@@ -173,6 +178,7 @@ pub struct Koto {
     near: Option<Body>,     // 弾いた弦が揺らす胴
     after: Option<Body>,    // つられた弦が揺らす胴
     hall: Option<Conv>,
+    slow: f32, // 柱の速さの、ゆっくりした成分
     count: usize,
     awake: usize, // 最後に弦が鳴ってから、つられた音を計算する残りサンプル
     press: f32,   // いまの押し手。半音
@@ -190,6 +196,7 @@ impl Default for Koto {
             near: None,
             after: None,
             hall: None,
+            slow: 0.0,
             count: 0,
             awake: 0,
             press: 0.0,
@@ -245,6 +252,9 @@ impl Koto {
         else {
             return;
         };
+        let part = 1.0 - (-std::f32::consts::TAU * 1300.0 / self.rate).exp();
+        let calm = (-1.0 / (0.008 * self.rate)).exp();
+        let soft = 1.0 - (-std::f32::consts::TAU * 9000.0 / self.rate).exp();
         let glide = 1.0 - (-1.0 / (0.004 * self.rate)).exp();
         let slow = 1.0 - (-1.0 / (0.006 * self.rate)).exp();
         let hush = (-55.0 / self.rate).exp(); // 指で押さえた左側が止まる速さ
@@ -261,15 +271,19 @@ impl Koto {
             } else {
                 self.awake -= 1;
             }
-            let mut end = 0.0;
+            let (mut end, mut under) = (0.0, 0.0);
             for v in self.voices.iter_mut().filter(|v| v.on) {
-                // 乱数は爪が触れている間だけ進める。弦が止まる時刻で、次の音が変わらない
-                let f = if v.nail.on {
+                let f = v.nail.next();
+                // 乱数は爪が当たっている間だけ進める。弦が止まる時刻で、次の音が変わらない
+                let knock = if v.nail.rest > 1.0e-4 {
                     let noise = v.noise();
-                    v.nail.next(noise)
+                    v.nail.last += soft * (noise - v.nail.last);
+                    v.nail.rest *= calm;
+                    v.nail.rest * KNOCK * v.nail.last
                 } else {
                     0.0
                 };
+                end += knock;
                 let keep = if v.touch > 0 {
                     v.touch -= 1;
                     land
@@ -279,13 +293,14 @@ impl Koto {
                 let moved = near.moving(&v.weights);
                 let shake = moved - v.moved;
                 v.moved = moved;
+                under += moved;
                 let high = ratio * (1.0 + v.tense / (2.0 * TENSION as f32)) - 1.0;
                 let (a, s1, e1) = v.up.next(f * 0.75, 0.0, high, keep);
                 let (b, s2, e2) = v.side.next(f * 0.66, 0.0, high, keep);
                 end += e1 + e2;
                 let extra = (s1 + s2) * v.pull;
                 v.tense += slow * (extra - v.tense);
-                near.push(&v.weights, a + b + (extra - v.tense) * v.lean);
+                near.push(&v.weights, a + b + (extra - v.tense) * v.lean + 0.3 * knock);
                 if v.left.alive {
                     let (c, ..) = v.left.next(0.0, shake, 0.0, quiet);
                     after.push(&v.weights, c);
@@ -310,7 +325,10 @@ impl Koto {
                 after.push(&o.weights, a + b);
             }
             let (x, y) = (near.next(), after.next());
-            (dry[0][t], dry[1][t]) = (x[0] + y[0], x[1] + y[1]);
+            // 小さな面から出る音は、低いほど外に出にくい
+            self.slow += part * (under - self.slow);
+            let straight = DIRECT * (under - self.slow);
+            (dry[0][t], dry[1][t]) = (x[0] + y[0] + straight, x[1] + y[1] + straight);
             self.count += 1;
             if self.count.is_multiple_of(CHECK) {
                 for v in self.voices.iter_mut().filter(|v| v.on && !v.nail.on) {
