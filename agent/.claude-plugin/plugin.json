@@ -1,0 +1,13 @@
+{
+  "name": "hljomr",
+  "version": "0.1.0",
+  "description": "Start physical modeling of a musical instrument from working, measured Rust source instead of a blank file.",
+  "homepage": "https://github.com/kajisho5/hljomr",
+  "repository": "https://github.com/kajisho5/hljomr",
+  "license": "Apache-2.0",
+  "keywords": ["physical-modeling", "physical-modelling", "sound-synthesis", "musical-acoustics", "musical-instruments", "modal-synthesis", "digital-waveguide", "audio-plugin", "vst3", "clap", "rust", "agent-skill"],
+  "author": {
+    "name": "kajisho5",
+    "url": "https://github.com/kajisho5"
+  }
+}

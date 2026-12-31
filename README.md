@@ -10,6 +10,29 @@ HLJOMR is an open-source project that explores how musical instruments make soun
 
 The collection covers **100 instruments**. The grand piano and violin have dedicated engines. The other 98 are early models that play one note at a time. They generate sound without a library of instrument recordings.
 
+## Build on it with an AI agent
+
+Every instrument also has a [playable model](docs/disclosure/I-077/) that handles chords and can be built as a plugin. The physical modeling skill lets an agent list the 100 instruments, render any of them to a WAV file and find the source to change. It loads when you ask for work on an instrument model.
+
+In Claude Code:
+
+```text
+/plugin marketplace add kajisho5/hljomr
+/plugin install hljomr@hljomr
+```
+
+In other agents that read [Agent Skills](https://agentskills.io/), with Node.js:
+
+```sh
+npx skills add kajisho5/hljomr
+```
+
+You can also run [the script](agent/skills/physical-modeling/scripts/hljomr.py) yourself. It needs Python and Rust. Agents without skills can start from [llms.txt](llms.txt).
+
+```sh
+python3 agent/skills/physical-modeling/scripts/hljomr.py play koto koto.wav --notes "62 67 69"
+```
+
 ## Play the grand piano
 
 Download [Nocturne Response 0.1.0](https://github.com/kajisho5/hljomr/releases/tag/nocturne-response-v0.1.0) for Windows, macOS or Linux. Compare Stage and Player to hear what early reflections add. The [Mac signing notes](instruments/piano/nocturne-response/MAC-SIGNING.md) distinguish the public download from the notarized 0.2.0 research build.

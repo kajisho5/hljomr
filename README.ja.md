@@ -12,6 +12,27 @@
 
 HLJOMR（ヒョームル）は、楽器が音を生み出す仕組みをRustで再現する研究プロジェクトです。名前は古ノルド語で音や旋律を意味する [hljómr](https://oldnorsedictionary.com/home/word/hljomr) に由来します。最初の楽器は88鍵のグランドピアノ **Nocturne Lab** です。
 
+## AIと一緒に使う
+
+100種類とも、和音を弾けてプラグインにもできる[音源](docs/disclosure/I-077/)があります。物理モデリング用のスキルを入れると、AIが楽器の一覧を調べ、WAVに書き出し、変更するソースを見つけられます。楽器のモデルに関する作業を頼むと読み込まれます。
+
+Claude Codeでは次の2行です。
+
+```text
+/plugin marketplace add kajisho5/hljomr
+/plugin install hljomr@hljomr
+```
+
+[Agent Skills](https://agentskills.io/) に対応したほかのAIでは、Node.jsを入れて次を実行します。
+
+```sh
+npx skills add kajisho5/hljomr
+```
+
+スキルを使えないAIには [llms.txt](llms.txt) を読ませてください。
+
+## これまでの研究
+
 [防衛的公開 I-059](docs/disclosure/I-059/) では弦間の振動伝達、管内圧とベル放射、打撃・撥弦の接触時間、ピアノのフェルト損失を記録しています。98楽器の最大強度・48 kHz・単音2秒間の7,154条件で、保護前の出力上限超過は138件から0件になりました。実器音域外も含む数値検査です。
 
 第2の楽器は[バイオリン](instruments/violin)です。最初の試作では1本ずつ弦を鳴らし、同じA4でも弓を駒に近づけると音色がどう変わるかを聴き比べられます。4弦の[測定結果372件](instruments/violin/results.csv)も公開しています。
