@@ -6,6 +6,7 @@ How can you check what a model did at a particular point in its development? Eac
 
 | Study | What it contains | Public record |
 | --- | --- | --- |
+| I-080 | [100 calculated instruments on Windows and macOS](I-080/) · [Results](I-080/builds.csv) | [Manifest](I-080.sha256) |
 | I-079 | [100 instrument diagrams that move with the sound](I-079/) · [Windows](I-079/windows.csv) · [Builds](I-079/builds.csv) | [Manifest](I-079.sha256) |
 | I-078 | [Japanese patents beside the designs](I-078/) · [Review](I-078/prior-art-jp.md) · [Families](I-078/families.csv) · [Sources](I-078/sources.md) | [Manifest](I-078.sha256) |
 | I-077 | [99 instruments calculated without recordings](I-077/) · [Measurements](I-077/instruments.csv) · [Classifier scores](I-077/scores.csv) | [Manifest](I-077.sha256) |

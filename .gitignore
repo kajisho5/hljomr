@@ -4,6 +4,7 @@ dist/
 /instruments/piano/results/*
 !/instruments/piano/results/.gitkeep
 /plugins/
+/.passed/
 /TRANSFER/
 *.bundle
 *.zip
