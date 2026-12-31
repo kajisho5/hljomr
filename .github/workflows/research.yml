@@ -20,6 +20,7 @@ jobs:
           python3 tools/test_zenodo.py
           python3 tools/zenodo_register.py
           python3 docs/disclosure/I-073/verify.py
+          python3 docs/disclosure/I-075/verify.py
           python3 tools/check_designs.py
       - name: Check new manifests and protect earlier records
         env:
