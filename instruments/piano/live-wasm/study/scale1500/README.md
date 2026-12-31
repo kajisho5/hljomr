@@ -1,4 +1,12 @@
-# 音域をまたいで聴くグランドピアノの整音
+# Balancing the piano across registers
+
+[All studies](../) · [Piano overview](../../../)
+
+Compare the measured loudness, harmonics and decay of notes from the lowest to the highest key.
+
+## Experiment log in Japanese
+
+### 音域をまたいで聴くグランドピアノの整音
 
 2026年12月29日 JST ｜ I-034 ｜ [計画](PLAN.md) ｜ [全90件の索引](index.csv) ｜ [鍵ごとの誤差](keys.csv) ｜ [音域と強さ別の集計](summary.csv)
 

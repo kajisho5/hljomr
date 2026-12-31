@@ -1,4 +1,12 @@
-# 実験1201〜1300　D6の余韻はどこで弱まるか
+# Why D6 loses strength
+
+[All studies](../) · [Piano overview](../../../)
+
+This study checks how timing differences between paths affect the tail of a high D.
+
+## Experiment log in Japanese
+
+### 実験1201〜1300　D6の余韻はどこで弱まるか
 
 [設計の前提と寸法図](DESIGN.md) ｜ [測定計画](PLAN.md) ｜ [100件の対応表](index.csv) ｜ [全鍵の比較](keys.csv) ｜ [処理時間](../../../../../docs/PERFORMANCE.md)
 

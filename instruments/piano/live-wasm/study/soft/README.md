@@ -1,4 +1,12 @@
-# 実験1001〜1100　弱打の余韻と高域の金属感
+# Soft strikes and bright overtones
+
+[All studies](../) · [Piano overview](../../../)
+
+These tests investigate why a quiet high note can still have a metallic edge.
+
+## Experiment log in Japanese
+
+### 実験1001〜1100　弱打の余韻と高域の金属感
 
 [100件の索引](index.csv) · [88鍵の比較](keys.csv) · [余韻と高域の集計](metrics.csv) · [全音域の集計](summary.csv) · [計画](PLAN.md)
 

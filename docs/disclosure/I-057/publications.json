@@ -1,0 +1,29 @@
+{
+    "records": [
+        {
+            "id": "I-055",
+            "pr_url": "https://github.com/kajisho5/hljomr/pull/60",
+            "created_at": "2026-12-31T03:53:59Z",
+            "merged_at": "2026-12-31T03:58:04Z",
+            "merged": true,
+            "source_commit": "6041ecd70b62c20c524746058b3d3c8af25e6283",
+            "merge_commit": "f6e00fd447ee7cd63cf360486c3a474ce2557023",
+            "manifest_git_blob": "9155fa92a0c76c13db5af706583a5ba3de346563",
+            "manifest_url": "https://github.com/kajisho5/hljomr/blob/6041ecd70b62c20c524746058b3d3c8af25e6283/docs/disclosure/I-055.sha256",
+            "entries": 1173
+        },
+        {
+            "id": "I-056",
+            "pr_url": "https://github.com/kajisho5/hljomr/pull/61",
+            "created_at": "2026-12-31T03:58:39Z",
+            "merged_at": "2026-12-31T04:03:42Z",
+            "merged": true,
+            "source_commit": "937b7847b89ff01b567269220287773675413a49",
+            "merge_commit": "6bb8662c8728e29952a121cfbfdb2bfc03b98e74",
+            "manifest_git_blob": "ee21c53554f2901bc0bca13400af4c558236aa2f",
+            "manifest_url": "https://github.com/kajisho5/hljomr/blob/937b7847b89ff01b567269220287773675413a49/docs/disclosure/I-056.sha256",
+            "entries": 1175
+        }
+    ],
+    "visibility": "public"
+}

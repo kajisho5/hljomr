@@ -1,11 +1,11 @@
-# 三曲合奏 / Japanese chamber trio
+# Japanese chamber trio
 
-[編成一覧](../) · [楽器一覧](../../instruments/)
+[Ensemble plans](../) · [Instrument catalog](../../instruments/)
 
-箏、三味線、尺八の組み合わせ例。
+This example of sankyoku combines two plucked instruments with a bamboo flute.
 
-## 基本パート
+## Core parts
 
-- [箏 / Koto](../../instruments/koto/DESIGN.md)
-- [三味線 / Shamisen](../../instruments/shamisen/DESIGN.md)
-- [尺八 / Shakuhachi](../../instruments/shakuhachi/DESIGN.md)
+- [Koto / 箏](../../instruments/koto/DESIGN.md)
+- [Shamisen / 三味線](../../instruments/shamisen/DESIGN.md)
+- [Shakuhachi / 尺八](../../instruments/shakuhachi/DESIGN.md)

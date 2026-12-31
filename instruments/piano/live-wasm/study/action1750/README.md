@@ -1,4 +1,12 @@
-# 1533〜1750　高音の打音と連打を分けて整える
+# The sound of a key strike
+
+[All studies](../) · [Piano overview](../../../)
+
+A single high note and a fast repetition can reveal different problems. This study examines their attacks separately.
+
+## Experiment log in Japanese
+
+### 1533〜1750　高音の打音と連打を分けて整える
 
 [試奏室でD♯6の中打を比較](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1750&note=87&strike=medium) ｜ [D♯7の強打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1750&note=99&strike=bright) ｜ [測定結果](results.md) ｜ [実験索引](index.csv)
 

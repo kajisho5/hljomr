@@ -1,4 +1,12 @@
-# 隣り合う音から整音の係数を求める
+# Making neighboring piano keys sound consistent
+
+[All studies](../) · [Piano overview](../../../)
+
+This study uses nearby keys to estimate how tone should change across the keyboard.
+
+## Experiment log in Japanese
+
+### 隣り合う音から整音の係数を求める
 
 2026年12月29日 JST ｜ I-040 ｜ [計画](PLAN.md) ｜ [試奏室で1524と1527を比較（アクセス制限あり）](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1527&note=80&strike=medium)
 
@@ -26,7 +34,7 @@
 
 単位はdB。校正に使わなかった4強度で、中央の鍵が両隣の平均から外れる量の絶対値は、第2部分音が平均7.87→0.28 dB、上側帯域比が8.21→0.63 dB。初期の実効値は1.06→1.26 dBに増え、A5の方が大きく聞こえる可能性が残る。G♯5の第3部分音や最初の20 ms、長い減衰は最適化していない。元の録音にはG♯5の突出もあるため、音域全体を一律に平らにしない。適用した鍵はG♯5のみ。
 
-[演奏時のRust処理](../../physics/src/live/continuity.rs)では、初期化時に駒の係数を設定し、打鍵強度が変わったときに5点の間を線形補間する。両端の外では端の値を維持する。研究用の測定や数値探索は実行しない。以下は instruments/piano から実行。集計とRust係数の再生成は標準Pythonだけで行える。
+[演奏時のRust処理](../../../physics/src/live/continuity.rs)では、初期化時に駒の係数を設定し、打鍵強度が変わったときに5点の間を線形補間する。両端の外では端の値を維持する。研究用の測定や数値探索は実行しない。以下は instruments/piano から実行。集計とRust係数の再生成は標準Pythonだけで行える。
 
 ```sh
 d=live-wasm/study/continuity1527

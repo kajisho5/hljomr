@@ -1,50 +1,58 @@
-# 98楽器の単音試作 / 98 single-note voices
+# Play a single note
 
-[楽器一覧](../../instruments/) · [初回測定](../../docs/disclosure/I-055/) · [追加検査と制限](../../docs/disclosure/I-056/) · [物理設計の初案](../../docs/acoustics/)
+[HLJOMR](../../README.md) · [日本語](README.ja.md) · [Instrument catalog](../../instruments/) · [Measurements](../../docs/disclosure/I-056/)
 
-このディレクトリで Rust 1.85 以降を使います。音源は外部クレートや録音を使いません。試聴には FFmpeg の ffplay が必要です。モノ、48 kHz、f32le。音量を下げてから再生してください。
+This Rust library contains 98 early instrument models. Each can play an isolated note. The [piano](../../instruments/piano/) and [violin](../../instruments/violin/) have separate engines.
+
+## Listen
+
+Install [Rust 1.85 or newer](https://rustup.rs/) and [FFmpeg with ffplay](https://ffmpeg.org/download.html). Run these commands in `shared/voices`. Start at low volume.
 
 ```sh
-cargo run --offline --locked --release -- list
-cargo run --offline --locked --release -- cello | ffplay -nodisp -autoexit -f f32le -ar 48000 -i -
-cargo run --offline --locked --release -- shakuhachi 62 0.72 | ffplay -nodisp -autoexit -f f32le -ar 48000 -i -
+cargo run --release --offline --locked -- list
+cargo run --release --offline --locked -- cello | ffplay -nodisp -autoexit -f f32le -ar 48000 -i -
+cargo run --release --offline --locked -- shakuhachi 62 0.72 | ffplay -nodisp -autoexit -f f32le -ar 48000 -i -
 ```
 
-引数は楽器名または3文字の識別子、実音のMIDI番号、操作強度です。後ろの2つを省略すると楽器ごとの基準音と強度0.72を使います。最初の1秒で発音、後の1秒で解放後の振動を出します。打楽器の減衰は打った時点から進みます。末尾のクリックを防ぐため試聴時だけ最後の150 msをフェードします。
+The list shows the name, short ID, sound source and suggested note for each instrument. Use either the name or the ID. The last two numbers are optional.
 
-The examples run from this directory. Use `list` for instrument names, three-letter codes, driver families and reference pitches. Pass a name or a code, an optional sounding MIDI note and an optional touch value from 0 to 1. Start with low monitor volume. The CLI sends two seconds of mono 48 kHz f32le to stdout. These are uncalibrated single-note models. There are no samples, effects, virtual microphones or ensemble players in this crate.
+- **Note** uses MIDI numbering. 60 is middle C and 69 is A at 440 Hz. For drums, changing the number shifts the resonances. The accepted range of 24 to 96 extends beyond what some real instruments can play.
+- **Touch** ranges from 0 for silence to 1 for the strongest input. The default is 0.72. It affects how the instrument vibrates.
 
-## 実装
+You hear one second of playing and one second after release. Drums decay from the first strike. The player fades the final 150 milliseconds so a long tail ends smoothly.
 
-各楽器の `instruments/<name>/voice.rs` が固有の励振・放射パラメータを持ち、[build.rs](build.rs)がビルド時にまとめます。[ライブラリ](src/lib.rs)は `BANK` の各要素について `start(rate, midi, touch)` で状態を作り、`render(&mut block)` と `release()` で駆動します。割り当てと共鳴係数の計算は初期化時に行います。現状の start は音声コールバック外で呼びます。内部状態は1音ごとに独立し、ブロック境界でリセットしません。
+If you see `ffplay: command not found`, check that your FFmpeg installation includes ffplay and that it is on your PATH. If you hear noise, check the playback format. The command sends raw mono 48 kHz floating-point audio through the pipe. Use a shell that passes binary data unchanged, such as Bash or PowerShell 7.4 and later.
 
-- レートは44,100〜96,000 Hz。基準A4は440 Hz。MIDI 24〜96の受付範囲は実在の演奏音域を意味しません。強度0で無音。出力は浮動小数点で、任意の音域や合算時のピークは保証しません。
-- 損失を持つモードは回転角 2πf/r、1標本の振幅比 exp(−1/(τr)) の二次状態で更新します。r は計算レート、τ は秒です。全出力で12 Hzの一次直流除去を行います。gain は音量差とピークを抑える固定の試聴用係数です。実際の楽器間の音圧比には使えません。
-- 音高・張力・調律差・共鳴・材質は設計時の仮定です。各設計書の次の比較計画には、まだ解いていない物理過程があります。
+## How the models work
 
-## bow
+Each instrument has a small `voice.rs` file in its own folder. The [build script](build.rs) collects those settings into a single library. The numbers are research assumptions. They do not represent measurements of a particular instrument.
 
-[擦弦5種類](src/bow.rs)。弦を弓位置 contact で2分し、それぞれの往復遅延に線形補間と反射損失を加えます。戻りの速度和と弓速の差から固着と滑りを判定します。friction は力と弦インピーダンスの効果をまとめた尺度です。内部2倍レートで計算し、駒側の波に air、body で定めた7個の共鳴を加えます。既存のバイオリンは別実装です。
+### Bow
 
-## pluck
+[Five bowed strings](src/bow.rs) track waves on both sides of the bow. The string grips the bow until it slips, and the returning waves affect the next slip. Body resonances shape the sound.
 
-[撥弦・鍵盤19種類](src/struck.rs)。位置 point の三角形変位から部分音 n の速度を sin(π n point)/n に比例させ、操作強度で高域損失を変えます。stiffness を B として周波数は n f₁ √((1+B n²)/(1+B))。最大36モードを1本ずつ計算し、pair のある楽器は2 ms遅れでセント差を持つ2本目を加えます。pickup は観測位置、buzz は閾値を超えた変位に相当する信号の差分を混ぜる強さです。クラヴィコードやクラビネットにもこの近似を使い、タンジェントやゴム先端の運動は解いていません。
+### Pluck
 
-## pipe
+[19 plucked and keyboard models](src/struck.rs) use the position of the pluck to determine which overtones ring out. Some add a second string, a magnetic pickup or a brief buzz. The keyboard models in this group simplify the motion of the key and string.
 
-[管・自由簧41種類](src/pipe.rs)。基準周波数を指定した振幅制限付きの周期運動で開口を近似し、気流、単簧、複簧、円筒管の簧、唇、自由簧の6つの非線形変換を使います。変換した流量で最大14個の管のモードと1個の広い共鳴を駆動します。円筒管は偶数次を抑え、エッジで鳴る楽器は歌口の偏りと気流雑音の直接経路を含めます。金管の opening は唇の静止開口の尺度、cup_hz はマウスピースの共鳴中心の仮定値です。内径・音孔から発振周波数を解く段階には達していません。detune は2つ目の周期運動のセント差です。
+### Pipe
 
-## strike
+[41 wind and reed models](src/pipe.rs) use different airflow curves for air jets, single and double reeds, cylindrical reed instruments, lips and free reeds. A bank of resonances shapes the result. Pitch is an input. The models do not yet predict pitch from tube geometry and fingering.
 
-[打撃33種類](src/struck.rs)。材料ごとに仮定した比率 ratios と減衰時間 decay を与え、接触幅 contact_ms と強度から高域の励振量を決めます。膜の張力変化は過渡的な回転角の変化 sweep で近似します。金属板や響き線には減衰する散乱入力 rattle を加えます。タインの非線形出力とビブラフォンの共鳴の周期変化を分けます。個々の衝突や膜全体を有限要素で解く手法は使っていません。
+### Strike
 
-## 検証 / Verification
+[33 struck instruments](src/struck.rs) use the duration of contact and a set of vibrating modes to represent bars, plates and membranes. Some include a pitch sweep, a rattle or a changing resonator opening.
+
+## For developers
+
+Select an entry from [BANK](src/lib.rs), call `start(rate, midi, touch)` outside the audio callback, fill a buffer with `render(&mut block)`, then call `release()` and keep rendering the tail. Each voice owns its state. Output is mono at 44,100 to 96,000 Hz. Allow headroom when mixing voices.
+
+Run the checks from this directory. The measurement scripts require Python 3 and NumPy. The probe stream includes text headers and raw samples. Send it only to the measurement script.
 
 ```sh
 cargo test --locked --offline
-# Python 3 + NumPy
-cargo run --offline --locked --release -- probe | python3 measure.py > /tmp/voices.csv
-python3 compare.py target/release/hljomr-voices > /tmp/extra.csv
+cargo run --release --locked --offline -- probe | python3 measure.py > /tmp/hljomr-reference.csv
+python3 compare.py target/release/hljomr-voices > /tmp/hljomr-extra.csv
 ```
 
-probe はヘッダーと生の標本を順に送ります。通常のプレーヤーには渡さないでください。数値は[初回報告](../../docs/disclosure/I-055/)を参照してください。再生用ファイルはリポジトリ外で作成します。
+[Initial measurements](../../docs/disclosure/I-055/) · [Follow-up tests](../../docs/disclosure/I-056/) · [Technical details in Japanese](README.ja.md)

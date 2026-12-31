@@ -1,40 +1,35 @@
-# HLJOMR Violin · EXP-VLN-001
+# Violin
 
-G3・D4・A4・E5のうち1本を弓で鳴らすRustの実験です。同じラでも、A線の開放とD線を押さえたときで何が変わるかを聴けます。外部録音、マイク、残響処理は使っていません。音声生成部は外部クレートに依存しません。
+[HLJOMR](../../README.md) · [日本語](README.ja.md) · [Design notes in Japanese](DESIGN.md)
 
-## 試聴
+What changes when a player moves the bow closer to the bridge? This experiment lets you hear the same A played in several ways. It simulates one bowed string at a time. No violin recordings or room effects are used.
 
-このディレクトリでRust 1.85以降とFFmpegのffplayを使います。出力は48 kHz、モノ、32ビット浮動小数点の生データです。再生音量は小さめから始めてください。
+## Listen
+
+Run this command in `instruments/violin` with Rust 1.85 or later and FFmpeg installed. Start at low volume.
 
 ```sh
-cargo run --release --offline --locked --example listen | ffplay -nodisp -autoexit -f f32le -ar 48000 -i -
+cargo run --release --locked --offline --example listen | ffplay -nodisp -autoexit -f f32le -ar 48000 -i -
 ```
 
-| 開始 | 弾き方 |
+| Start | What you hear |
 | --- | --- |
-| 0秒 | G・D・A・Eの開放弦。各音は1.6秒弾いて0.9秒弓を離す |
-| 10秒 | A4のまま駒から18、35、50 mmの順。弓圧と弓速は固定 |
-| 17.5秒 | D線を7半音上で押さえたA4。後半の20秒から左手を5.6 Hz、最大±18セントで揺らす |
+| 0:00 | The four open strings, from G to E. The bow lifts after 1.6 seconds on each string. |
+| 0:10 | The open A string bowed 18, 35 and 50 mm from the bridge at the same force and speed. |
+| 0:17.5 | The same A played by shortening the D string with a finger. |
+| 0:20 | The finger moves slightly back and forth to add vibrato. |
 
-[試聴例](examples/listen.rs)の `Violin::new` で出力レート、弦、押弦位置（0〜12半音）、基準音、接点を指定します。`Bow` の弓速は符号で向きが変わります。弓速0で押しつけたまま止める場合と、弓圧0で離す場合は余韻が異なります。音声処理中の確保はありません。
+## How it works
 
-## 測定
+The bow grips the string, slips and grips it again. Waves travel from the bow in both directions. The returning waves influence the next slip. A simplified model of the violin body shapes the sound.
+
+In [372 test strokes](results.csv), the median absolute pitch error during the sustained part of each note was 0.49 cents. The largest was 5.03 cents. A semitone is 100 cents. The tests use the same settings we explored while adjusting the model. A test on real instruments and a listening study are still needed.
+
+See the [listening example](examples/listen.rs) to change bow speed, force or position. To repeat the measurements, install Python 3 and NumPy and run the following in this directory.
 
 ```sh
-cargo test --locked --offline
-# Python 3 + NumPy
+cargo test --offline --locked
 cargo run --release --offline --locked --example probe | python3 measure.py > /tmp/violin.csv
 ```
 
-- 48 kHz・A4=440 Hz、44.1 kHz・440 Hz、96 kHz・442 Hzの3組。各弦を開放から12半音上まで弾きます。標準は弓圧0.65 N、弓速0.32 m/s、駒から35 mm。距離は押弦後の弦長に比例させ、下限12 mmとします。
-- 開放・7・12半音では弓圧（0.40、0.90 N）、弓速（0.22、0.45 m/s）、距離（開放換算18、50 mm）を1項目ずつ変えます。合計は3組 × 4弦 × (13 + 3 × 6) = 372条件です。
-- 各音は1秒後に弓を離します。300〜970 msをHann窓で切り出し、65,536点FFTで目標±7%の範囲にある最大ピークを対数放物線で補間します。推定基音と整数倍の±10 Hzに入る電力の割合を `harmonic` とします。発音直後の `attack_harmonic` は0〜200 ms、32,768点FFT、目標基音と整数倍の±15 Hzで別に計算します。
-- 検査基準は絶対誤差6セント未満、定常部の倍音比率80%超、実効値−60 dBFS超、離弓350〜450 msの実効値が定常部より5 dB超低く、全体の絶対ピークが1未満であることです。
-
-[実出力の測定値](results.csv)では372条件の音高の絶対誤差は中央値0.49セント、最大5.03セント（48 kHz、開放G線、駒から18 mm）。開放A線を48 kHzで弾くと、接点18、35、50 mmで定常部の電力重心は約1,905、964、950 Hzでした。駒に近い音は標準より約2.1 dB小さく、高い倍音の比率が上がりました。
-
-これらは調整に使った条件での数値です。実器との一致、聴感上の自然さ、全パラメータの組み合わせに対する安定性は未確認です。重音、隣の弦の共鳴、持続したままの運指、MIDI、プラグインはまだありません。[設計メモ](DESIGN.md)
-
-## Listening guide
-
-Run the first command above from this directory with Cargo and ffplay. The 22.5-second mono example starts with the four open strings. At 10 seconds it repeats A4 at bow contacts of 18, 35 and 50 mm from the bridge. At 17.5 seconds it plays the same pitch on the D string, first straight and then with finger vibrato. This is a single-string research model with a provisional body filter. The figures in the CSV describe synthesized output only.
+This prototype does not yet play two strings at once, change fingering continuously, accept MIDI or run as a plugin.

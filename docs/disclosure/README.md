@@ -1,16 +1,34 @@
-# 楽器の設計資料と公開履歴 / Instrument design disclosures
+# Research records
 
-[100種類の索引](../../instruments/) · [計算式](../acoustics/) · [9つの編成例](../../ensembles/) · [初版のファイル一覧とSHA-256](I-054.sha256)
+[HLJOMR](../../README.md) · [日本語](README.ja.md) · [Instrument catalog](../../instruments/)
 
-[I-056　追加294件と金管・コントラバスの改訂](I-056/) · [照合表](I-056.sha256)
+How can you check what a model did at a particular point in its development? Each study links the design, the source code and the measurements for that version. A list of file fingerprints lets you check the contents later.
 
-## 研究ごとの防衛的公開
+| Study | What it contains | Public record |
+| --- | --- | --- |
+| I-057 | [English listening guides and publication history](I-057/) | [Manifest](I-057.sha256) |
+| I-056 | [294 additional tests](I-056/extra.csv) and [392 reference renders](I-056/results.csv) after changes to brass instruments and double bass | [PR 61](https://github.com/kajisho5/hljomr/pull/61) · [Manifest](I-056.sha256) |
+| I-055 | [The first 98 single-note models](I-055/) and [their measured output](I-055/results.csv) | [PR 60](https://github.com/kajisho5/hljomr/pull/60) · [Manifest](I-055.sha256) |
+| I-054 | [The original 100 designs](https://github.com/kajisho5/hljomr/tree/289e52f007f841877f0f54e523280d06406445a1/instruments) and nine ensemble plans | [PR 59](https://github.com/kajisho5/hljomr/pull/59) · [Manifest](I-054.sha256) |
 
-[I-055　98楽器の初回発音](I-055/) · [実測CSV](I-055/results.csv) · [照合表](I-055.sha256) · [自動検査](../../.github/workflows/research.yml)
+## Verify a snapshot
 
-1. 提案の公開前に、公開許諾、第三者資料、自己の出願予定、秘密情報を確認する。既に公開済みの研究と今回追加する処理を分ける。音声と実行ファイルは公開リポジトリに置かない。
-2. 新しい番号の `docs/disclosure/I-NNN/README.md` に対象、日付JST、関連実験、変更前後、仕組み、式・コードへの参照、入力条件、再現コマンド、出力指標、失敗、未検証範囲を記す。音が変わる場合は実出力の測定データを同じディレクトリに置く。音声の照合値には標本形式と区間も添える。
-3. 研究コード、設計、実験結果、報告を確認してステージする。未追跡ファイルは照合表に入らない。以下で NNN を新しい番号に置き換える。
+Use a full clone with the history of `origin/main`. Run these commands from the repository root in a shell with Git, tar and sha256sum. Change the study number to check another version. The files are unpacked into a temporary directory so your work stays untouched.
+
+```sh
+study=I-056
+rev=$(git log -1 --diff-filter=A --format=%H origin/main -- "docs/disclosure/$study.sha256")
+test -n "$rev" || exit 1
+dir=$(mktemp -d)
+git archive "$rev" | tar -x -C "$dir"
+(cd "$dir" && sha256sum -c "docs/disclosure/$study.sha256")
+```
+
+## Publish another study
+
+1. Check permissions to publish, including third-party material, confidentiality and potential patent filings. Keep recordings, built binaries and credentials out of the public tree.
+2. Pick a new study number. In `docs/disclosure/I-NNN/README.md`, describe what changed, how to reproduce it, what failed and what remains untested. Include measurements for changes that affect sound.
+3. Stage the report, research files and results. Replace NNN below with the new number. The script reads the Git index, so it omits unstaged work.
 
 ```sh
 git diff --cached --stat
@@ -19,46 +37,11 @@ git add docs/disclosure/I-NNN.sha256
 python3 tools/disclosure.py check --base origin/main
 ```
 
-4. [生成処理](../../tools/disclosure.py)はGitのステージ済みの instruments、shared、ensembles、docs/acoustics、当該版の報告フォルダ、および指定した検査・規約・ライセンスファイルを対象にする。既存の照合表を上書きしない。未公開の変更を直す場合だけ新規照合表を作り直す。初版I-054は当時の112件を保つ。
-5. 公開PRとmainへのpushでCIが基準版との差分を検査する。対象内のコード、設定、設計書、CSVの変更には新しい版が必要。既存の記録に対する上書きは拒否する。記録の法的十分性や全内容の正しさを自動判定するものではない。PRの本体を示すコミットとCIが検査した一時マージは区別する。
-6. 公開後は公開範囲、PRのURLと作成・マージ日時、初版コミット、検査履歴、アーカイブのハッシュを照合する。改訂時は古い記録を残し、新しい版で訂正する。外部保存・DOI・第三者タイムスタンプは別の手続きで、この仕組みはそれらを取得しない。
+4. Open a public pull request. The [checks](../../.github/workflows/research.yml) compare the manifest with the staged research tree and reject edits to earlier records. Correct an earlier result by publishing a new study.
+5. Record the source commit, public pull request, publication dates and repository visibility. Retain the exact version with its manifest.
 
-### I-055 の公開版を取り出す
+## What publication can establish
 
-```sh
-rev=$(git log -1 --diff-filter=A --format=%H origin/main -- docs/disclosure/I-055.sha256)
-test -n "$rev" || exit 1
-dir=$(mktemp -d)
-git archive "$rev" | tar -x -C "$dir"
-(cd "$dir" && sha256sum -c docs/disclosure/I-055.sha256)
-```
+A public description of a method may be relevant as prior art. A hash verifies file contents. To establish when material became public, also check the hosting record and any independent archives. The project does not provide certified timestamps or a patent opinion. Public disclosure can affect the authors’ own patent options, and later improvements may still qualify for protection.
 
-## I-054 初版
-
-2026年12月31日 JST 作成。初版の対象は楽器一覧、各楽器の計算案と比較方法、共通の数式、編成例。ピアノとバイオリンには既存のコードがあります。ほかの98種類は未検証の提案です。ここで扱う物理モデルには公知の手法も含みます。実験の開始、実装、独自性、権利の成立を示す一覧ではありません。
-
-各楽器のIDを索引から探し、個別の設計とリンク先の式を組み合わせて読めます。後から実装や変更を加えた場合は、対応するコミット、測定条件、結果、制約を分けて記録します。初版の照合用ファイルはそのまま残します。
-
-### 版の確認
-
-GitHubで[公開履歴](https://github.com/kajisho5/hljomr/commits/main/docs/disclosure/I-054.sha256)を開き、初版のコミットを選ぶと、その時点のファイルに移動できます。以下はリポジトリのルートから、手元の作業中ファイルを変えずに初版を照合する例です。mainの履歴が必要です。
-
-```sh
-rev=$(git log -1 --diff-filter=A --format=%H origin/main -- docs/disclosure/I-054.sha256)
-test -n "$rev" || exit 1
-dir=$(mktemp -d)
-git archive "$rev" instruments ensembles docs/acoustics docs/disclosure | tar -x -C "$dir"
-(cd "$dir" && sha256sum -c docs/disclosure/I-054.sha256)
-```
-
-SHA-256は内容の一致を調べるためのものです。Gitの作成日やハッシュだけで公衆がアクセスできた時刻は証明できません。公開時点を調べる際は、当時のリポジトリ公開範囲、公開PRやマージの日時、第三者による保存記録なども確認します。参照するときはブランチ名の代わりに当時のコミットを含むURLを使います。
-
-### 特許との関係
-
-日本の[特許法第29条](https://laws.e-gov.go.jp/law/334AC0000000121#Mp-At_29)は、出願前に電気通信回線を通じて公衆に利用可能になった発明を新規性等の判断対象に含めています。個別の請求項に対し、基準日までに具体的に何が開示されていたかの確認が必要です。音だけから読み取れない内部処理は、当時の数式、コード、入力条件、検証データを参照します。
-
-公開によって将来の特許の拒絶や既存特許の無効が保証されることはありません。先に出願された技術、後の改良や組み合わせ、実施に必要な他者の権利は別途確認が必要です。公開は自分の出願にも影響し得ます。第30条の例外には条件があり、国によって扱いが異なります。この資料は個別の権利調査や法的判断を含みません。
-
-### English
-
-I-054 documents 100 instrument concepts, including follow-up work on two existing prototypes. Read each instrument page with the linked equations and test conditions. The SHA-256 manifest identifies the initial files. It does not certify when they became publicly accessible. Public disclosure may be relevant to prior art and to the author's own filings. Patentability and freedom to operate require separate assessments.
+[Japanese legal references and detailed procedures](README.ja.md) · [Research history](../HANDOFF.md)

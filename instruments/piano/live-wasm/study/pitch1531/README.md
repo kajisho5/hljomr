@@ -1,4 +1,12 @@
-# 1531　全88鍵の基音を12平均律に合わせる
+# Checking the pitch of every key
+
+[All studies](../) · [Piano overview](../../../)
+
+These measurements compare the lowest partial of each note against equal temperament.
+
+## Experiment log in Japanese
+
+### 1531　全88鍵の基音を12平均律に合わせる
 
 [試奏室で1527と比較](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1531&note=69&strike=medium) ｜ [全88鍵の結果](keys.md) ｜ [調整前の診断](../pitch1530/README.md)
 

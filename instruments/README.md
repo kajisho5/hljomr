@@ -1,158 +1,156 @@
-# 楽器一覧 / Instrument catalog
+# Instrument catalog
 
-[HLJOMR](../README.md) · [編成例 / Ensembles](../ensembles/) · [計算手順](../docs/acoustics/) · [公開記録](../docs/disclosure/)
+[HLJOMR](../README.md) · [日本語](README.ja.md) · [Ensembles](../ensembles/) · [How to play a note](../shared/voices/)
 
-100種類のうちピアノとバイオリンは独立した音源です。ほかの98種類には[単音の試作](../shared/voices/)があり、各楽器の行から実装パラメータを開けます。設計書には今後の実験も含みます。
+The piano and violin have their own engines. For the other 98 instruments, use the three-letter ID below to play a two-second note. For example, from the repository root, run this command to hear the cello.
 
-Piano and violin have separate engines. The other 98 instruments now have [playable single-note prototypes](../shared/voices/). Follow the parameter links to inspect each configuration. The design studies describe further work.
+```sh
+cargo run --release --offline --locked --manifest-path shared/voices/Cargo.toml -- VCL | ffplay -nodisp -autoexit -f f32le -ar 48000 -i -
+```
 
-## 研究の始め方
+Select a name to open the original design notes in Japanese. The last column links to the working model or the parameters behind the sound. Some experiments in the notes are still proposals.
 
-1. 楽器名のリンクから検証したい仮説を選び、実装の範囲を確認します。各楽器のIDと実験番号の重複を確認します。
-2. 新しい98楽器ではリポジトリのルートから `cargo run --offline --locked --release --manifest-path shared/voices/Cargo.toml -- list` で識別子、発音方法、基準MIDI番号を表示できます。
-3. [試聴・測定手順](../shared/voices/)に沿って変更箇所と全楽器の実出力を確認し、[公開工程](../docs/disclosure/)で次の版を記録します。
+## Bowed strings
 
-## 擦弦楽器 / Bowed strings
-
-| 楽器 / Instrument | ID | 段階 / Status |
+| Instrument | ID | Model |
 |---|---|---|
-| [バイオリン / Violin](violin/PLAN.md) | VLN | 試作あり / Prototype |
-| [ビオラ / Viola](viola/DESIGN.md) | VLA | [単音試作 / Voice](viola/voice.rs) |
-| [チェロ / Cello](cello/DESIGN.md) | VCL | [単音試作 / Voice](cello/voice.rs) |
-| [コントラバス / Double bass](double-bass/DESIGN.md) | DBS | [単音試作 / Voice](double-bass/voice.rs) |
-| [ヴィオラ・ダ・ガンバ / Viola da gamba](viola-da-gamba/DESIGN.md) | VDG | [単音試作 / Voice](viola-da-gamba/voice.rs) |
-| [二胡 / Erhu](erhu/DESIGN.md) | ERH | [単音試作 / Voice](erhu/voice.rs) |
+| [Violin / バイオリン](violin/PLAN.md) | VLN | [Bowed string](violin/) |
+| [Viola / ビオラ](viola/DESIGN.md) | VLA | [Parameters](viola/voice.rs) |
+| [Cello / チェロ](cello/DESIGN.md) | VCL | [Parameters](cello/voice.rs) |
+| [Double bass / コントラバス](double-bass/DESIGN.md) | DBS | [Parameters](double-bass/voice.rs) |
+| [Viola da gamba / ヴィオラ・ダ・ガンバ](viola-da-gamba/DESIGN.md) | VDG | [Parameters](viola-da-gamba/voice.rs) |
+| [Erhu / 二胡](erhu/DESIGN.md) | ERH | [Parameters](erhu/voice.rs) |
 
-## 撥弦楽器・ギター / Plucked strings and guitars
+## Plucked strings and guitars
 
-| 楽器 / Instrument | ID | 段階 / Status |
+| Instrument | ID | Model |
 |---|---|---|
-| [ハープ / Concert harp](harp/DESIGN.md) | HRP | [単音試作 / Voice](harp/voice.rs) |
-| [クラシックギター / Classical guitar](classical-guitar/DESIGN.md) | CGT | [単音試作 / Voice](classical-guitar/voice.rs) |
-| [スチール弦アコースティックギター / Steel-string acoustic guitar](acoustic-guitar/DESIGN.md) | AGT | [単音試作 / Voice](acoustic-guitar/voice.rs) |
-| [エレキギター / Electric guitar](electric-guitar/DESIGN.md) | EGT | [単音試作 / Voice](electric-guitar/voice.rs) |
-| [エレキベース / Electric bass](electric-bass/DESIGN.md) | EBS | [単音試作 / Voice](electric-bass/voice.rs) |
-| [ウクレレ / Ukulele](ukulele/DESIGN.md) | UKE | [単音試作 / Voice](ukulele/voice.rs) |
-| [マンドリン / Mandolin](mandolin/DESIGN.md) | MDL | [単音試作 / Voice](mandolin/voice.rs) |
-| [バンジョー / Banjo](banjo/DESIGN.md) | BNJ | [単音試作 / Voice](banjo/voice.rs) |
-| [リュート / Lute](lute/DESIGN.md) | LUT | [単音試作 / Voice](lute/voice.rs) |
-| [ウード / Oud](oud/DESIGN.md) | OUD | [単音試作 / Voice](oud/voice.rs) |
-| [シタール / Sitar](sitar/DESIGN.md) | SIT | [単音試作 / Voice](sitar/voice.rs) |
-| [ブズーキ / Bouzouki](bouzouki/DESIGN.md) | BZK | [単音試作 / Voice](bouzouki/voice.rs) |
-| [ツィター / Concert zither](zither/DESIGN.md) | ZTH | [単音試作 / Voice](zither/voice.rs) |
+| [Concert harp / ハープ](harp/DESIGN.md) | HRP | [Parameters](harp/voice.rs) |
+| [Classical guitar / クラシックギター](classical-guitar/DESIGN.md) | CGT | [Parameters](classical-guitar/voice.rs) |
+| [Steel-string acoustic guitar / スチール弦アコースティックギター](acoustic-guitar/DESIGN.md) | AGT | [Parameters](acoustic-guitar/voice.rs) |
+| [Electric guitar / エレキギター](electric-guitar/DESIGN.md) | EGT | [Parameters](electric-guitar/voice.rs) |
+| [Electric bass / エレキベース](electric-bass/DESIGN.md) | EBS | [Parameters](electric-bass/voice.rs) |
+| [Ukulele / ウクレレ](ukulele/DESIGN.md) | UKE | [Parameters](ukulele/voice.rs) |
+| [Mandolin / マンドリン](mandolin/DESIGN.md) | MDL | [Parameters](mandolin/voice.rs) |
+| [Banjo / バンジョー](banjo/DESIGN.md) | BNJ | [Parameters](banjo/voice.rs) |
+| [Lute / リュート](lute/DESIGN.md) | LUT | [Parameters](lute/voice.rs) |
+| [Oud / ウード](oud/DESIGN.md) | OUD | [Parameters](oud/voice.rs) |
+| [Sitar / シタール](sitar/DESIGN.md) | SIT | [Parameters](sitar/voice.rs) |
+| [Bouzouki / ブズーキ](bouzouki/DESIGN.md) | BZK | [Parameters](bouzouki/voice.rs) |
+| [Concert zither / ツィター](zither/DESIGN.md) | ZTH | [Parameters](zither/voice.rs) |
 
-## 木管楽器 / Woodwinds
+## Woodwinds
 
-| 楽器 / Instrument | ID | 段階 / Status |
+| Instrument | ID | Model |
 |---|---|---|
-| [ピッコロ / Piccolo](piccolo/DESIGN.md) | PIC | [単音試作 / Voice](piccolo/voice.rs) |
-| [フルート / Flute](flute/DESIGN.md) | FLT | [単音試作 / Voice](flute/voice.rs) |
-| [アルトフルート / Alto flute](alto-flute/DESIGN.md) | AFL | [単音試作 / Voice](alto-flute/voice.rs) |
-| [バスフルート / Bass flute](bass-flute/DESIGN.md) | BFL | [単音試作 / Voice](bass-flute/voice.rs) |
-| [リコーダー / Recorder](recorder/DESIGN.md) | REC | [単音試作 / Voice](recorder/voice.rs) |
-| [オーボエ / Oboe](oboe/DESIGN.md) | OBO | [単音試作 / Voice](oboe/voice.rs) |
-| [オーボエ・ダモーレ / Oboe d’amore](oboe-damore/DESIGN.md) | ODA | [単音試作 / Voice](oboe-damore/voice.rs) |
-| [イングリッシュホルン / English horn](english-horn/DESIGN.md) | EHN | [単音試作 / Voice](english-horn/voice.rs) |
-| [クラリネット / Clarinet](clarinet/DESIGN.md) | CLR | [単音試作 / Voice](clarinet/voice.rs) |
-| [小クラリネット（E♭） / E-flat clarinet](eb-clarinet/DESIGN.md) | ECL | [単音試作 / Voice](eb-clarinet/voice.rs) |
-| [バスクラリネット / Bass clarinet](bass-clarinet/DESIGN.md) | BCL | [単音試作 / Voice](bass-clarinet/voice.rs) |
-| [コントラバスクラリネット / Contrabass clarinet](contrabass-clarinet/DESIGN.md) | CCL | [単音試作 / Voice](contrabass-clarinet/voice.rs) |
-| [ファゴット / Bassoon](bassoon/DESIGN.md) | BSN | [単音試作 / Voice](bassoon/voice.rs) |
-| [コントラファゴット / Contrabassoon](contrabassoon/DESIGN.md) | CBS | [単音試作 / Voice](contrabassoon/voice.rs) |
-| [ソプラノサックス / Soprano saxophone](soprano-saxophone/DESIGN.md) | SSX | [単音試作 / Voice](soprano-saxophone/voice.rs) |
-| [アルトサックス / Alto saxophone](alto-saxophone/DESIGN.md) | ASX | [単音試作 / Voice](alto-saxophone/voice.rs) |
-| [テナーサックス / Tenor saxophone](tenor-saxophone/DESIGN.md) | TSX | [単音試作 / Voice](tenor-saxophone/voice.rs) |
-| [バリトンサックス / Baritone saxophone](baritone-saxophone/DESIGN.md) | BSX | [単音試作 / Voice](baritone-saxophone/voice.rs) |
+| [Piccolo / ピッコロ](piccolo/DESIGN.md) | PIC | [Parameters](piccolo/voice.rs) |
+| [Flute / フルート](flute/DESIGN.md) | FLT | [Parameters](flute/voice.rs) |
+| [Alto flute / アルトフルート](alto-flute/DESIGN.md) | AFL | [Parameters](alto-flute/voice.rs) |
+| [Bass flute / バスフルート](bass-flute/DESIGN.md) | BFL | [Parameters](bass-flute/voice.rs) |
+| [Recorder / リコーダー](recorder/DESIGN.md) | REC | [Parameters](recorder/voice.rs) |
+| [Oboe / オーボエ](oboe/DESIGN.md) | OBO | [Parameters](oboe/voice.rs) |
+| [Oboe d’amore / オーボエ・ダモーレ](oboe-damore/DESIGN.md) | ODA | [Parameters](oboe-damore/voice.rs) |
+| [English horn / イングリッシュホルン](english-horn/DESIGN.md) | EHN | [Parameters](english-horn/voice.rs) |
+| [Clarinet / クラリネット](clarinet/DESIGN.md) | CLR | [Parameters](clarinet/voice.rs) |
+| [E-flat clarinet / 小クラリネット（E♭）](eb-clarinet/DESIGN.md) | ECL | [Parameters](eb-clarinet/voice.rs) |
+| [Bass clarinet / バスクラリネット](bass-clarinet/DESIGN.md) | BCL | [Parameters](bass-clarinet/voice.rs) |
+| [Contrabass clarinet / コントラバスクラリネット](contrabass-clarinet/DESIGN.md) | CCL | [Parameters](contrabass-clarinet/voice.rs) |
+| [Bassoon / ファゴット](bassoon/DESIGN.md) | BSN | [Parameters](bassoon/voice.rs) |
+| [Contrabassoon / コントラファゴット](contrabassoon/DESIGN.md) | CBS | [Parameters](contrabassoon/voice.rs) |
+| [Soprano saxophone / ソプラノサックス](soprano-saxophone/DESIGN.md) | SSX | [Parameters](soprano-saxophone/voice.rs) |
+| [Alto saxophone / アルトサックス](alto-saxophone/DESIGN.md) | ASX | [Parameters](alto-saxophone/voice.rs) |
+| [Tenor saxophone / テナーサックス](tenor-saxophone/DESIGN.md) | TSX | [Parameters](tenor-saxophone/voice.rs) |
+| [Baritone saxophone / バリトンサックス](baritone-saxophone/DESIGN.md) | BSX | [Parameters](baritone-saxophone/voice.rs) |
 
-## 金管楽器 / Brass
+## Brass
 
-| 楽器 / Instrument | ID | 段階 / Status |
+| Instrument | ID | Model |
 |---|---|---|
-| [トランペット / Trumpet](trumpet/DESIGN.md) | TPT | [単音試作 / Voice](trumpet/voice.rs) |
-| [ピッコロトランペット / Piccolo trumpet](piccolo-trumpet/DESIGN.md) | PTP | [単音試作 / Voice](piccolo-trumpet/voice.rs) |
-| [コルネット / Cornet](cornet/DESIGN.md) | COR | [単音試作 / Voice](cornet/voice.rs) |
-| [フリューゲルホルン / Flugelhorn](flugelhorn/DESIGN.md) | FLH | [単音試作 / Voice](flugelhorn/voice.rs) |
-| [ホルン / French horn](horn/DESIGN.md) | HRN | [単音試作 / Voice](horn/voice.rs) |
-| [トロンボーン / Tenor trombone](trombone/DESIGN.md) | TBN | [単音試作 / Voice](trombone/voice.rs) |
-| [アルトトロンボーン / Alto trombone](alto-trombone/DESIGN.md) | ATB | [単音試作 / Voice](alto-trombone/voice.rs) |
-| [バストロンボーン / Bass trombone](bass-trombone/DESIGN.md) | BTB | [単音試作 / Voice](bass-trombone/voice.rs) |
-| [ユーフォニアム / Euphonium](euphonium/DESIGN.md) | EUP | [単音試作 / Voice](euphonium/voice.rs) |
-| [バリトンホーン / Baritone horn](baritone-horn/DESIGN.md) | BRH | [単音試作 / Voice](baritone-horn/voice.rs) |
-| [チューバ / Tuba](tuba/DESIGN.md) | TUB | [単音試作 / Voice](tuba/voice.rs) |
-| [スーザフォン / Sousaphone](sousaphone/DESIGN.md) | SUS | [単音試作 / Voice](sousaphone/voice.rs) |
-| [ワーグナーチューバ / Wagner tuba](wagner-tuba/DESIGN.md) | WGT | [単音試作 / Voice](wagner-tuba/voice.rs) |
+| [Trumpet / トランペット](trumpet/DESIGN.md) | TPT | [Parameters](trumpet/voice.rs) |
+| [Piccolo trumpet / ピッコロトランペット](piccolo-trumpet/DESIGN.md) | PTP | [Parameters](piccolo-trumpet/voice.rs) |
+| [Cornet / コルネット](cornet/DESIGN.md) | COR | [Parameters](cornet/voice.rs) |
+| [Flugelhorn / フリューゲルホルン](flugelhorn/DESIGN.md) | FLH | [Parameters](flugelhorn/voice.rs) |
+| [French horn / ホルン](horn/DESIGN.md) | HRN | [Parameters](horn/voice.rs) |
+| [Tenor trombone / トロンボーン](trombone/DESIGN.md) | TBN | [Parameters](trombone/voice.rs) |
+| [Alto trombone / アルトトロンボーン](alto-trombone/DESIGN.md) | ATB | [Parameters](alto-trombone/voice.rs) |
+| [Bass trombone / バストロンボーン](bass-trombone/DESIGN.md) | BTB | [Parameters](bass-trombone/voice.rs) |
+| [Euphonium / ユーフォニアム](euphonium/DESIGN.md) | EUP | [Parameters](euphonium/voice.rs) |
+| [Baritone horn / バリトンホーン](baritone-horn/DESIGN.md) | BRH | [Parameters](baritone-horn/voice.rs) |
+| [Tuba / チューバ](tuba/DESIGN.md) | TUB | [Parameters](tuba/voice.rs) |
+| [Sousaphone / スーザフォン](sousaphone/DESIGN.md) | SUS | [Parameters](sousaphone/voice.rs) |
+| [Wagner tuba / ワーグナーチューバ](wagner-tuba/DESIGN.md) | WGT | [Parameters](wagner-tuba/voice.rs) |
 
-## 鍵盤・自由簧 / Keyboards and free reeds
+## Keyboards and free reeds
 
-| 楽器 / Instrument | ID | 段階 / Status |
+| Instrument | ID | Model |
 |---|---|---|
-| [ピアノ / Piano](piano/PLAN.md) | PNO | 試作あり / Prototype |
-| [チェンバロ / Harpsichord](harpsichord/DESIGN.md) | HPS | [単音試作 / Voice](harpsichord/voice.rs) |
-| [クラヴィコード / Clavichord](clavichord/DESIGN.md) | CVD | [単音試作 / Voice](clavichord/voice.rs) |
-| [パイプオルガン / Pipe organ](pipe-organ/DESIGN.md) | ORG | [単音試作 / Voice](pipe-organ/voice.rs) |
-| [リードオルガン / Reed organ](reed-organ/DESIGN.md) | ROR | [単音試作 / Voice](reed-organ/voice.rs) |
-| [エレクトリックピアノ / Electric piano](electric-piano/DESIGN.md) | EPN | [単音試作 / Voice](electric-piano/voice.rs) |
-| [クラビネット / Clavinet](clavinet/DESIGN.md) | CLV | [単音試作 / Voice](clavinet/voice.rs) |
-| [チェレスタ / Celesta](celesta/DESIGN.md) | CEL | [単音試作 / Voice](celesta/voice.rs) |
-| [アコーディオン / Accordion](accordion/DESIGN.md) | ACC | [単音試作 / Voice](accordion/voice.rs) |
-| [バンドネオン / Bandoneon](bandoneon/DESIGN.md) | BDN | [単音試作 / Voice](bandoneon/voice.rs) |
-| [ハーモニカ / Harmonica](harmonica/DESIGN.md) | HCA | [単音試作 / Voice](harmonica/voice.rs) |
-| [鍵盤ハーモニカ / Melodica](melodica/DESIGN.md) | MLD | [単音試作 / Voice](melodica/voice.rs) |
+| [Piano / ピアノ](piano/PLAN.md) | PNO | [Grand piano](piano/physics/) |
+| [Harpsichord / チェンバロ](harpsichord/DESIGN.md) | HPS | [Parameters](harpsichord/voice.rs) |
+| [Clavichord / クラヴィコード](clavichord/DESIGN.md) | CVD | [Parameters](clavichord/voice.rs) |
+| [Pipe organ / パイプオルガン](pipe-organ/DESIGN.md) | ORG | [Parameters](pipe-organ/voice.rs) |
+| [Reed organ / リードオルガン](reed-organ/DESIGN.md) | ROR | [Parameters](reed-organ/voice.rs) |
+| [Electric piano / エレクトリックピアノ](electric-piano/DESIGN.md) | EPN | [Parameters](electric-piano/voice.rs) |
+| [Clavinet / クラビネット](clavinet/DESIGN.md) | CLV | [Parameters](clavinet/voice.rs) |
+| [Celesta / チェレスタ](celesta/DESIGN.md) | CEL | [Parameters](celesta/voice.rs) |
+| [Accordion / アコーディオン](accordion/DESIGN.md) | ACC | [Parameters](accordion/voice.rs) |
+| [Bandoneon / バンドネオン](bandoneon/DESIGN.md) | BDN | [Parameters](bandoneon/voice.rs) |
+| [Harmonica / ハーモニカ](harmonica/DESIGN.md) | HCA | [Parameters](harmonica/voice.rs) |
+| [Melodica / 鍵盤ハーモニカ](melodica/DESIGN.md) | MLD | [Parameters](melodica/voice.rs) |
 
-## 有音程打楽器 / Tuned percussion
+## Tuned percussion
 
-| 楽器 / Instrument | ID | 段階 / Status |
+| Instrument | ID | Model |
 |---|---|---|
-| [ティンパニ / Timpani](timpani/DESIGN.md) | TMP | [単音試作 / Voice](timpani/voice.rs) |
-| [グロッケンシュピール / Glockenspiel](glockenspiel/DESIGN.md) | GLK | [単音試作 / Voice](glockenspiel/voice.rs) |
-| [シロフォン / Xylophone](xylophone/DESIGN.md) | XYL | [単音試作 / Voice](xylophone/voice.rs) |
-| [マリンバ / Marimba](marimba/DESIGN.md) | MRB | [単音試作 / Voice](marimba/voice.rs) |
-| [ビブラフォン / Vibraphone](vibraphone/DESIGN.md) | VIB | [単音試作 / Voice](vibraphone/voice.rs) |
-| [チューブラーベル / Tubular bells](tubular-bells/DESIGN.md) | TBL | [単音試作 / Voice](tubular-bells/voice.rs) |
-| [スティールパン / Steelpan](steelpan/DESIGN.md) | STP | [単音試作 / Voice](steelpan/voice.rs) |
-| [ハンドパン / Handpan](handpan/DESIGN.md) | HDP | [単音試作 / Voice](handpan/voice.rs) |
+| [Timpani / ティンパニ](timpani/DESIGN.md) | TMP | [Parameters](timpani/voice.rs) |
+| [Glockenspiel / グロッケンシュピール](glockenspiel/DESIGN.md) | GLK | [Parameters](glockenspiel/voice.rs) |
+| [Xylophone / シロフォン](xylophone/DESIGN.md) | XYL | [Parameters](xylophone/voice.rs) |
+| [Marimba / マリンバ](marimba/DESIGN.md) | MRB | [Parameters](marimba/voice.rs) |
+| [Vibraphone / ビブラフォン](vibraphone/DESIGN.md) | VIB | [Parameters](vibraphone/voice.rs) |
+| [Tubular bells / チューブラーベル](tubular-bells/DESIGN.md) | TBL | [Parameters](tubular-bells/voice.rs) |
+| [Steelpan / スティールパン](steelpan/DESIGN.md) | STP | [Parameters](steelpan/voice.rs) |
+| [Handpan / ハンドパン](handpan/DESIGN.md) | HDP | [Parameters](handpan/voice.rs) |
 
-## 太鼓・膜鳴楽器 / Drums and membranes
+## Drums and membranes
 
-| 楽器 / Instrument | ID | 段階 / Status |
+| Instrument | ID | Model |
 |---|---|---|
-| [コンサートバスドラム / Concert bass drum](orchestral-bass-drum/DESIGN.md) | OBD | [単音試作 / Voice](orchestral-bass-drum/voice.rs) |
-| [キックドラム / Kick drum](bass-drum/DESIGN.md) | KCK | [単音試作 / Voice](bass-drum/voice.rs) |
-| [スネアドラム / Snare drum](snare-drum/DESIGN.md) | SNR | [単音試作 / Voice](snare-drum/voice.rs) |
-| [タムタム（ドラム） / Tom-tom](tom-tom/DESIGN.md) | TOM | [単音試作 / Voice](tom-tom/voice.rs) |
-| [フロアタム / Floor tom](floor-tom/DESIGN.md) | FTM | [単音試作 / Voice](floor-tom/voice.rs) |
-| [ロートタム / Rototom](rototom/DESIGN.md) | RTM | [単音試作 / Voice](rototom/voice.rs) |
-| [コンガ / Conga](conga/DESIGN.md) | CNG | [単音試作 / Voice](conga/voice.rs) |
-| [ボンゴ / Bongos](bongos/DESIGN.md) | BNG | [単音試作 / Voice](bongos/voice.rs) |
-| [ジャンベ / Djembe](djembe/DESIGN.md) | DJM | [単音試作 / Voice](djembe/voice.rs) |
-| [タブラ / Tabla](tabla/DESIGN.md) | TBA | [単音試作 / Voice](tabla/voice.rs) |
-| [フレームドラム / Frame drum](frame-drum/DESIGN.md) | FRD | [単音試作 / Voice](frame-drum/voice.rs) |
-| [タンバリン / Tambourine](tambourine/DESIGN.md) | TMB | [単音試作 / Voice](tambourine/voice.rs) |
-| [トーキングドラム / Talking drum](talking-drum/DESIGN.md) | TKD | [単音試作 / Voice](talking-drum/voice.rs) |
+| [Concert bass drum / コンサートバスドラム](orchestral-bass-drum/DESIGN.md) | OBD | [Parameters](orchestral-bass-drum/voice.rs) |
+| [Kick drum / キックドラム](bass-drum/DESIGN.md) | KCK | [Parameters](bass-drum/voice.rs) |
+| [Snare drum / スネアドラム](snare-drum/DESIGN.md) | SNR | [Parameters](snare-drum/voice.rs) |
+| [Tom-tom / タムタム（ドラム）](tom-tom/DESIGN.md) | TOM | [Parameters](tom-tom/voice.rs) |
+| [Floor tom / フロアタム](floor-tom/DESIGN.md) | FTM | [Parameters](floor-tom/voice.rs) |
+| [Rototom / ロートタム](rototom/DESIGN.md) | RTM | [Parameters](rototom/voice.rs) |
+| [Conga / コンガ](conga/DESIGN.md) | CNG | [Parameters](conga/voice.rs) |
+| [Bongos / ボンゴ](bongos/DESIGN.md) | BNG | [Parameters](bongos/voice.rs) |
+| [Djembe / ジャンベ](djembe/DESIGN.md) | DJM | [Parameters](djembe/voice.rs) |
+| [Tabla / タブラ](tabla/DESIGN.md) | TBA | [Parameters](tabla/voice.rs) |
+| [Frame drum / フレームドラム](frame-drum/DESIGN.md) | FRD | [Parameters](frame-drum/voice.rs) |
+| [Tambourine / タンバリン](tambourine/DESIGN.md) | TMB | [Parameters](tambourine/voice.rs) |
+| [Talking drum / トーキングドラム](talking-drum/DESIGN.md) | TKD | [Parameters](talking-drum/voice.rs) |
 
-## シンバル・小物打楽器 / Cymbals and auxiliary percussion
+## Cymbals and auxiliary percussion
 
-| 楽器 / Instrument | ID | 段階 / Status |
+| Instrument | ID | Model |
 |---|---|---|
-| [合わせシンバル / Clash cymbals](cymbals/DESIGN.md) | CYM | [単音試作 / Voice](cymbals/voice.rs) |
-| [クラッシュシンバル / Crash cymbal](crash-cymbal/DESIGN.md) | CRC | [単音試作 / Voice](crash-cymbal/voice.rs) |
-| [ライドシンバル / Ride cymbal](ride-cymbal/DESIGN.md) | RDC | [単音試作 / Voice](ride-cymbal/voice.rs) |
-| [ハイハット / Hi-hat](hi-hat/DESIGN.md) | HHT | [単音試作 / Voice](hi-hat/voice.rs) |
-| [タムタム（銅鑼） / Tam-tam](tam-tam/DESIGN.md) | TTM | [単音試作 / Voice](tam-tam/voice.rs) |
-| [トライアングル / Triangle](triangle/DESIGN.md) | TRI | [単音試作 / Voice](triangle/voice.rs) |
-| [カスタネット / Castanets](castanets/DESIGN.md) | CST | [単音試作 / Voice](castanets/voice.rs) |
-| [ウッドブロック / Wood block](wood-block/DESIGN.md) | WBL | [単音試作 / Voice](wood-block/voice.rs) |
+| [Clash cymbals / 合わせシンバル](cymbals/DESIGN.md) | CYM | [Parameters](cymbals/voice.rs) |
+| [Crash cymbal / クラッシュシンバル](crash-cymbal/DESIGN.md) | CRC | [Parameters](crash-cymbal/voice.rs) |
+| [Ride cymbal / ライドシンバル](ride-cymbal/DESIGN.md) | RDC | [Parameters](ride-cymbal/voice.rs) |
+| [Hi-hat / ハイハット](hi-hat/DESIGN.md) | HHT | [Parameters](hi-hat/voice.rs) |
+| [Tam-tam / タムタム（銅鑼）](tam-tam/DESIGN.md) | TTM | [Parameters](tam-tam/voice.rs) |
+| [Triangle / トライアングル](triangle/DESIGN.md) | TRI | [Parameters](triangle/voice.rs) |
+| [Castanets / カスタネット](castanets/DESIGN.md) | CST | [Parameters](castanets/voice.rs) |
+| [Wood block / ウッドブロック](wood-block/DESIGN.md) | WBL | [Parameters](wood-block/voice.rs) |
 
-## 和楽器 / Japanese instruments
+## Japanese instruments
 
-| 楽器 / Instrument | ID | 段階 / Status |
+| Instrument | ID | Model |
 |---|---|---|
-| [箏 / Koto](koto/DESIGN.md) | KTO | [単音試作 / Voice](koto/voice.rs) |
-| [三味線 / Shamisen](shamisen/DESIGN.md) | SHM | [単音試作 / Voice](shamisen/voice.rs) |
-| [琵琶 / Biwa](biwa/DESIGN.md) | BWA | [単音試作 / Voice](biwa/voice.rs) |
-| [尺八 / Shakuhachi](shakuhachi/DESIGN.md) | SKH | [単音試作 / Voice](shakuhachi/voice.rs) |
-| [篠笛 / Shinobue](shinobue/DESIGN.md) | SHB | [単音試作 / Voice](shinobue/voice.rs) |
-| [笙 / Shō](sho/DESIGN.md) | SHO | [単音試作 / Voice](sho/voice.rs) |
-| [篳篥 / Hichiriki](hichiriki/DESIGN.md) | HCK | [単音試作 / Voice](hichiriki/voice.rs) |
-| [和太鼓 / Taiko](taiko/DESIGN.md) | TAI | [単音試作 / Voice](taiko/voice.rs) |
-| [小鼓 / Kotsuzumi](tsuzumi/DESIGN.md) | TZM | [単音試作 / Voice](tsuzumi/voice.rs) |
+| [Koto / 箏](koto/DESIGN.md) | KTO | [Parameters](koto/voice.rs) |
+| [Shamisen / 三味線](shamisen/DESIGN.md) | SHM | [Parameters](shamisen/voice.rs) |
+| [Biwa / 琵琶](biwa/DESIGN.md) | BWA | [Parameters](biwa/voice.rs) |
+| [Shakuhachi / 尺八](shakuhachi/DESIGN.md) | SKH | [Parameters](shakuhachi/voice.rs) |
+| [Shinobue / 篠笛](shinobue/DESIGN.md) | SHB | [Parameters](shinobue/voice.rs) |
+| [Shō / 笙](sho/DESIGN.md) | SHO | [Parameters](sho/voice.rs) |
+| [Hichiriki / 篳篥](hichiriki/DESIGN.md) | HCK | [Parameters](hichiriki/voice.rs) |
+| [Taiko / 和太鼓](taiko/DESIGN.md) | TAI | [Parameters](taiko/voice.rs) |
+| [Kotsuzumi / 小鼓](tsuzumi/DESIGN.md) | TZM | [Parameters](tsuzumi/voice.rs) |

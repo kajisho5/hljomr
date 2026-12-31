@@ -1,4 +1,12 @@
-# 実験351〜400　打音から余韻への移り方と88鍵連打
+# Keeping up with repeated notes
+
+[All studies](../) · [Piano overview](../../../)
+
+These tests follow the cost of producing a note from the initial strike into its decay.
+
+## Experiment log in Japanese
+
+### 実験351〜400　打音から余韻への移り方と88鍵連打
 
 2026年12月29日 JST ｜ [計画](PLAN.md) ｜ [高速化の記録](../../../../../docs/PERFORMANCE.md) ｜ [試奏室400](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=400)
 

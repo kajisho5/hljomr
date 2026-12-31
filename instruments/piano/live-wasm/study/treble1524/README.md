@@ -1,4 +1,12 @@
-# F♯5からA5のつながりと、C6からの短い打音
+# From F♯5 to the upper register
+
+[All studies](../) · [Piano overview](../../../)
+
+This study checks the transition through A5 and the short attack that becomes noticeable around C6.
+
+## Experiment log in Japanese
+
+### F♯5からA5のつながりと、C6からの短い打音
 
 2026年12月29日 JST ｜ I-039 ｜ [計画](PLAN.md) ｜ [主測定](index.csv) ｜ [鍵別の測定](candidate.csv) ｜ [半音ごとの変化](steps.csv) ｜ [平均絶対誤差](summary.csv)
 

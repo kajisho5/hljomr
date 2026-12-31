@@ -1,20 +1,20 @@
-# ドラムセット / Drum kit
+# Drum kit
 
-[編成一覧](../) · [楽器一覧](../../instruments/)
+[Ensemble plans](../) · [Instrument catalog](../../instruments/)
 
-各打面を分け、他の打面への共振とマイクへの回り込みを別々に調べる。
+Each drum and cymbal is a separate source. Future tests can distinguish sympathetic vibration from sound picked up by a nearby microphone.
 
-## 基本パート
+## Core parts
 
-- [キックドラム / Kick drum](../../instruments/bass-drum/DESIGN.md)
-- [スネアドラム / Snare drum](../../instruments/snare-drum/DESIGN.md)
-- [タムタム（ドラム） / Tom-tom](../../instruments/tom-tom/DESIGN.md)（2）
-- [フロアタム / Floor tom](../../instruments/floor-tom/DESIGN.md)
-- [ハイハット / Hi-hat](../../instruments/hi-hat/DESIGN.md)
-- [クラッシュシンバル / Crash cymbal](../../instruments/crash-cymbal/DESIGN.md)
-- [ライドシンバル / Ride cymbal](../../instruments/ride-cymbal/DESIGN.md)
+- [Kick drum / キックドラム](../../instruments/bass-drum/DESIGN.md)
+- [Snare drum / スネアドラム](../../instruments/snare-drum/DESIGN.md)
+- [Tom-tom / タムタム（ドラム）](../../instruments/tom-tom/DESIGN.md) × 2
+- [Floor tom / フロアタム](../../instruments/floor-tom/DESIGN.md)
+- [Hi-hat / ハイハット](../../instruments/hi-hat/DESIGN.md)
+- [Crash cymbal / クラッシュシンバル](../../instruments/crash-cymbal/DESIGN.md)
+- [Ride cymbal / ライドシンバル](../../instruments/ride-cymbal/DESIGN.md)
 
-## 追加・持ち替えの例
+## Optional instruments and doublings
 
-- [タンバリン / Tambourine](../../instruments/tambourine/DESIGN.md)
-- [ウッドブロック / Wood block](../../instruments/wood-block/DESIGN.md)
+- [Tambourine / タンバリン](../../instruments/tambourine/DESIGN.md)
+- [Wood block / ウッドブロック](../../instruments/wood-block/DESIGN.md)

@@ -1,4 +1,12 @@
-# 1751〜1753　実演奏で見つかった短い音の脱落
+# Finding missing short notes
+
+[All studies](../) · [Piano overview](../../../)
+
+MIDI performances reveal when closely spaced events can cause a note to disappear.
+
+## Experiment log in Japanese
+
+### 1751〜1753　実演奏で見つかった短い音の脱落
 
 [演奏別の結果](results.md) ｜ [試奏室（所有者限定）](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1750)
 

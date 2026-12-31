@@ -1,4 +1,12 @@
-# 実験201〜250　低遅延の全鍵連打と奏者を含む高音
+# Playing with low latency
+
+[All studies](../) · [Piano overview](../../../)
+
+These tests consider dense passages and the effect of a player on the upper register.
+
+## Experiment log in Japanese
+
+### 実験201〜250　低遅延の全鍵連打と奏者を含む高音
 
 2026年12月29日 JST。[再利用する高速化技術](../../../../../docs/PERFORMANCE.md) ｜ [録音の出典と比較条件](REFERENCE.md) ｜ [6レートの一致検査](clock.csv) ｜ [時間計測](timing.csv)
 

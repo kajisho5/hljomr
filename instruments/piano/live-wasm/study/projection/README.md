@@ -1,4 +1,12 @@
-# 実験451〜500　グランドピアノの放射と収音位置
+# How the piano sends sound into the room
+
+[All studies](../) · [Piano overview](../../../)
+
+These tests examine how microphone placement affects the sound captured from a grand piano.
+
+## Experiment log in Japanese
+
+### 実験451〜500　グランドピアノの放射と収音位置
 
 2026年12月29日 JST ｜ [計画](PLAN.md) ｜ [試奏室500](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=500) ｜ [Rust](../../../physics/src/live/projection.rs) ｜ [集計](results.txt)
 

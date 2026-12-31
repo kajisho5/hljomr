@@ -1,4 +1,12 @@
-# C3の音程感、C4からの金属感とF♯5の余韻
+# Three listening problems across the keyboard
+
+[All studies](../) · [Piano overview](../../../)
+
+The study looks at the perceived pitch of C3, metallic tones above C4 and the short tail of F♯5.
+
+## Experiment log in Japanese
+
+### C3の音程感、C4からの金属感とF♯5の余韻
 
 2026年12月29日 JST ｜ I-038 ｜ [計画と変更理由](PLAN.md) ｜ [主測定](index.csv) ｜ [音域別の集計](summary.csv) ｜ [鍵ごとの誤差](errors.csv) ｜ [余韻の集計](tails.csv)
 

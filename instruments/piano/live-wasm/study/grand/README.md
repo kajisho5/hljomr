@@ -1,4 +1,12 @@
-# 実験161〜200　全鍵連打と高音の明るさ・減衰
+# Treble brightness under heavy playing
+
+[All studies](../) · [Piano overview](../../../)
+
+These tests compare how high notes decay and how the engine handles dense bursts of notes.
+
+## Experiment log in Japanese
+
+### 実験161〜200　全鍵連打と高音の明るさ・減衰
 
 2026年12月29日 JST。[高速化の実装・採否と測定条件](../../../../../docs/PERFORMANCE.md) ｜ [時間](timing.csv) ｜ [波形の一致](continuity.csv) ｜ [要素別の差](tones.csv) ｜ [帯域と余韻](bands.csv)
 

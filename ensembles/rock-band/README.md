@@ -1,23 +1,23 @@
-# ロックバンド / Rock band
+# Rock band
 
-[編成一覧](../) · [楽器一覧](../../instruments/)
+[Ensemble plans](../) · [Instrument catalog](../../instruments/)
 
-ドラム各部は同じ奏者に割り当て、左右のギターは別トラックにする。
+Two guitarists play separate parts. The drums and cymbals belong to one player.
 
-## 基本パート
+## Core parts
 
-- [エレキギター / Electric guitar](../../instruments/electric-guitar/DESIGN.md)（2）
-- [エレキベース / Electric bass](../../instruments/electric-bass/DESIGN.md)
-- [キックドラム / Kick drum](../../instruments/bass-drum/DESIGN.md)
-- [スネアドラム / Snare drum](../../instruments/snare-drum/DESIGN.md)
-- [タムタム（ドラム） / Tom-tom](../../instruments/tom-tom/DESIGN.md)
-- [フロアタム / Floor tom](../../instruments/floor-tom/DESIGN.md)
-- [ハイハット / Hi-hat](../../instruments/hi-hat/DESIGN.md)
-- [クラッシュシンバル / Crash cymbal](../../instruments/crash-cymbal/DESIGN.md)
-- [ライドシンバル / Ride cymbal](../../instruments/ride-cymbal/DESIGN.md)
+- [Electric guitar / エレキギター](../../instruments/electric-guitar/DESIGN.md) × 2
+- [Electric bass / エレキベース](../../instruments/electric-bass/DESIGN.md)
+- [Kick drum / キックドラム](../../instruments/bass-drum/DESIGN.md)
+- [Snare drum / スネアドラム](../../instruments/snare-drum/DESIGN.md)
+- [Tom-tom / タムタム（ドラム）](../../instruments/tom-tom/DESIGN.md)
+- [Floor tom / フロアタム](../../instruments/floor-tom/DESIGN.md)
+- [Hi-hat / ハイハット](../../instruments/hi-hat/DESIGN.md)
+- [Crash cymbal / クラッシュシンバル](../../instruments/crash-cymbal/DESIGN.md)
+- [Ride cymbal / ライドシンバル](../../instruments/ride-cymbal/DESIGN.md)
 
-## 追加・持ち替えの例
+## Optional instruments and doublings
 
-- [エレクトリックピアノ / Electric piano](../../instruments/electric-piano/DESIGN.md)
-- [スチール弦アコースティックギター / Steel-string acoustic guitar](../../instruments/acoustic-guitar/DESIGN.md)
-- [ピアノ / Piano](../../instruments/piano/PLAN.md)
+- [Electric piano / エレクトリックピアノ](../../instruments/electric-piano/DESIGN.md)
+- [Steel-string acoustic guitar / スチール弦アコースティックギター](../../instruments/acoustic-guitar/DESIGN.md)
+- [Piano / ピアノ](../../instruments/piano/PLAN.md)

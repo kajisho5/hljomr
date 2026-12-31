@@ -1,4 +1,12 @@
-# 実験1401〜1410　低音のミの巻線と高音のレの余韻
+# What changes when part of the piano model is switched off?
+
+[All studies](../) · [Piano overview](../../../)
+
+These tests isolate a wound bass string and the fading sound of a high D. They help identify which parts of the model contribute to each sound.
+
+## Experiment log in Japanese
+
+### 実験1401〜1410　低音のミの巻線と高音のレの余韻
 
 2026年12月29日 JST ｜ [計画](PLAN.md) ｜ [10条件](index.csv) ｜ [集計](summary.csv) ｜ [録音と計算の各窓](observations.csv)
 

@@ -1,4 +1,12 @@
-# 実験802〜900　グランドピアノの響きの重なりと余韻
+# Overlapping paths through the piano
+
+[All studies](../) · [Piano overview](../../../)
+
+The experiments isolate contributions that can reinforce or cancel each other as a note fades.
+
+## Experiment log in Japanese
+
+### 実験802〜900　グランドピアノの響きの重なりと余韻
 
 [801と900を試奏](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=900) ｜ [連弾の88鍵連打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=900&listen=duet&live=burst) ｜ [全99件の索引](index.csv) ｜ [88鍵×3強度の比較](keys.csv) ｜ [追加検証901〜906](REVIEW.md)
 

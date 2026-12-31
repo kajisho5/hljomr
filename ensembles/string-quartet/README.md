@@ -1,12 +1,12 @@
-# 弦楽四重奏 / String quartet
+# String quartet
 
-[編成一覧](../) · [楽器一覧](../../instruments/)
+[Ensemble plans](../) · [Instrument catalog](../../instruments/)
 
-2本のバイオリンは別々の演奏状態を持つ。
+The violinists play separate parts on the same type of instrument.
 
-## 基本パート
+## Core parts
 
-- [バイオリン / Violin](../../instruments/violin/PLAN.md)（第1）
-- [バイオリン / Violin](../../instruments/violin/PLAN.md)（第2）
-- [ビオラ / Viola](../../instruments/viola/DESIGN.md)
-- [チェロ / Cello](../../instruments/cello/DESIGN.md)
+- [Violin / バイオリン](../../instruments/violin/PLAN.md) — first
+- [Violin / バイオリン](../../instruments/violin/PLAN.md) — second
+- [Viola / ビオラ](../../instruments/viola/DESIGN.md)
+- [Cello / チェロ](../../instruments/cello/DESIGN.md)

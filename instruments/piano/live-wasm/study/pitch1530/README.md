@@ -1,4 +1,12 @@
-# 1528〜1530　全88鍵の調律と高音の強さ
+# Pitch and loudness across the keyboard
+
+[All studies](../) · [Piano overview](../../../)
+
+The measurements cover all 88 keys, with particular attention to the strength of high notes.
+
+## Experiment log in Japanese
+
+### 1528〜1530　全88鍵の調律と高音の強さ
 
 [鍵別の測定表](keys.md) ｜ [実験一覧](../README.md) ｜ [測定条件の索引](index.csv)
 

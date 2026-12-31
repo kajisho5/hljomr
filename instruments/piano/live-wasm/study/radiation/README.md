@@ -1,4 +1,12 @@
-# 実験251〜300　グランドピアノの放射と連打
+# Sound radiation and fast repetition
+
+[All studies](../) · [Piano overview](../../../)
+
+The experiments examine how sound leaves the instrument and what happens when a key is struck again.
+
+## Experiment log in Japanese
+
+### 実験251〜300　グランドピアノの放射と連打
 
 2026年12月29日 JST ｜ [設計](PLAN.md) ｜ [条件別の実測](spectra.csv) ｜ [高速化の記録](../../../../../docs/PERFORMANCE.md)
 
