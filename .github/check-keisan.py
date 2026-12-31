@@ -86,7 +86,8 @@ def build(part, out):
                     raise RuntimeError("別のホストで鳴らした音が、公開済みの値と違う")
             except Exception as e:  # 1つの失敗で止めず、全部の結果を出してから不合格にする
                 failed.append(name)
-                row["problem"] = str(e).splitlines()[0][:200]
+                lines = str(e).splitlines()
+                row["problem"] = next((x for x in lines if "error" in x), lines[0])[:200]
                 print(f"::error::{name}: {e}")
             sheet.writerow(row)
             f.flush()

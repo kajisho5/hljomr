@@ -35,8 +35,12 @@ def knob(name, title, text, low, high, start):
 
 def write(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
-    if not path.is_file() or path.read_text() != text:
-        path.write_text(text)
+    if not path.is_file() or path.read_text(encoding="utf-8") != text:
+        path.write_text(text, encoding="utf-8")
+
+def link(path, start):
+    """start から見た path。Cargo.toml と Rust の文字列に書くので、Windows でも区切りは /"""
+    return Path(os.path.relpath(path, start)).as_posix()
 
 def usual(text):
     """ふつうに弾くときに揺らす楽器か。揺れの指定がなければ、もとにした種類の値を見る"""
@@ -45,14 +49,14 @@ def usual(text):
         return True
     own = find(text)
     if not own:
-        family = (Path(__file__).parent / "src/family.rs").read_text()
+        family = (Path(__file__).parent / "src/family.rs").read_text(encoding="utf-8")
         name = re.search(r"\b(BOW|JET|CONE|TUBE|LIP|TONGUE)\b", text)[1]
         own = find(family[family.index(f"pub const {name}: Cycle"):])
     return float(own[2]) != 0 or float(own[3]) != 0
 
 def make(folder, out):
     source = ROOT / "instruments" / folder / "keisan.rs"
-    text = source.read_text()
+    text = source.read_text(encoding="utf-8")
     name = re.search(r'name: "(.+?)"', text)[1]
     kind = re.search(r"\.\.(pluck|strike|cycle)\(", text)[1]
     held = kind == "cycle"
@@ -61,7 +65,7 @@ def make(folder, out):
         ("ring", "Ring", "余韻の長さ。下げると早く止まり、上げると長く残る")
     )
     here = out / folder
-    up = lambda path: os.path.relpath(ROOT / path, here)
+    up = lambda path: link(ROOT / path, here)
     write(here / "volund.toml", f'''[plugin]
 id       = "com.kajisho5.keisan-{folder}"
 name     = "{name}"
@@ -105,10 +109,10 @@ strip = "symbols"
 
 [workspace]
 ''')
-    code = (Path(__file__).parent / "plugin.rs").read_text()
+    code = (Path(__file__).parent / "plugin.rs").read_text(encoding="utf-8")
     write(here / "src/lib.rs", code
-          .replace("SETTING", os.path.relpath(source, here / "src"))
-          .replace("PICTURE", os.path.relpath(Path(__file__).parent / f"window/pictures/{folder}.svg", here / "src"))
+          .replace("SETTING", link(source, here / "src"))
+          .replace("PICTURE", link(Path(__file__).parent / f"window/pictures/{folder}.svg", here / "src"))
           .replace("EXTRA", extra))
 
 if __name__ == "__main__":
