@@ -72,7 +72,11 @@ def existing(client):
 def validate_metadata(meta, expected):
     for field in ("title", "version", "upload_type", "access_right"):
         require(meta.get(field) == expected[field], "Changed deposit " + field)
-    require(str(meta.get("license")).lower() == "apache-2.0", "Unexpected license")
+    # Zenodo legacy responses map SPDX Apache-2.0 to "apache2.0".
+    license_id = meta.get("license")
+    if isinstance(license_id, dict):
+        license_id = license_id.get("id")
+    require(str(license_id).lower() in ("apache-2.0", "apache2.0"), "Unexpected license")
     require([c.get("name") for c in meta.get("creators", [])] == ["Kajiyama, Shogo"], "Unexpected creator")
     require(REV in meta.get("description", ""), "Unexpected source revision")
     require(any(r.get("relation") == "isPartOf" and r.get("identifier") == DOI
@@ -105,11 +109,16 @@ def publish(client, code, meta, blob, record):
     filename = f"HLJOMR-{code}-I067.zip"
     if record is None:
         record = client.request("POST", BASE, {"metadata": meta})
+    elif not record["submitted"]:
+        # The search index omits the upload bucket. Read just this draft
+        # from the deposits API before making any decision to write.
+        record = client.request("GET", BASE + "/" + str(int(record["id"])))
     key = int(record["id"])
     path = BASE + "/" + str(key)
+    print(code, "record", key, "state", record["state"], flush=True)
     validate_metadata(record["metadata"], meta)
     if not record["submitted"]:
-        require(record.get("state") == "inprogress", "Review unfinished upload")
+        require(record.get("state") in ("unsubmitted", "inprogress"), "Review unfinished upload")
         if not record.get("files"):
             bucket = urlsplit(record["links"]["bucket"])
             require(bucket.scheme == "https" and bucket.netloc == "zenodo.org" and
@@ -119,9 +128,13 @@ def publish(client, code, meta, blob, record):
         record = client.request("GET", path)
         validate_metadata(record["metadata"], meta)
         verify_file(record["files"], filename, blob)
-        require(not record["submitted"] and record["state"] == "inprogress", "Draft state changed")
+        require(not record["submitted"] and record["state"] in ("unsubmitted", "inprogress"), "Draft state changed")
         client.request("POST", path + "/actions/publish", {})
-        record = client.request("GET", path)
+        for delay in (1, 4, 10):
+            time.sleep(delay)
+            record = client.request("GET", path)
+            if record.get("submitted") and record.get("state") == "done":
+                break
     require(record["submitted"] and record["state"] == "done", "Publication is pending")
     validate_metadata(record["metadata"], meta)
     verify_file(record["files"], filename, blob)

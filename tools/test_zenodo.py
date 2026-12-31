@@ -1,7 +1,7 @@
 """Simulated API only. These tests never send requests."""
 import hashlib
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from zenodo_register import DOI, REV, existing, matches, publish, verify_file
 
@@ -19,6 +19,11 @@ DONE = dict(READY, state="done", submitted=True, doi="10.5281/zenodo.123")
 
 
 class TestDeposits(unittest.TestCase):
+    def setUp(self):
+        sleep = patch("zenodo_register.time.sleep")
+        sleep.start()
+        self.addCleanup(sleep.stop)
+
     def test_publish(self):
         client = Mock()
         client.request.side_effect = [DRAFT, FILE, READY, {}, DONE]
@@ -26,11 +31,23 @@ class TestDeposits(unittest.TestCase):
         self.assertEqual([c.args[0] for c in client.request.call_args_list],
                          ["POST", "PUT", "GET", "POST", "GET"])
 
+    def test_zenodo_legacy_response(self):
+        for identifier in ("apache2.0", {"id": "apache-2.0"}):
+            draft = dict(DRAFT, state="unsubmitted", metadata=dict(META, license=identifier))
+            ready = dict(draft, files=[FILE])
+            client = Mock()
+            client.request.side_effect = [draft, FILE, ready, {}, DONE]
+            self.assertEqual(publish(client, "VCL", META, DATA, dict(draft, links={})), DONE["doi"])
+            self.assertEqual(client.request.call_args_list[1].args[0], "PUT")
+        for identifier in ("apache", "apache-1.0", None, {"id": "cc-by-4.0"}):
+            with self.assertRaises(ValueError):
+                matches([dict(DRAFT, metadata=dict(META, license=identifier))], "VCL", META)
+
     def test_resume(self):
         client = Mock()
-        client.request.side_effect = [READY, {}, DONE]
+        client.request.side_effect = [READY, READY, {}, DONE]
         publish(client, "VCL", META, DATA, READY)
-        self.assertEqual(client.request.call_count, 3)
+        self.assertEqual(client.request.call_count, 4)
         client.reset_mock()
         self.assertEqual(publish(client, "VCL", META, DATA, DONE), DONE["doi"])
         client.request.assert_not_called()
@@ -56,8 +73,12 @@ class TestDeposits(unittest.TestCase):
 
     def test_no_untrusted_upload_or_ambiguous_retry(self):
         client = Mock()
+        client.request.return_value = dict(DRAFT, links={"bucket": "https://invalid.example"})
         with self.assertRaises(ValueError):
-            publish(client, "VCL", META, DATA, dict(DRAFT, links={"bucket": "https://invalid.example"}))
+            publish(client, "VCL", META, DATA, DRAFT)
+        self.assertEqual(client.request.call_count, 1)
+        self.assertEqual(client.request.call_args.args[0], "GET")
+        client.reset_mock()
         client.request.assert_not_called()
         client.request.side_effect = TimeoutError()
         with self.assertRaises(TimeoutError):
@@ -67,7 +88,7 @@ class TestDeposits(unittest.TestCase):
     def test_dont_count_reservations_or_reuse_collection(self):
         for record in (READY, dict(DONE, doi=DOI)):
             client = Mock()
-            client.request.side_effect = [record, {}, record]
+            client.request.side_effect = [record, record, {}, record, record, record]
             with self.assertRaises(ValueError):
                 publish(client, "VCL", META, DATA, record)
 
