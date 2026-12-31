@@ -17,6 +17,7 @@ const STIFF: f64 = 4.0e-5; // 七の糸の硬さ B。より糸なので、中ま
 const DIRECT: f32 = 5.0; // 柱のすぐ下の板から、まっすぐ出る音の強さ。設計値
 const KNOCK: f32 = 3.0; // 爪が次の弦に当たって止まる音の強さ。設計値
 const CHECK: usize = 512;
+const BEND: (f32, f32) = (-2.0, 4.0); // 押し手と引き色で動かせる範囲。半音
 
 /// 爪。押して弦をずらし、離す
 #[derive(Clone, Copy, Default)]
@@ -61,6 +62,7 @@ struct Voice {
     tense: f32,   // ならした張力の変化
     moved: f32,   // 1 つ前の柱の速さ
     touch: usize, // 弾き直しで触れている残り
+    press: f32,   // いまの押し手。半音
     seed: u32,
     start: u32, // 弾くたびに、ここから少しずつ進める
     on: bool,
@@ -119,6 +121,7 @@ impl Voice {
             tense: 0.0,
             moved: 0.0,
             touch: 0,
+            press: 0.0,
             seed: start,
             start,
             on: false,
@@ -168,6 +171,7 @@ struct Open {
     left: Line,
     weights: Vec<[f32; LANES]>,
     moved: f32,
+    fade: usize, // 弾かれて、つられた音が消えるまでの残り
 }
 
 pub struct Koto {
@@ -181,7 +185,8 @@ pub struct Koto {
     slow: f32, // 柱の速さの、ゆっくりした成分
     count: usize,
     awake: usize, // 最後に弦が鳴ってから、つられた音を計算する残りサンプル
-    press: f32,   // いまの押し手。半音
+    last: usize,  // 最後に弾いた弦
+    /// 最後に弾いた弦の高さを動かす。半音。−2〜4 に収める
     pub bend: f32,
     pub room: f32,
     pub gain: f32,
@@ -199,7 +204,7 @@ impl Default for Koto {
             slow: 0.0,
             count: 0,
             awake: 0,
-            press: 0.0,
+            last: 0,
             bend: 0.0,
             room: 0.6,
             gain: 1.0,
@@ -228,6 +233,7 @@ impl Koto {
                         5000.0,
                     ),
                     moved: 0.0,
+                    fade: 0,
                 }
             })
             .collect();
@@ -238,11 +244,15 @@ impl Koto {
         self.rate = rate as f32;
     }
     pub fn on(&mut self, key: u8, force: f32) {
-        if let Some(v) = key
-            .checked_sub(KEYS.0)
-            .and_then(|i| self.voices.get_mut(usize::from(i)))
-        {
+        let Some(i) = key.checked_sub(KEYS.0).map(usize::from) else {
+            return;
+        };
+        if let Some(v) = self.voices.get_mut(i) {
+            if !v.on {
+                v.press = self.bend.clamp(BEND.0, BEND.1); // 押してから弾く
+            }
             v.hit(force, self.rate);
+            self.last = i;
         }
     }
     /// 32 サンプルまで
@@ -259,11 +269,10 @@ impl Koto {
         let slow = 1.0 - (-1.0 / (0.006 * self.rate)).exp();
         let hush = (-55.0 / self.rate).exp(); // 指で押さえた左側が止まる速さ
         let land = (-520.0 / self.rate).exp(); // 弾き直しで爪が触れる
+        let bend = self.bend.clamp(BEND.0, BEND.1);
+        let fade = (0.016 * self.rate) as usize;
         let mut dry = [[0.0f32; 32]; 2];
         for t in 0..n {
-            self.press += glide * (self.bend - self.press);
-            let ratio = (self.press / 12.0).exp2();
-            let quiet = if self.press.abs() > 0.02 { hush } else { 1.0 };
             if self.voices.iter().any(|v| v.on) {
                 self.awake = (12.0 * self.rate) as usize;
             } else if self.awake == 0 {
@@ -272,7 +281,12 @@ impl Koto {
                 self.awake -= 1;
             }
             let (mut end, mut under) = (0.0, 0.0);
-            for v in self.voices.iter_mut().filter(|v| v.on) {
+            for (i, v) in self.voices.iter_mut().enumerate().filter(|(_, v)| v.on) {
+                // 押し手は 1 本ずつ。次の弦を弾くと、前の弦からは手が離れる
+                let want = if i == self.last { bend } else { 0.0 };
+                v.press += glide * (want - v.press);
+                let ratio = (v.press / 12.0).exp2();
+                let quiet = if v.press.abs() > 0.02 { hush } else { 1.0 };
                 let f = v.nail.next();
                 // 乱数は爪が当たっている間だけ進める。弦が止まる時刻で、次の音が変わらない
                 let knock = if v.nail.rest > 1.0e-4 {
@@ -313,13 +327,23 @@ impl Koto {
                 o.moved = moved;
                 let own = &self.voices[usize::from(o.key - KEYS.0)];
                 if own.on {
-                    // 弾いている弦は、つられる側には数えない
-                    o.right.stop();
-                    o.left.stop();
-                    o.right.wake();
-                    o.left.wake();
+                    // 弾いている弦は、つられる側には数えない。爪が触れて、短い間に消える
+                    if o.fade > 0 {
+                        o.fade -= 1;
+                        let (a, ..) = o.right.next(0.0, 0.0, 0.0, land);
+                        let (b, ..) = o.left.next(0.0, 0.0, 0.0, land);
+                        after.push(&o.weights, a + b);
+                    } else if o.right.alive {
+                        o.right.stop();
+                        o.left.stop();
+                    }
                     continue;
                 }
+                if !o.right.alive {
+                    o.right.wake();
+                    o.left.wake();
+                }
+                o.fade = fade;
                 let (a, ..) = o.right.next(0.0, shake, 0.0, 1.0);
                 let (b, ..) = o.left.next(0.0, shake, 0.0, 1.0);
                 after.push(&o.weights, a + b);
@@ -334,7 +358,6 @@ impl Koto {
                 for v in self.voices.iter_mut().filter(|v| v.on && !v.nail.on) {
                     v.up.check();
                     v.side.check();
-                    v.left.check();
                     if !v.up.alive && !v.side.alive {
                         v.stop();
                     }
@@ -408,5 +431,59 @@ mod tests {
         koto.bend = 0.0;
         play(&mut koto, 12.0);
         assert!(play(&mut koto, 0.1).iter().all(|x| x.abs() < 1.0e-5));
+    }
+    /// 大きく曲げる指示が来ても、音が大きくなり続けない
+    #[test]
+    fn stays_bounded_when_bent_too_far() {
+        for bend in [-40.0, 14.0, 40.0] {
+            let mut koto = Koto::default();
+            koto.prepare(44_100.0);
+            koto.bend = bend;
+            koto.on(50, 0.9);
+            koto.on(93, 0.9);
+            assert!(play(&mut koto, 1.0).iter().all(|x| x.abs() < 1.0), "{bend}");
+        }
+    }
+    /// 押し手で上がるのは、最後に弾いた弦だけ
+    #[test]
+    fn bends_only_the_last_string() {
+        let ring = |bend: f32| {
+            let mut koto = ready();
+            koto.on(67, 0.7);
+            play(&mut koto, 0.2);
+            koto.on(69, 0.7);
+            koto.bend = bend;
+            play(&mut koto, 0.1);
+            let x = play(&mut koto, 0.4);
+            [level(&x, 392.0), level(&x, 440.0), level(&x, 493.88)]
+        };
+        let (flat, bent) = (ring(0.0), ring(2.0));
+        assert!((flat[0] - bent[0]).abs() < 1.5, "{flat:?} {bent:?}");
+        assert!(bent[2] > flat[2] + 20.0 && bent[1] < flat[1] - 10.0);
+    }
+    /// 鳴っている弦の左側も、ほかの弦に応え続ける
+    #[test]
+    fn keeps_listening_while_it_rings() {
+        let mut koto = ready();
+        koto.on(50, 1.0);
+        play(&mut koto, 2.0);
+        let v = &mut koto.voices[usize::from(50 - KEYS.0)];
+        assert!(v.on);
+        v.left.next(0.0, 1.0, 0.0, 1.0);
+        assert!(v.left.next(0.0, 0.0, 0.0, 1.0).0.abs() > 1.0e-6);
+    }
+    /// つられて鳴っていた弦を弾いても、その音が 1 サンプルで消えない
+    #[test]
+    fn hands_over_a_ringing_string() {
+        let mut koto = ready();
+        koto.on(50, 1.0);
+        play(&mut koto, 1.0);
+        let slope = |koto: &mut Koto| koto.open[4].right.next(0.0, 0.0, 0.0, 1.0).1;
+        let before = slope(&mut koto);
+        koto.on(STRINGS[4], 0.3);
+        play(&mut koto, 32.0 / 48_000.0);
+        assert!(slope(&mut koto) > before * 0.05);
+        play(&mut koto, 0.1);
+        assert!(slope(&mut koto) < before * 1.0e-4);
     }
 }

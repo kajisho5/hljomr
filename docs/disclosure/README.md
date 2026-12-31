@@ -6,6 +6,7 @@ How can you check what a model did at a particular point in its development? Eac
 
 | Study | What it contains | Public record |
 | --- | --- | --- |
+| I-082 | [A koto calculated from its dimensions](I-082/) · [Strings](I-082/strings.csv) · [Pressing force](I-082/force.csv) | [Manifest](I-082.sha256) |
 | I-081 | [An agent skill and a web page for the calculated instruments](I-081/) | [Manifest](I-081.sha256) |
 | I-080 | [100 calculated instruments on Windows and macOS](I-080/) · [Results](I-080/builds.csv) | [Manifest](I-080.sha256) |
 | I-079 | [100 instrument diagrams that move with the sound](I-079/) · [Windows](I-079/windows.csv) · [Builds](I-079/builds.csv) | [Manifest](I-079.sha256) |
