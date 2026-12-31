@@ -1,6 +1,7 @@
 # HLJOMR の作業規約
 
 - 日本語で報告し、日付は日本時間。最初に [docs/HANDOFF.md](docs/HANDOFF.md) を読み、対象の設計書、最新コミット、作業中のPRを確認する。
+- 楽器実装の引き継ぎは [I-075](docs/disclosure/I-075/) から対象IDの IMPLEMENTATION.md と実測基準を確認する。設計案、試作の実測、既定音への採用を分ける。
 - 音源ごとに instruments/ 配下を分ける。共通化は複数の実装で同じ要件を確認してから行う。ピアノの仕様は [設計書](instruments/piano/nocturne-lab/DESIGN.md) と [製品の規約](instruments/piano/nocturne-lab/AGENTS.md) を参照する。
 - 所有者が kajisho5/hljomr の既存履歴・研究コードの公開を指定。GitHubの所有者と実際の公開状態を確認する。Driveの音声・発明資料・研究記録の共有範囲は変えない。公開VOLUNDには汎用の再現例だけを記録する。認証情報を保存しない。
 - 指示はAGENTS.mdに集約し、CLAUDE.mdは @AGENTS.md の1行。Gitの作者メールは info@seventh-well.com。既存の作業ブランチに割り込まない。承認済みの変更はCI成功後にmainへ統合する。
