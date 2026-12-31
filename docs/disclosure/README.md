@@ -6,6 +6,7 @@ How can you check what a model did at a particular point in its development? Eac
 
 | Study | What it contains | Public record |
 | --- | --- | --- |
+| I-076 | [A grand piano calculated from a new design](I-076/) · [88 notes](I-076/keys.csv) · [Passages](I-076/phrases.csv) | [Manifest](I-076.sha256) |
 | I-075 | [100 implementation plans](I-075/) · [Execution contract](I-075/contract.md) · [642 inputs](I-075/cases.csv) | [Manifest](I-075.sha256) |
 | I-074 | [100 design proposals](I-074/) · [Prior art](I-074/prior-art.md) · [Output comparisons](I-074/identity.csv) | [Manifest](I-074.sha256) |
 | I-073 | [100 individual instrument DOIs](I-073/) · [CSV](I-073/instruments.csv) · [BibTeX](I-073/instruments.bib) | [Manifest](I-073.sha256) |

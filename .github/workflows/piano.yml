@@ -18,6 +18,8 @@ jobs:
           rustc --edition=2024 --cfg fine --cfg pair --test -O grand-experiment/main.rs -o /tmp/grand-test
           /tmp/grand-test
           (cd grand-experiment && python3 path_verify.py)
+      - name: Test the calculated grand piano from I-076
+        run: cargo test --release --locked --offline --manifest-path keisan-grand/Cargo.toml -p grand-engine
       - name: Test release selection and rollback offline
         run: python3 -m unittest discover -s nocturne-response/updater
       - run: python3 live-wasm/study/material/report.py && git diff --exit-code -- live-wasm/study/material/

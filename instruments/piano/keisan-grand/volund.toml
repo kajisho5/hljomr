@@ -1,0 +1,46 @@
+[plugin]
+id       = "com.kajisho5.keisan-grand"
+name     = "Keisan Grand"
+version  = "0.1.0"
+summary  = "録音を使わず、弦・ハンマー・響板の計算だけで鳴らすグランドピアノ"
+features = ["synthesizer"]
+
+[maker]
+name = "kajisho5"
+code = "Kjsh"
+
+[formats]
+build = ["clap", "vst3", "au"]
+
+[audio]
+layouts = ["stereo"]
+
+[frame]
+output = true
+
+[[param]]
+id      = "touch"
+name    = "Touch"
+help    = "鍵盤の重さ。下げると軽く弾いても強い音が出て、上げると弱い音を出しやすい"
+unit    = "%"
+min     = -100.0
+max     = 100.0
+default = 0.0
+
+[[param]]
+id      = "resonance"
+name    = "Resonance"
+help    = "ペダルを踏んだときや鍵を押さえているときに、ほかの弦がつられて鳴る量"
+unit    = "%"
+min     = 0.0
+max     = 200.0
+default = 100.0
+
+[[param]]
+id      = "room"
+name    = "Room"
+help    = "部屋の響きの量。0 でピアノだけの音になる"
+unit    = "%"
+min     = 0.0
+max     = 200.0
+default = 60.0
