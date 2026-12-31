@@ -204,6 +204,10 @@ pub fn run(a: &[String]) {
     }
     let mass = option("mass=", 1.);
     let pos = option("pos=", 0.126);
+    // Additional obliquity per string (fraction of speaking length).
+    // Wire::axis already adds 0.0015 per string.
+    let skew = option("skew=", 0.);
+    assert!(skew.abs() <= 0.01);
     let spread = option("spread=", 1.);
     let speed = option("velocity=", 1.);
     let loss = option("loss=", 0.28);
@@ -217,6 +221,8 @@ pub fn run(a: &[String]) {
     let width = option("width=", 1.);
     let sym = option("sym=", 0.68);
     let recovery = option("recovery=", 0.);
+    // Separate the velocity term without changing the height limiter.
+    let return_speed = if has("noVelocity") { 0. } else { recovery };
     let stiffness = option("pivot=", 6.);
     let viscous = option("drag=", 18.);
     if check != 0. {
@@ -268,7 +274,8 @@ pub fn run(a: &[String]) {
             let mut w = vec![];
             let mut taps = vec![];
             for i in 0..count(k) {
-                let mut v = Wire::geometry(sr, k, i, false, true, pos, spread, contrast);
+                let offset = skew * (i as f64 - 0.5 * (count(k) - 1) as f64);
+                let mut v = Wire::geometry(sr, k, i, false, true, pos + offset, spread, contrast);
                 v.steel();
                 v.stretch(sr, option("strain=", 0.));
                 v.material(flat, curve_loss(k));
@@ -293,6 +300,8 @@ pub fn run(a: &[String]) {
             }
             let mut h = Hammer::new(sr, k, a[6].parse().unwrap());
             h.crown = !has("round");
+            h.blend = option("blend=", 0.);
+            assert!((0.0..=1.0).contains(&h.blend));
             h.set_mass_ratio(mass);
             h.shank(
                 option("rod=", 0.),
@@ -362,15 +371,24 @@ pub fn run(a: &[String]) {
         row[i] += frame;
     }
     let base = Board::plate(sr, key, !has("open"), false, has("dense"));
+    let option_slip = option("seat=", 0.) * 1e-6;
     let mut surface = Plate::new(
         base,
         z,
         fixed,
         strength,
         width,
-        option("seat=", 0.) * 1e-6,
+        option_slip,
         arm,
         option("direction=", 0.8760580505981934),
+        crate::board::ports::Footprint {
+            local: option("local=", 0.),
+            angle: option("oblique=", 0.),
+        },
+        has("basis").then(|| {
+            assert!(has("dense") && arm != 0.);
+            std::fs::read(&a[7]).unwrap()
+        }),
     );
     let stem = std::path::Path::new(&a[1]);
     let mut log = if has("dump") {
@@ -383,6 +401,13 @@ pub fn run(a: &[String]) {
     } else {
         None
     };
+    let stages = has("stages");
+    if stages {
+        assert!(a[4].parse::<u8>().is_ok() && keys.len() == 1 && has("trace") && has("dump"));
+        let end = option("endMs=", 480.);
+        assert!(end.fract() == 0. && (300.0..=1800.).contains(&end));
+        length = end as u32;
+    }
     let mut audit = if has("trace") {
         Some(BufWriter::new(
             File::create(stem.with_extension("trace")).unwrap(),
@@ -394,6 +419,20 @@ pub fn run(a: &[String]) {
         has("ledger").then(|| BufWriter::new(File::create(stem.with_extension("flow")).unwrap()));
     let mut out = BufWriter::new(File::create(stem).unwrap());
     let mut path = vec![0.; (0.85 * sr / 343.).round() as usize];
+    // Open-loop diagnostic. External forces replace the complete hammer,
+    // while both string polarizations, damper, action and plate keep state.
+    let forced = has("forced").then(|| {
+        assert!(probe && !has("basis") && keys.len() == 1 && keys[0].w.len() == 3);
+        let raw = std::fs::read(&a[7]).unwrap();
+        assert_eq!(raw.len(), length as usize * (rate / 1000) as usize * 24);
+        raw.chunks_exact(8)
+            .map(|b| {
+                let f = f64::from_le_bytes(b.try_into().unwrap());
+                assert!(f.is_finite() && f >= 0.);
+                f
+            })
+            .collect::<Vec<_>>()
+    });
     let mut first = 0;
     let mut contact = 0;
     let ms = rate / 1000;
@@ -458,7 +497,7 @@ pub fn run(a: &[String]) {
                     v.lever.clamp(-0.00065, 0.00065)
                 };
             if recovery > 0. {
-                v.h.v = (v.h.v + recovery * v.speed).max(0.12);
+                v.h.v = (v.h.v + return_speed * v.speed).max(0.12);
             }
             if memory {
                 v.h.y -= v.path.project(t, sr, partial);
@@ -560,7 +599,16 @@ pub fn run(a: &[String]) {
                 v.brake = 0.;
             }
             let was_active = v.h.active;
-            let force = v.h.step(&mut v.w);
+            let force = if let Some(seq) = &forced {
+                v.h.active = false;
+                let i = 3 * t as usize;
+                for (s, &f) in v.w.iter_mut().zip(&seq[i..i + 3]) {
+                    s.hit = f;
+                }
+                seq[i..i + 3].iter().sum()
+            } else {
+                v.h.step(&mut v.w)
+            };
             // Before any wave advance. F is current, incident does not include F.
             if let Some(file) = &mut forces {
                 for s in &v.w {
@@ -590,7 +638,7 @@ pub fn run(a: &[String]) {
             if force > 0. && v.first == 0 {
                 v.first = t - v.last;
             }
-            if v.last > 0 && t == v.last + 25 * ms {
+            if forced.is_none() && v.last > 0 && t == v.last + 25 * ms {
                 assert!(v.first > 0 && v.h.work.is_finite());
                 println!(
                     "hit {} {} {:.6} {:.6} {:.9}",
@@ -636,6 +684,27 @@ pub fn run(a: &[String]) {
                 direct,
             ] {
                 audit.write_all(&(x as f32).to_le_bytes()).unwrap();
+            }
+            if stages {
+                let k = &keys[0];
+                let normal = std::array::from_fn(|i| {
+                    velocity[i]
+                        - if i < crate::board::ports::NODES {
+                            option_slip * surface.force[i]
+                        } else {
+                            0.
+                        }
+                });
+                let mut sample = [0.; 8];
+                sample[0] = k.taps[0].read(&normal);
+                sample[1] = k.taps[0].roll().read(&velocity);
+                for (j, s) in k.w.iter().enumerate() {
+                    sample[2 + j] = s.hit;
+                    sample[5 + j] = s.incident() + s.hit / (2. * s.z);
+                }
+                for x in sample {
+                    audit.write_all(&(x as f32).to_le_bytes()).unwrap();
+                }
             }
         }
         for v in &mut keys {

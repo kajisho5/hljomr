@@ -70,7 +70,80 @@ fn inverse(mut a: Mat) -> Mat {
     }
     b
 }
+// EXP-PNO-1884. Local and distributed bridge loads share the same
+// generalized coordinates. Integrate sin(ax) sin(by) over an oblique
+// Gaussian by separating the two oblique plane waves. The derivative
+// uses the same footprint. No post-processing of the audio.
+#[derive(Clone, Copy)]
+pub struct Footprint {
+    pub local: f64, // fraction of force applied near the pins
+    pub angle: f64, // major axis of the distributed part, radians
+}
+impl Footprint {
+    fn shape(self, a: f64, b: f64, x: f64, y: f64, width: f64, dx: f64, dy: f64) -> (f64, f64) {
+        let (s, c) = self.angle.sin_cos();
+        let local = (-0.5 * ((0.015 * a).powi(2) + (0.009 * b).powi(2))).exp();
+        let plane = |by: f64| {
+            let long = 0.028 * width * (a * c + by * s);
+            let short = 0.014 * width * (by * c - a * s);
+            let shared = (-0.5 * (long * long + short * short)).exp();
+            let gain = (1. - self.local) * shared + self.local * local;
+            let (sin, cos) = (x * a + y * by).sin_cos();
+            (cos * gain, -(dx * a + dy * by) * sin * gain)
+        };
+        let (m, dm) = plane(-b);
+        let (p, dp) = plane(b);
+        (0.5 * (m - p), 0.5 * (dm - dp))
+    }
+}
+// EXP-PNO-1886. Columns of a mass-normalized generalized eigenbasis.
+// Map both drive and observation with the same real matrix. Initial state
+// is rest. The retained modal coordinates still have reference mass MASS.
+fn transform(body: &mut Board, ports: &mut [Ports], matrix: &[u8]) {
+    let n = ports.len();
+    assert_eq!(matrix.len(), n * (n + 1) * 8);
+    let old: Vec<_> = body
+        .modes
+        .iter()
+        .zip(ports.iter())
+        .map(|(m, g)| (m.area, m.bed, *g))
+        .collect();
+    for ((m, g), row) in body
+        .modes
+        .iter_mut()
+        .zip(ports)
+        .zip(matrix.chunks_exact((n + 1) * 8))
+    {
+        let mut values = row
+            .chunks_exact(8)
+            .map(|b| f64::from_le_bytes(b.try_into().unwrap()));
+        let f = values.next().unwrap();
+        assert!(f > 0. && f * body.dt < 0.48);
+        m.shape[0] = f;
+        m.t = (std::f64::consts::PI * f * body.dt).tan();
+        let loss = (9. + 0.060 * f) * body.dt;
+        m.r = 1. / (1. + m.t * m.t + loss);
+        #[cfg(test)]
+        {
+            m.loss = loss;
+        }
+        m.area.fill(0.);
+        m.bed = 0.;
+        g.fill(0.);
+        for (w, (area, bed, tap)) in values.zip(&old) {
+            assert!(w.is_finite());
+            m.bed += w * bed;
+            for (v, q) in m.area.iter_mut().zip(area) {
+                *v += w * q;
+            }
+            for (v, q) in g.iter_mut().zip(tap) {
+                *v += w * q;
+            }
+        }
+    }
+}
 pub struct Plate {
+    basis: Option<Vec<u8>>,
     body: Board,
     shapes: Vec<Ports>,
     y: Mat,
@@ -89,8 +162,11 @@ impl Plate {
         slip: f64,
         arm: f64,
         direction: f64,
+        patch: Footprint,
+        basis: Option<Vec<u8>>,
     ) -> Self {
         let (dy, dx) = direction.sin_cos();
+        assert!((0.0..=1.).contains(&patch.local) && patch.angle.is_finite());
         assert!(arm.abs() <= 0.08 && direction.is_finite() && (!common || arm == 0.));
         let mut y = [[0.; P]; P];
         let h = body.dt / (2. * MASS);
@@ -111,6 +187,10 @@ impl Plate {
                 } else {
                     (0.697 + 0.012 * k, 0.622 - 0.010 * k)
                 };
+                if patch.local != 0. || patch.angle != 0. {
+                    let (w, slope) = patch.shape(a, b, x, y, width, dx, dy);
+                    return loading * mult * if i >= NODES { -arm * slope } else { w };
+                }
                 // Virtual work of horizontal force at height arm. Same
                 // footprint and loading for slope and normal displacement.
                 if i >= NODES {
@@ -129,6 +209,11 @@ impl Plate {
                     * (-0.5 * width * width * ((0.028 * a).powi(2) + (0.014 * b).powi(2))).exp()
             });
             shapes.push(g);
+        }
+        if let Some(matrix) = &basis {
+            transform(&mut body, &mut shapes, matrix);
+        }
+        for (m, g) in body.modes.iter().zip(&shapes) {
             for i in 0..P {
                 for j in 0..P {
                     y[i][j] += h * m.r * g[i] * g[j];
@@ -148,6 +233,7 @@ impl Plate {
         Self {
             body,
             shapes,
+            basis,
             y,
             z,
             inv,
@@ -171,6 +257,10 @@ impl Plate {
                 write!(file, " {x}").unwrap();
             }
             writeln!(file, " {}", m.bed).unwrap();
+        }
+        if let Some(basis) = &self.basis {
+            file.write_all(b"#basis-f64le\n").unwrap();
+            file.write_all(basis).unwrap();
         }
     }
     pub fn step(&mut self, drive: Ports, bed: f64) -> (Ports, [f64; 2]) {
@@ -212,13 +302,53 @@ mod tests {
     use super::*;
     #[test]
     fn shared_work() {
-        check(0.);
+        check(
+            0.,
+            Footprint {
+                local: 0.,
+                angle: 0.,
+            },
+        );
     }
     #[test]
     fn rolling_work() {
-        check(0.025);
+        check(
+            0.025,
+            Footprint {
+                local: 0.,
+                angle: 0.,
+            },
+        );
     }
-    fn check(arm: f64) {
+    #[test]
+    fn paired_patch_work() {
+        check(
+            0.025,
+            Footprint {
+                local: 0.21,
+                angle: -0.69,
+            },
+        );
+    }
+    #[test]
+    fn patch_gradient_and_axis_limit() {
+        for angle in [0., -0.69, 0.49] {
+            let p = Footprint { local: 0., angle };
+            let f = |h: f64| p.shape(31., 49., 0.81 + h * 0.8, 0.37 + h * 0.6, 2.18, 0.8, 0.6);
+            let (w, d) = f(0.);
+            if angle == 0. {
+                let z = (31.0_f64 * 0.81).sin()
+                    * (49.0_f64 * 0.37).sin()
+                    * (-0.5
+                        * 2.18_f64.powi(2)
+                        * ((0.028_f64 * 31.).powi(2) + (0.014_f64 * 49.).powi(2)))
+                    .exp();
+                assert!((w - z).abs() < 1e-14);
+            }
+            assert!((d - (f(1e-6).0 - f(-1e-6).0) / 2e-6).abs() < 1e-7);
+        }
+    }
+    fn check(arm: f64, patch: Footprint) {
         let sr = 48000.;
         let mut z = [[0.; P]; P];
         for key in 21..=108 {
@@ -236,6 +366,8 @@ mod tests {
             0.000085,
             arm,
             0.876,
+            patch,
+            None,
         );
         let mut e = 0.;
         for i in 0..4000 {

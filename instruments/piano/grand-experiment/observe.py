@@ -90,7 +90,8 @@ def kernel(plate, rate, pose, grid, lid, floor):
     # board.rs. Midpoint velocity per modal force is (1-d²)/(2 M fs D),
     # D = (1-d)² + t²(1+d)² + l(1-d²). The backwards difference fs(1-d)
     # supplies normal acceleration. Do not differentiate the input twice.
-    tab = np.loadtxt(io.BytesIO(plate), ndmin=2)
+    plain, marker, raw = plate.partition(b"#basis-f64le\n")
+    tab = np.loadtxt(io.BytesIO(plain), ndmin=2)
     if tab.shape[1] not in (14, 22) or not np.isfinite(tab).all():
         raise ValueError("expected 14 or 22 finite columns in .plate")
     if np.any(tab[:, :5] <= 0) or np.any(tab[:, 0] >= rate / 2):
@@ -106,7 +107,17 @@ def kernel(plate, rate, pose, grid, lid, floor):
     num = np.array([1., -1., -1., 1.]) / (2 * MASS)
     ir = None
     i = 0
-    for rows, maps in project(tab, rate, pose, grid, lid, floor):
+    blocks = project(tab, rate, pose, grid, lid, floor)
+    if marker:
+        # The first five columns retain the original spatial basis in
+        # columns 2..4. Only the scalar poles and driving gains were remapped.
+        basis = np.frombuffer(raw, "<f8").reshape(len(tab),len(tab)+1)
+        if not np.array_equal(basis[:, 0], tab[:, 0]) or not np.isfinite(basis).all():
+            raise ValueError("inconsistent eigenbasis")
+        blocks = list(blocks)
+        maps = [np.concatenate([m[ear] for _, m in blocks],axis=1) @ basis[:,1:].T for ear in (0,1)]
+        blocks = [(tab,maps)]
+    for rows, maps in blocks:
         if ir is None:
             ir = np.zeros((2, tab.shape[1]-5, lengths.max() + 4 + max(map(len, maps))))
         for j, row in enumerate(rows):

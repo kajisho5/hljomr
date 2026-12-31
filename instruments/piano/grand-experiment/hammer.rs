@@ -49,6 +49,7 @@ pub struct Hammer {
     soft: bool,
     pub work: f64,
     pub crown: bool,
+    pub blend: f64,
     // Fraction of remaining compression allowed to settle per step.
     settle: f64,
     relax: f64,
@@ -75,6 +76,7 @@ impl Hammer {
             soft: false,
             work: 0.,
             crown: false,
+            blend: 0.,
             settle: 0.,
             relax: 1.,
             imprint: [0.; 3],
@@ -115,11 +117,18 @@ impl Hammer {
         let force = |f: f64| {
             let speed = u - 0.5 * f / z;
             let dx = self.dt * speed;
-            let gradient = if dx.abs() < 1e-13 {
-                d.max(0.).powf(2.5) * if self.crown { d.max(0.) / 0.00065 } else { 1. }
-            } else {
-                (potential(d + dx, self.crown) - potential(d, self.crown)) / dx
+            // Parallel compressive potentials, same force at 0.65 mm.
+            let slope = |crown| {
+                if dx.abs() < 1e-13 {
+                    d.max(0.).powf(2.5) * if crown { d.max(0.) / 0.00065 } else { 1. }
+                } else {
+                    (potential(d + dx, crown) - potential(d, crown)) / dx
+                }
             };
+            let mut gradient = slope(self.crown);
+            if self.blend > 0. {
+                gradient = (1. - self.blend) * gradient + self.blend * slope(false);
+            }
             k * gradient * (1. + (if self.settle > 0. { 0.065 } else { 0.19 }) * speed).max(0.)
         };
         let mut hi = force(0.);
@@ -257,6 +266,14 @@ mod strike_tests {
     }
     #[test]
     fn hammer_does_not_supply_extra_work() {
+        check_work(0.);
+    }
+    #[test]
+    fn mixed_felt_work() {
+        check_work(0.25);
+        check_work(0.65);
+    }
+    fn check_work(blend: f64) {
         for sr in [48000., 96000., 192000.] {
             for key in [33, 36, 48, 55, 57, 60, 65, 68, 69, 70, 71, 72, 73, 76, 84] {
                 for velocity in [8, 38, 76, 115, 127] {
@@ -265,6 +282,7 @@ mod strike_tests {
                         .collect();
                     let mut h = Hammer::new(sr, key, 0.78);
                     h.crown = true;
+                    h.blend = blend;
                     h.start(velocity, false);
                     let initial = 0.5 * h.m * h.v * h.v;
                     for _ in 0..(sr * 0.04) as usize {
