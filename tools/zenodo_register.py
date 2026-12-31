@@ -109,6 +109,10 @@ def publish(client, code, meta, blob, record):
     filename = f"HLJOMR-{code}-I067.zip"
     if record is None:
         record = client.request("POST", BASE, {"metadata": meta})
+    elif not record["submitted"]:
+        # The search index omits the upload bucket. Read just this draft
+        # from the deposits API before making any decision to write.
+        record = client.request("GET", BASE + "/" + str(int(record["id"])))
     key = int(record["id"])
     path = BASE + "/" + str(key)
     print(code, "record", key, "state", record["state"], flush=True)
