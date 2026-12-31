@@ -37,7 +37,10 @@ def folder(name):
 
 
 def plugin(place, kind):
-    return next(p for p in (place / "build").glob("*." + kind))
+    made = next((place / "build").glob("*." + kind), None)
+    if made is None:
+        raise RuntimeError(f"error: {kind} ができていない")
+    return made
 
 
 def hosted(place):
@@ -48,7 +51,7 @@ def hosted(place):
 
 def key(name):
     """その楽器の結果を決めるもの：OS と、Git が知っている関係ファイルの中身"""
-    about = ["shared/keisan", "instruments/piano/private-core", "docs/disclosure/I-079/builds.csv",
+    about = ["shared/keisan", "instruments/piano/private-core", "instruments/piano/keisan-grand/engine", "docs/disclosure/I-079/builds.csv",
              "docs/disclosure/I-077/instruments.csv", ".github/check-keisan.py", ".github/workflows/keisan-plugins.yml",
              "instruments/piano/keisan-grand" if name == "piano" else f"instruments/{name}/keisan.rs"]
     files = run("git", "ls-files", "-s", "--", *about)
@@ -116,9 +119,9 @@ def make(name, bench, published):
         if name in SHOWN and place != folder(name):
             shutil.copytree(place / "build", folder(name) / "build", dirs_exist_ok=True, ignore=shutil.ignore_patterns("cargo"))
     except Exception as e:  # 1つの失敗で止めず、全部の結果を出してから不合格にする
-        lines = str(e).splitlines()
+        lines = str(e).splitlines() or [repr(e)]
         row["problem"] = next((x for x in lines if "error" in x.lower()), lines[0])[:200]
-        return row, str(e)
+        return row, str(e) or repr(e)
     KEPT.mkdir(exist_ok=True)
     kept.write_text(json.dumps(row), encoding="utf-8")
     return row, None
