@@ -1,0 +1,18 @@
+[package]
+name = "keisan-grand"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+grand-engine = { path = "engine" }
+volund = { path = "../private-core" } # 連続ペダル（CC64）に対応した VOLUND
+
+[profile.release]
+codegen-units = 1
+strip = "symbols"
+
+[workspace] # ほかの Cargo.toml があるフォルダの中に置いても、ここだけでビルドできるように

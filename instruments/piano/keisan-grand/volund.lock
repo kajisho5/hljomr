@@ -1,0 +1,53 @@
+# Written by volund. Do not edit it; commit it together with volund.toml
+format = 1
+
+[ids]
+plugin      = "com.kajisho5.keisan-grand"
+maker       = "Kjsh"
+vst3        = "21e7a25b09f15a5badd8650d9d807c83"
+au_type     = "aumu"
+au_subtype  = "QZax"
+aax_product = "QZax"
+
+[ids.aax_native]
+mono   = "R5ES"
+stereo = "CDj6"
+
+[[param]]
+n     = 1
+id    = "volund.bypass"
+kind  = "step"
+count = 2
+steps = ["Off", "On"]
+
+[[param]]
+n     = 2
+id    = "volund.output"
+kind  = "range"
+min   = -24.0
+max   = 24.0
+curve = "lin"
+
+[[param]]
+n     = 3
+id    = "touch"
+kind  = "range"
+min   = -100.0
+max   = 100.0
+curve = "lin"
+
+[[param]]
+n     = 4
+id    = "resonance"
+kind  = "range"
+min   = 0.0
+max   = 200.0
+curve = "lin"
+
+[[param]]
+n     = 5
+id    = "room"
+kind  = "range"
+min   = 0.0
+max   = 200.0
+curve = "lin"
