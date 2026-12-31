@@ -21,6 +21,10 @@ def require(test, message):
         raise ValueError(message)
 
 
+class Transient(RuntimeError):
+    """The remote state is uncertain. Only retry reads."""
+
+
 class Client:
     def __init__(self, token):
         require(token, "Set ZENODO_TOKEN in the repository Actions secrets")
@@ -28,6 +32,16 @@ class Client:
         self.next_request = 0
 
     def request(self, method, path, payload=None):
+        for attempt in range(4):
+            try:
+                return self._request(method, path, payload)
+            except (Transient, OSError, http.client.HTTPException) as error:
+                if method != "GET" or attempt == 3:
+                    raise
+                print("Transient read failure", type(error).__name__, flush=True)
+                time.sleep(5 * 2**attempt)
+
+    def _request(self, method, path, payload):
         binary = isinstance(payload, bytes)
         body = payload if binary or payload is None else json.dumps(payload).encode()
         headers = {"User-Agent": AGENT, "Authorization": "Bearer " + self.token,
@@ -39,6 +53,8 @@ class Client:
         try:
             conn.request(method, path, body=body, headers=headers)
             response = conn.getresponse()
+            if response.status in (500, 502, 503, 504):
+                raise Transient(f"Zenodo returned HTTP {response.status} for {method}")
             if response.status not in (200, 201, 202):
                 raise RuntimeError(f"Zenodo returned HTTP {response.status} for {method}. "
                                    "Inspect the account before resuming. No automatic retry.")
@@ -108,6 +124,8 @@ def verify_file(files, filename, blob):
 def publish(client, code, meta, blob, record):
     filename = f"HLJOMR-{code}-I067.zip"
     if record is None:
+        # Do not create again after an ambiguous response. The next run
+        # will reconcile by account, title, collection and revision first.
         record = client.request("POST", BASE, {"metadata": meta})
     elif not record["submitted"]:
         # The search index omits the upload bucket. Read just this draft
@@ -123,13 +141,25 @@ def publish(client, code, meta, blob, record):
             bucket = urlsplit(record["links"]["bucket"])
             require(bucket.scheme == "https" and bucket.netloc == "zenodo.org" and
                     re.fullmatch(r"/api/files/[0-9a-fA-F-]+", bucket.path), "Unexpected upload host or bucket")
-            upload = client.request("PUT", bucket.path + "/" + filename, blob)
-            verify_file([upload], filename, blob)
+            try:
+                upload = client.request("PUT", bucket.path + "/" + filename, blob)
+            except (Transient, OSError, http.client.HTTPException):
+                time.sleep(10)
+                ready = client.request("GET", path)
+                if not ready.get("files"):
+                    raise
+                verify_file(ready["files"], filename, blob)
+            else:
+                verify_file([upload], filename, blob)
         record = client.request("GET", path)
         validate_metadata(record["metadata"], meta)
         verify_file(record["files"], filename, blob)
         require(not record["submitted"] and record["state"] in ("unsubmitted", "inprogress"), "Draft state changed")
-        client.request("POST", path + "/actions/publish", {})
+        try:
+            client.request("POST", path + "/actions/publish", {})
+        except (Transient, OSError, http.client.HTTPException):
+            # An accepted request may have lost its response.
+            time.sleep(10)
         for delay in (1, 4, 10):
             time.sleep(delay)
             record = client.request("GET", path)
@@ -158,17 +188,31 @@ def main():
     pending = [(code, meta, data, matches(rows, code, meta))
                for code, (meta, data) in items.items() if args.publish in ("ALL", code)]
     seen = set()
+    deferred = []
+    consecutive = 0
     with Path("published.csv").open("w", newline="", encoding="utf-8") as f:
         report = csv.writer(f)
         report.writerow(["id", "version_doi", "collection_doi", "sha256"])
         for code, meta, data, record in pending:
             print("Checking", code, flush=True)
-            doi = publish(client, code, meta, data, record)
+            try:
+                doi = publish(client, code, meta, data, record)
+            except (Transient, OSError, http.client.HTTPException) as error:
+                print("Unconfirmed", code, type(error).__name__, flush=True)
+                deferred.append(code)
+                consecutive += 1
+                if consecutive >= 3:
+                    raise RuntimeError("Repeated service failures. Stop and reconcile.") from error
+                time.sleep(10)
+                continue
+            consecutive = 0
             require(doi not in seen, "Duplicated DOI")
             seen.add(doi)
             report.writerow([code, doi, DOI, hashlib.sha256(data).hexdigest()])
             f.flush()
             print(code, "https://doi.org/" + doi, flush=True)
+    if deferred:
+        raise RuntimeError("Review unconfirmed records before resuming: " + ", ".join(deferred))
 
 
 if __name__ == "__main__":

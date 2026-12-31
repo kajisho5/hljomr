@@ -6,6 +6,7 @@ How can you check what a model did at a particular point in its development? Eac
 
 | Study | What it contains | Public record |
 | --- | --- | --- |
+| I-070 | [Recovering from interrupted Zenodo submissions](I-070/) | [Manifest](I-070.sha256) |
 | I-069 | [Resuming a Zenodo draft](I-069/) | [Manifest](I-069.sha256) |
 | I-068 | [Zenodo citation guide and individual software packages](I-068/) · [Inventory](I-068/files.csv) | [Manifest](I-068.sha256) |
 | I-067 | [Nocturne Response and Grand](I-067/) · [Cite 100 instruments](I-067/instruments.md) | [Manifest](I-067.sha256) |

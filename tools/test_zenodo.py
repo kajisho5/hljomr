@@ -24,6 +24,23 @@ class TestDeposits(unittest.TestCase):
         sleep.start()
         self.addCleanup(sleep.stop)
 
+    def test_read_retry_and_isolated_failure(self):
+        from zenodo_register import Client
+        c = Client("simulated")
+        c._request = Mock(side_effect=[TimeoutError(), DONE])
+        self.assertEqual(c.request("GET", "/api/deposit/depositions/123"), DONE)
+        c._request = Mock(side_effect=[TimeoutError(), DONE])
+        with self.assertRaises(TimeoutError):
+            c.request("POST", "/api/deposit/depositions", {})
+        self.assertEqual(c._request.call_count, 1)
+
+    def test_lost_response_only_reconciles_by_reading(self):
+        client = Mock()
+        client.request.side_effect = [DRAFT, TimeoutError(), READY, READY, TimeoutError(), DONE]
+        self.assertEqual(publish(client, "VCL", META, DATA, None), DONE["doi"])
+        self.assertEqual([c.args[0] for c in client.request.call_args_list],
+                         ["POST", "PUT", "GET", "GET", "POST", "GET"])
+
     def test_publish(self):
         client = Mock()
         client.request.side_effect = [DRAFT, FILE, READY, {}, DONE]
