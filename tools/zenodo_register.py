@@ -2,12 +2,14 @@
 import argparse
 import csv
 import hashlib
+import html
 import http.client
 import json
 import os
 from pathlib import Path
 import re
 import time
+import unicodedata
 from urllib.parse import urlencode, urlsplit
 
 from zenodo_pack import DOI, REV, checked
@@ -85,8 +87,16 @@ def existing(client):
     return list(deposits.values())
 
 
+def title_key(title):
+    return unicodedata.normalize("NFC", html.unescape(title)).replace("’", "'")
+
+
 def validate_metadata(meta, expected):
-    for field in ("title", "version", "upload_type", "access_right"):
+    title = meta.get("title") or ""
+    if title != expected["title"] and "(ODA)" in title and len(title) < 100:
+        print("ODA title character codes", [ord(c) for c in title if not c.isalnum()], flush=True)
+    require(title_key(title) == title_key(expected["title"]), "Changed deposit title")
+    for field in ("version", "upload_type", "access_right"):
         require(meta.get(field) == expected[field], "Changed deposit " + field)
     # Zenodo legacy responses map SPDX Apache-2.0 to "apache2.0".
     license_id = meta.get("license")
@@ -174,6 +184,31 @@ def publish(client, code, meta, blob, record):
     return doi
 
 
+def refresh_accordion(client, record, meta, data):
+    """Ask Zenodo to resync the exact same public record without a new version."""
+    key = 25823780
+    path = BASE + "/" + str(key)
+    doi = "10.5281/zenodo.25823780"
+    require(record is not None and int(record["id"]) == key, "Missing accordion record")
+    original = client.request("GET", path)
+    require(original["state"] == "done" and original["submitted"] and
+            int(original["id"]) == key and original.get("doi") == doi, "Review accordion state")
+    validate_metadata(original["metadata"], meta)
+    verify_file(original["files"], "HLJOMR-ACC-I067.zip", data)
+    client.request("POST", path + "/actions/edit", {})
+    draft = client.request("GET", path)
+    require(int(draft["id"]) == key and draft["submitted"] and draft["state"] == "inprogress",
+            "Review edit state")
+    require(draft["metadata"] == original["metadata"], "Edit changed metadata")
+    verify_file(draft["files"], "HLJOMR-ACC-I067.zip", data)
+    client.request("POST", path + "/actions/publish", {})
+    result = client.request("GET", path)
+    require(int(result["id"]) == key and result["submitted"] and result["state"] == "done"
+            and result["metadata"] == original["metadata"], "Review refreshed record")
+    require(publish(client, "ACC", meta, data, result) == doi, "Review refreshed DOI")
+    print("ACC https://doi.org/" + doi, flush=True)
+
+
 def reconcile(rows, items, selected, known):
     """Require previously observed records to be present in the owner listing."""
     require(set(known) <= set(items), "Unknown checkpoint code")
@@ -205,7 +240,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--publish", help="One catalog code or ALL")
     parser.add_argument("--known", default="", help="Space-separated prior CODE=deposit_id pairs")
+    parser.add_argument("--refresh-accordion", action="store_true")
     args = parser.parse_args()
+    require(not args.refresh_accordion or args.publish == "ACC", "Specify ACC only")
     known = checkpoint(args.known)
     items = checked()
     require(set(known) <= set(items), "Unknown checkpoint code")
@@ -216,6 +253,10 @@ def main():
     client = Client(os.environ.get("ZENODO_TOKEN"))
     rows = existing(client)
     pending = reconcile(rows, items, args.publish, known)
+    if args.refresh_accordion:
+        _, meta, data, record = pending[0]
+        refresh_accordion(client, record, meta, data)
+        return
     deadline = time.monotonic() + 270 * 60
     seen = set()
     deferred = []
