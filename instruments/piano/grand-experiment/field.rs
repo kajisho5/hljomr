@@ -30,6 +30,8 @@ struct Key {
     power: f64,
     brake: f64,
     catch: Option<(u32, f64)>,
+    path: crate::return_path::ReturnPath,
+    strain: f64,
     lever: f64,
     speed: f64,
 }
@@ -58,8 +60,8 @@ fn pattern(name: &str, k: u8) -> (Vec<Event>, u32, u8, u32) {
             push(150, k, 76, 120);
             (4000, 127, 3220)
         }
-        "R197" | "R232" | "R233" | "R234" | "R250" | "R251" | "R252" | "R311" | "Two232"
-        | "Two233" | "Two234" | "Two251" => {
+        "R107" | "R159" | "R197" | "R232" | "R233" | "R234" | "R250" | "R251" | "R252" | "R311"
+        | "Two232" | "Two233" | "Two234" | "Two251" => {
             // EXP-PNO-1862: truncate only the event list, never the pedal or tail.
             let gap: u32 = name[name.len() - 3..].parse().unwrap();
             let hits = if name.starts_with("Two") { 2 } else { 9 };
@@ -124,7 +126,7 @@ pub fn run(a: &[String]) {
     let sr = rate as f64;
     let key: u8 = a[3].parse().unwrap();
     assert!([48000, 96000, 192000].contains(&rate) && (33..=84).contains(&key));
-    let (events, length, pedal, release) = pattern(&a[4], key);
+    let (events, length, mut pedal, release) = pattern(&a[4], key);
     let has = |s: &str| a[5].split('+').any(|x| x == s);
     let option = |s: &str, default: f64| {
         a[5].split('+')
@@ -144,7 +146,35 @@ pub fn run(a: &[String]) {
     // Diagnostic injection in mm, second strike only.
     let shift = option("shift2=", 0.);
     assert!((-1.2..=0.25).contains(&shift) && (probe || shift == 0.));
+    let memory = has("pad");
+    let travel = has("travel");
+    let compliance = option("padSec=", 0.0007);
+    let partial = option("partial=", 0.);
+    let free = option("unload=", 0.22);
+    assert!(
+        (0.0..=0.002).contains(&compliance)
+            && (0.0..=1.).contains(&partial)
+            && (0.02..=0.60).contains(&free)
+    );
+    assert!(!memory || (!has("held") && !has("reverse") && option("check=", 0.) > 0.));
+    let loaded = (-1. / (sr * 0.34)).exp();
+    let unloaded = (-1. / (sr * free)).exp();
     let mut events = events;
+    if has("gates") {
+        assert!(probe && events.len() == 9);
+        let cc = option("cc64=", 127.);
+        assert!(cc.fract() == 0. && (0.0..=127.).contains(&cc));
+        pedal = cc as u8;
+        let gap = events[1].time - events[0].time;
+        for (i, event) in events.iter_mut().enumerate() {
+            let h = option(if i == 0 { "gate1=" } else { "gate2=" }, 120.);
+            assert!(h.fract() == 0. && h >= 32. && h < gap as f64);
+            event.gate = h as u32;
+            let intensity = option("midiVel=", 76.);
+            assert!(intensity.fract() == 0. && (1.0..=127.).contains(&intensity));
+            event.vel = intensity as u8;
+        }
+    }
     let mut forces = (probe && has("forces")).then(|| {
         BufWriter::new(File::create(std::path::Path::new(&a[1]).with_extension("forces")).unwrap())
     });
@@ -201,6 +231,17 @@ pub fn run(a: &[String]) {
     } else {
         assert!(carry == 0.);
     }
+    let maxwell = has("maxwell");
+    assert!(!maxwell || (!memory && !held && check > 0. && recovery > 0.));
+    let mx = crate::return_path::Maxwell::new(
+        sr,
+        TAU * stiffness,
+        viscous,
+        option("tau=", 0.012),
+        option("ratio=", 0.65),
+    );
+    let gain = option("deflection=", 1.);
+    assert!((0.0..=3.).contains(&gain));
     let slope = option("curve=", 0.);
     let fixed = has("point");
     let single = has("dry");
@@ -287,6 +328,8 @@ pub fn run(a: &[String]) {
                 power: 0.,
                 brake: if pedal > 0 { 0. } else { 1. },
                 catch: None,
+                path: Default::default(),
+                strain: 0.,
                 lever: 0.,
                 speed: 0.,
             });
@@ -398,6 +441,8 @@ pub fn run(a: &[String]) {
             let v = keys.iter_mut().find(|x| x.k == ev.k).unwrap();
             assert!(!v.h.active);
             if contact + 1 == decouple {
+                v.path.launch();
+                v.strain = 0.;
                 v.lever = 0.;
                 v.speed = 0.;
             }
@@ -407,17 +452,34 @@ pub fn run(a: &[String]) {
             // travel bound in the recovery trial, no per-hit detuning.
             v.h.y += reach
                 * if recovery > 0. {
-                    0.0011 * (v.lever / 0.0011).tanh()
+                    let displacement = if maxwell { -gain * v.strain } else { v.lever };
+                    0.0011 * (displacement / 0.0011).tanh()
                 } else {
                     v.lever.clamp(-0.00065, 0.00065)
                 };
             if recovery > 0. {
                 v.h.v = (v.h.v + recovery * v.speed).max(0.12);
             }
+            if memory {
+                v.h.y -= v.path.project(t, sr, partial);
+            }
+            v.path.launch();
             if contact == 1 && shift != 0. {
                 v.h.y += shift * 0.001;
             }
             if probe {
+                let mut incident = 0.;
+                for s in &v.w {
+                    incident += s.incident();
+                }
+                println!(
+                    "state {} {} {} {} {}",
+                    contact + 1,
+                    t.saturating_sub(v.off),
+                    v.brake,
+                    incident / v.w.len() as f64,
+                    v.h.y
+                );
                 println!(
                     "launch {} {} {} {} {}",
                     contact + 1,
@@ -442,6 +504,7 @@ pub fn run(a: &[String]) {
             v.catch = None;
             // Retained motion of the support at escapement. This
             // fraction scales amplitude, not energy. Launch is driven.
+            v.strain *= carry;
             v.lever *= carry;
             v.speed *= carry;
             v.action.down(ev.vel);
@@ -459,6 +522,7 @@ pub fn run(a: &[String]) {
         for v in &mut keys {
             if t == v.off && t > 0 {
                 v.action.up();
+                v.path.release(t);
                 if held {
                     // At key release let the compressed support relax.
                     v.speed = -check * v.h.v.abs();
@@ -468,16 +532,30 @@ pub fn run(a: &[String]) {
             }
             if let Some((due, speed)) = v.catch {
                 if t >= due {
-                    v.speed += speed;
+                    if memory {
+                        v.path.catch(speed, compliance);
+                    } else {
+                        v.speed += speed;
+                    }
                     v.catch = None;
                 }
             }
-            if t >= v.off || check != 0. {
+            if memory {
+                v.path.relax(loaded, unloaded);
+            } else if maxwell {
+                mx.step(&mut v.lever, &mut v.speed, &mut v.strain, t >= v.off);
+            } else if t >= v.off || check != 0. {
                 v.speed -= ((TAU * stiffness).powi(2) * v.lever + viscous * v.speed) / sr;
                 v.lever += v.speed / sr;
             }
             if t >= v.off {
-                v.brake += (target - v.brake) * scale;
+                let aim = if travel && v.off > 0 {
+                    let position = v.path.travel(t, sr);
+                    target * ((position - 0.30) / 0.70).clamp(0., 1.)
+                } else {
+                    target
+                };
+                v.brake += (aim - v.brake) * scale;
             } else {
                 v.brake = 0.;
             }
@@ -500,7 +578,13 @@ pub fn run(a: &[String]) {
                 let delay = 2. * d / (u - v.h.v);
                 v.catch = Some((
                     t + (sr * delay).round().max(1.) as u32,
-                    if reverse { -check * u } else { check * u },
+                    if memory {
+                        u
+                    } else if reverse {
+                        -check * u
+                    } else {
+                        check * u
+                    },
                 ));
             }
             if force > 0. && v.first == 0 {
