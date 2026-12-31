@@ -6,6 +6,7 @@ How can you check what a model did at a particular point in its development? Eac
 
 | Study | What it contains | Public record |
 | --- | --- | --- |
+| I-073 | [100 individual instrument DOIs](I-073/) · [CSV](I-073/instruments.csv) · [BibTeX](I-073/instruments.bib) | [Manifest](I-073.sha256) |
 | I-072 | [Checking titles and DOI resolution](I-072/) | [Manifest](I-072.sha256) |
 | I-071 | [Resuming a long publication run](I-071/) | [Manifest](I-071.sha256) |
 | I-070 | [Recovering from interrupted Zenodo submissions](I-070/) | [Manifest](I-070.sha256) |
