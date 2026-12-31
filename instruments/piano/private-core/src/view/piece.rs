@@ -102,6 +102,14 @@ pub trait Piece: Send {
     fn weigh(&mut self, change: &Change) {
         let _ = change;
     }
+    /// Only for the picture of a [`crate::view::stage::Stage`]: where the handles are (0 to 1), in the order of its spots
+    fn turned(&mut self, values: &[f32]) {
+        let _ = values;
+    }
+    /// Only for the picture of a [`crate::view::stage::Stage`]: the values the product showed, one per grid cell. `which` is the place of the `[[readout]]`
+    fn told(&mut self, which: usize, values: &[f32]) {
+        let _ = (which, values);
+    }
     /// Has it changed from the default?
     fn changed(&self) -> bool {
         false

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400">
+<g data-m="wobble @316.0,126.0 7">
+<path d="M316.0 132.0L316.0 150.0" fill="none" stroke="#111" stroke-width="1.1"/>
+<g data-m="shade">
+<path d="M318.0 134.0L222.0 300.0L406.0 300.0L338.0 170.0L326.0 180.0L378.0 284.0L250.0 284.0L326.0 154.0Z" fill="#ccc"/>
+</g>
+<path d="M318.0 150.0L236.0 292.0L392.0 292.0L330.0 176.0" fill="none" stroke="#111" stroke-width="4"/>
+</g>
+<g data-m="swing @150.0,208.0 -1">
+<path d="M150.0 208.0L262.0 246.0" fill="none" stroke="#111" stroke-width="3.4"/>
+</g>
+<g data-k="touch @150.0,194.0 @150.0,124.0 @150.0,86.0 middle 0">
+</g>
+<g data-k="volund.output @396.0,338.0 @508.0,338.0 @396.0,362.0 left 0">
+</g>
+<g data-k="room @560.0,338.0 @692.0,338.0 @560.0,362.0 left 0">
+</g>
+<g data-k="ring @60.0,338.0 @280.0,338.0 @60.0,362.0 left 0">
+</g>
+</svg>

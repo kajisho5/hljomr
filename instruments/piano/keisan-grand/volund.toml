@@ -44,3 +44,16 @@ unit    = "%"
 min     = 0.0
 max     = 200.0
 default = 60.0
+
+# 画面の図を動かすために、窓へ送るもの（shared/keisan/window）
+[[readout]]
+id   = "sound"
+name = "Sound"
+kind = "output"
+
+[[readout]]
+id   = "played"
+name = "Played"
+kind = "value"
+min  = 0
+max  = 2097152

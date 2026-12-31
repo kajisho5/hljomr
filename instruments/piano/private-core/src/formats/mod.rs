@@ -207,7 +207,7 @@ impl<T> Unit<T> {
 
 /// The window as it would be now, without opening it
 fn screen_of(it: &Instance, look: &Look, values: &[f64]) -> Screen {
-    let mut screen = Screen::of(it.info(), look, values);
+    let mut screen = Screen::of(it.info(), it.stage(), look, values);
     let now = it.sounds();
     screen.name(&now.sound.name, now.is_changed(it.info(), |i| values[i]));
     screen

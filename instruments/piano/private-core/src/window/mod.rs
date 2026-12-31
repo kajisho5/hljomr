@@ -172,7 +172,7 @@ impl Window {
         let _built = built();
         let (values, ui) = (values_of(it), it.info().ui);
         let theme = if ui.dark.unwrap_or_else(Surface::dark) { DARK } else { LIGHT };
-        let mut screen = Screen::new(it.info(), theme, 1.0, &values);
+        let mut screen = Screen::new(it.info(), it.stage(), theme, 1.0, &values);
         change(&mut screen);
         screen.listen(|| it.taste());
         let now = it.sounds();

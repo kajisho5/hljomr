@@ -22,6 +22,10 @@ pub trait Effect: Default + Send + 'static {
     /// The set of parameters that `volund::params!()` makes
     type Params: crate::glue::Knobs;
 
+    /// Opt in to a picture of the product's own in place of the standard window. The knobs become handles on the picture
+    #[doc(hidden)]
+    const STAGE: Option<fn() -> crate::view::stage::Stage> = None;
+
     /// Before the sound starts. Buffers whose length depends on the sample rate come from [`Setup::buffer`] here. `reset` is always called after this
     fn prepare(&mut self, _p: &Self::Params, _s: &Setup) {}
     /// Clears the audio state. Does not allocate memory

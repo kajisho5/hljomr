@@ -1,0 +1,16 @@
+[package]
+name = "keisan-window"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+description = "計算だけで鳴る楽器の画面。楽器のしくみの図が、出ている音と弾いた鍵で動く"
+
+[dependencies]
+volund = { path = "../../../instruments/piano/private-core" }
+
+[dev-dependencies]
+keisan-engine = { path = ".." }
+grand-engine = { path = "../../../instruments/piano/keisan-grand/engine" }
+
+[workspace]

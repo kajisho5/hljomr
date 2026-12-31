@@ -96,6 +96,11 @@ jobs:
       - run: cargo fmt --check
       - name: Test the 99 calculated instruments from I-077
         run: cargo test --release --locked --offline
+      - run: cargo fmt --check --manifest-path window/Cargo.toml
+      - name: Check that the pictures come from their source
+        run: node window/draw.js && git diff --exit-code -- window/pictures
+      - name: Test the 100 moving windows from I-079
+        run: cargo test --release --locked --offline --manifest-path window/Cargo.toml
   voices:
     runs-on: ubuntu-latest
     timeout-minutes: 10

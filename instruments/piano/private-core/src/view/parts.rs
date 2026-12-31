@@ -14,6 +14,7 @@ use crate::view::line::{Area, Point, at};
 use crate::view::look::{Look, is_switch};
 use crate::view::motion::Leap;
 use crate::view::piece::Piece;
+use crate::view::stage::{Slide, Spot};
 use crate::view::sheet::{ALARM, BOLD, FAINT, INK, MARKS, NAME, PLAIN, SOFT, Shade, Sheet, Side, THIN, TITLE, Theme, UNIT, VALUE, between};
 
 pub(crate) const MARGIN: f32 = 28.0;
@@ -97,6 +98,8 @@ pub(crate) enum Pose {
     Walk { walk: Walk, wave: Box<Heard> },
     Dial { dial: Dial, turn: Box<Turn> },
     Latch { latch: Latch, flip: Box<Flip> },
+    /// A handle on the picture of the product
+    Slide(Slide),
 }
 
 /// The waveform of the chosen sound. When a knob moves, it goes smoothly from the current shape to the new one
@@ -161,6 +164,8 @@ pub(crate) struct Face {
     top: f32, // where the knobs, or the row of the page names, begin
     /// The names of the pages, with their left ends and widths. Empty if there is only one
     pub tabs: Vec<Word>,
+    /// Where the handles run on the picture of the product. For the first parts, in the same order. Empty on the standard screen
+    pub spots: Vec<Spot>,
 }
 
 /// A name put side by side with others, with its left end and width
@@ -297,6 +302,30 @@ fn side_by_side(names: impl Iterator<Item = &'static str> + Clone, room: f32) ->
 }
 
 impl Face {
+    /// The picture of the product fills the window. The row of the name is the same as on the standard screen
+    pub(crate) fn staged(info: &'static PluginInfo, (width, height): (f32, f32), spots: Vec<Spot>) -> Self {
+        let find = |id: &str| info.params.iter().position(|p| p.id == id && p.curve != Curve::Step);
+        let (spots, mut parts): (Vec<Spot>, Vec<Part>) = spots
+            .into_iter()
+            .filter_map(|spot| Some((spot, Part { kind: Kind::Knob, param: find(spot.id)?, page: None, area: spot.area() })))
+            .unzip();
+        if let Some(param) = info.params.iter().position(ParamInfo::is_bypass) {
+            parts.push(Part { kind: Kind::Switch, param, page: None, area: Area::of(width - MARGIN - WIDE, 14.0, WIDE, 32.0) });
+        }
+        // The picture belongs to the first [[readout]]. The others have no place of their own
+        let whole = Area { x0: 0.0, y0: HEAD, x1: width, y1: height };
+        let meters = (0..info.readouts.len()).map(|readout| Meter { readout, area: if readout == 0 { whole } else { Area::of(0.0, 0.0, 0.0, 0.0) } }).collect();
+        let bar = info.params.iter().any(|p| counts(p.id)).then(|| Self::name_bar(info, width));
+        Face { info, width, height, parts, meters, buttons: Vec::new(), bar, top: HEAD, tabs: Vec::new(), spots }
+    }
+    /// The place for the name of the sound: in the middle of the window, as long as it does not touch what is on either side
+    fn name_bar(info: &PluginInfo, width: f32) -> Area {
+        let title = font::width(info.name.to_str().unwrap_or_default(), TITLE);
+        let (from, till) = (MARGIN + title + 16.0, width - MARGIN - WIDE - 16.0);
+        let wide = (till - from).clamp(NAMED.0, NAMED.1);
+        let x = (0.5 * (width - wide)).min(till - wide).max(from.min(till - wide));
+        Area::of(x, 14.0, wide, 34.0)
+    }
     /// The standard screen. Knobs go at the top and choices below, and Bypass goes on the right of the row of the name
     pub(crate) fn standard(info: &'static PluginInfo) -> Self {
         let find = |&n: &u32| info.params.iter().position(|p| p.n == n && !p.is_bypass());
@@ -333,12 +362,8 @@ impl Face {
         if let Some(param) = info.params.iter().position(ParamInfo::is_bypass) {
             parts.push(Part { kind: Kind::Switch, param, page: None, area: Area::of(width - MARGIN - WIDE, 14.0, WIDE, 32.0) });
         }
-        // In the middle of the window, as long as it does not touch what is on either side
-        let (from, till) = (MARGIN + title + 16.0, width - MARGIN - WIDE - 16.0);
-        let wide = (till - from).clamp(NAMED.0, NAMED.1);
-        let x = (0.5 * (width - wide)).min(till - wide).max(from.min(till - wide));
-        let bar = named.then(|| Area::of(x, 14.0, wide, 34.0));
-        Face { info, width, height: end + FOOT, parts, meters, buttons, bar, top, tabs }
+        let bar = named.then(|| Self::name_bar(info, width));
+        Face { info, width, height: end + FOOT, parts, meters, buttons, bar, top, tabs, spots: Vec::new() }
     }
 
     pub(crate) fn place(&self, index: usize) -> Option<Place> {
@@ -383,6 +408,9 @@ impl Face {
     /// How it is once it has stopped moving. `wave` is the waveform until the sound has been heard
     pub(crate) fn pose(&self, part: &Part, values: &[f64], wave: impl Fn() -> Wave) -> Pose {
         let (info, value) = (&self.info.params[part.param], values[part.param]);
+        if !self.spots.is_empty() && part.kind == Kind::Knob {
+            return Pose::Slide(Slide::new(value as f32, zero_of(info) as f32));
+        }
         match look_of(info) {
             Some(Look::Gait(gait)) => {
                 let places: Vec<Ends> = words(info, part.area).map(|(_, x, wide)| (x, x + wide)).collect();
@@ -437,8 +465,12 @@ impl Face {
     pub(crate) fn shapes(&self, index: usize, paper: &Paper, values: &[f64], pose: &Pose, mood: Mood) -> Vec<Mark> {
         let part = &self.parts[index];
         let (info, value) = (&self.info.params[part.param], values[part.param]);
+        if let (Pose::Slide(slide), Some(spot)) = (pose, self.spots.get(index)) {
+            return paper.draw(|to| slide.draw(spot, info, value, mood.typing, mood.focus, to));
+        }
         paper.draw(|to| {
             match pose {
+                Pose::Slide(_) => {}
                 Pose::Leap(leap) => match (part.kind, leap.ends()) {
                     (Kind::Knob | Kind::Turn, ends) => {
                         to.ring(middle(part.area), RING, 0.0, 1.0, THIN, FAINT);
@@ -478,7 +510,8 @@ impl Face {
 
     /// The part at that place on that page. It may be off by a little
     pub(crate) fn hit(&self, page: usize, p: Point) -> Option<usize> {
-        self.parts.iter().position(|part| part.page.is_none_or(|own| own == page) && part.area.grown(8.0).has(p))
+        let has = |(i, part): (usize, &Part)| self.spots.get(i).map_or_else(|| part.area.grown(8.0).has(p), |spot| spot.has(p));
+        self.parts.iter().enumerate().position(|(i, part)| part.page.is_none_or(|own| own == page) && has((i, part)))
     }
     /// The row of the page names. The thick line is under the current page
     pub(crate) fn tabs(&self, paper: &Paper, line: &Leap) -> Vec<Mark> {
@@ -500,6 +533,9 @@ impl Face {
     }
     /// Is it the row of a knob's name? Pressing it lets you type a number
     pub(crate) fn is_label(&self, index: usize, p: Point) -> bool {
+        if let Some(spot) = self.spots.get(index) {
+            return spot.words().has(p);
+        }
         self.parts[index].kind == Kind::Knob && p.y > self.parts[index].area.y0 + LABEL
     }
     /// The nearest of the names side by side

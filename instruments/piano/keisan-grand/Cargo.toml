@@ -9,6 +9,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 grand-engine = { path = "engine" }
+keisan-window = { path = "../../../shared/keisan/window" } # 画面の図
 volund = { path = "../private-core" } # 連続ペダル（CC64）に対応した VOLUND
 
 [profile.release]
