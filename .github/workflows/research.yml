@@ -101,6 +101,9 @@ jobs:
         run: node window/draw.js && git diff --exit-code -- window/pictures
       - name: Test the 100 moving windows from I-079
         run: cargo test --release --locked --offline --manifest-path window/Cargo.toml
+      - run: cargo fmt --check --manifest-path ../../instruments/koto/keisan-koto/engine/Cargo.toml
+      - name: Test the koto from I-082
+        run: cargo test --release --locked --offline --manifest-path ../../instruments/koto/keisan-koto/engine/Cargo.toml
   voices:
     runs-on: ubuntu-latest
     timeout-minutes: 10
