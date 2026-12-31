@@ -1,0 +1,329 @@
+//! 楽器 1 つを鳴らす。鍵の出し入れ、胴、部屋をまとめる。演奏中にメモリを確保しない
+use crate::body::{Ear, db, sounds};
+use crate::cycle::{Bank, Bend};
+use crate::modal::{Course, Group, hush, open, run, zeros};
+use crate::set::{Instrument, Shape, Sound, Strike};
+use grand_engine::conv::{Conv, HEAD};
+use grand_engine::design::room;
+
+const CHECK: usize = 512; // 聞こえなくなった音を止める間隔
+
+/// 部屋の響きの大きさ。離した直後の響きが、弾いた音より 15 dB ほど小さくなる
+const ROOM: f32 = 0.085;
+
+enum Tone {
+    Modal(Vec<Course>),
+    Cycle(Bank),
+}
+pub struct Player {
+    set: &'static Instrument,
+    rate: f32,
+    tone: Option<Tone>,
+    open: Vec<Group>,
+    ringing: usize, // つられて鳴る弦が、まだ鳴っている残りの検査回数
+    body: Option<Conv>,
+    hall: Option<Conv>,
+    count: usize,
+    held: [u16; 128],   // 鍵ごとの、押しているチャンネル
+    owners: [u16; 128], // 鳴っている音を弾いたチャンネル
+    level: f32,
+    hall_size: f32,
+    pub gain: f32, // 抑える前に掛ける倍率。ふつうは 1
+    pub room: f32,
+    pub extra: f32, // 余韻の長さ、またはビブラート。1 が標準
+    pub bend: f32,  // 半音
+    pub wheel: f32,
+}
+
+/// 0.9 までは何もしない。それを超えた分だけなめらかに抑え、1 を超えない
+fn guard(x: f32) -> f32 {
+    let over = x.abs() - 0.9;
+    if over <= 0.0 {
+        x
+    } else {
+        (0.9 + 0.1 * (over / 0.1).tanh()).copysign(x)
+    }
+}
+
+impl Player {
+    pub fn new(set: &'static Instrument) -> Player {
+        Player {
+            set,
+            rate: 48_000.0,
+            tone: None,
+            open: Vec::new(),
+            ringing: 0,
+            body: None,
+            hall: None,
+            count: 0,
+            held: [0; 128],
+            owners: [0; 128],
+            level: 1.0,
+            hall_size: ROOM,
+            gain: 1.0,
+            room: 0.6,
+            extra: 1.0,
+            bend: 0.0,
+            wheel: 0.0,
+        }
+    }
+    pub fn latency(&self) -> usize {
+        HEAD
+    }
+    pub fn prepare(&mut self, rate: f64) {
+        let set = self.set;
+        let seed = set
+            .name
+            .bytes()
+            .fold(7u64, |a, b| a.wrapping_mul(131).wrapping_add(b.into()))
+            & 0xffff;
+        let shape = sounds(&set.body, seed, rate);
+        let ear = Ear::new(&shape, rate);
+        let (low, high) = set.keys;
+        let modal = |make: &dyn Fn(u8) -> Course| {
+            Tone::Modal(
+                (low..=high)
+                    .map(|key| {
+                        let mut course = make(key);
+                        course.place = f32::from(key - low) / f32::from((high - low).max(1));
+                        course
+                    })
+                    .collect(),
+            )
+        };
+        self.tone = Some(match &set.sound {
+            Sound::Pluck(p) => modal(&|key| Course::pluck(p, set.base, key, &ear, seed, rate)),
+            Sound::Strike(s) => {
+                let zeros = match s.shape {
+                    Shape::Skin { .. } => zeros(30.0),
+                    _ => Vec::new(),
+                };
+                modal(&|key| Course::strike(s, set.base, key, &ear, &zeros, seed, rate))
+            }
+            Sound::Cycle(c) => Tone::Cycle(Bank::new(c, set.keys, set.base, &ear, seed, rate)),
+        });
+        self.open = open(set.open.keys, rate);
+        self.body = Some(Conv::new(&shape));
+        self.hall = Some(Conv::new(&room(rate)));
+        self.rate = rate as f32;
+        self.level = (0.11 * db(set.trim)) as f32;
+        self.hall_size = ROOM * set.hall;
+        self.reset();
+    }
+    pub fn reset(&mut self) {
+        for key in 0..128 {
+            self.silence(key);
+        }
+        self.body
+            .iter_mut()
+            .chain(&mut self.hall)
+            .for_each(Conv::reset);
+        hush(&mut self.open);
+        (self.ringing, self.count) = (0, 0);
+        (self.bend, self.wheel) = (0.0, 0.0);
+    }
+    fn silence(&mut self, key: usize) {
+        (self.held[key], self.owners[key]) = (0, 0);
+        let at = key.checked_sub(self.set.keys.0.into());
+        match &mut self.tone {
+            Some(Tone::Modal(courses)) => {
+                if let Some(course) = at.and_then(|i| courses.get_mut(i)) {
+                    course.stop();
+                }
+            }
+            Some(Tone::Cycle(bank)) => bank.stop(key),
+            None => {}
+        }
+    }
+    /// force は 0〜1。touch は、弱い音から強い音までの広がり方（1 が標準）
+    pub fn on(&mut self, key: u8, force: f32, touch: f32, channel: u8) {
+        let (low, high) = self.set.keys;
+        let Some(bit) = 1u16
+            .checked_shl(channel.into())
+            .filter(|_| (low..=high).contains(&key))
+        else {
+            return;
+        };
+        let k = usize::from(key);
+        self.owners[k] = if self.held[k] == 0 {
+            bit
+        } else {
+            self.owners[k] | bit
+        };
+        self.held[k] |= bit;
+        let force = force.clamp(0.0, 1.0).powf(touch);
+        let force = force + (0.75 - force) * self.set.flat as f32;
+        match &mut self.tone {
+            Some(Tone::Modal(courses)) => {
+                courses[k - usize::from(low)].held = true;
+                courses[k - usize::from(low)].hit(force, self.rate);
+            }
+            Some(Tone::Cycle(bank)) => bank.on(k, force),
+            None => {}
+        }
+        self.ringing = usize::from(!self.open.is_empty()) * (8.0 * self.rate) as usize / CHECK;
+    }
+    pub fn off(&mut self, key: u8, channel: u8) {
+        let k = usize::from(key);
+        let Some(bit) = 1u16.checked_shl(channel.into()).filter(|_| k < 128) else {
+            return;
+        };
+        // 同じ鍵を、ほかのチャンネルがまだ押さえていれば、離さない
+        if self.held[k] & bit == 0 {
+            return;
+        }
+        self.held[k] &= !bit;
+        if self.held[k] == 0 {
+            self.release(k);
+        }
+    }
+    fn release(&mut self, k: usize) {
+        match &mut self.tone {
+            Some(Tone::Modal(courses)) => {
+                if let Some(c) = k
+                    .checked_sub(self.set.keys.0.into())
+                    .and_then(|i| courses.get_mut(i))
+                {
+                    c.held = false;
+                }
+            }
+            Some(Tone::Cycle(bank)) => bank.off(k),
+            None => {}
+        }
+    }
+    /// 強制的に音を止める。チャンネルを指定したら、そのチャンネルが弾いた鍵だけ
+    pub fn cut(&mut self, channel: Option<u8>, key: Option<u8>) {
+        let mask = channel.map_or(u16::MAX, |c| 1u16.checked_shl(c.into()).unwrap_or(0));
+        for k in (0..128).filter(|&k| key.is_none_or(|key| usize::from(key) == k)) {
+            if channel.is_some() && self.owners[k] & mask == 0 {
+                continue;
+            }
+            self.held[k] &= !mask;
+            self.owners[k] &= !mask;
+            if self.owners[k] == 0 {
+                self.silence(k);
+            } else if self.held[k] == 0 {
+                self.release(k);
+            }
+        }
+    }
+    /// 32 サンプルまで
+    pub fn next(&mut self, n: usize, out: &mut [[f32; 32]; 2]) {
+        let mut at = 0;
+        while at < n {
+            // 途中で変わる値は、数えたサンプルが 32 の倍数のときだけ更新する。区切り方で音が変わらない
+            if self.count.is_multiple_of(32)
+                && let Some(Tone::Modal(courses)) = &mut self.tone
+            {
+                courses.iter_mut().filter(|c| c.on).for_each(Course::tune);
+            }
+            let part = (n - at).min(32 - self.count % 32);
+            let mut y = [[0.0; 32]; 2];
+            self.part(part, &mut y);
+            for (out, y) in out.iter_mut().zip(&y) {
+                out[at..at + part].copy_from_slice(&y[..part]);
+            }
+            at += part;
+            self.count += part;
+            if self.count.is_multiple_of(CHECK) {
+                // 音を止めるかどうかは、ここだけで決める。区切り方で時刻が変わらない
+                match &mut self.tone {
+                    Some(Tone::Modal(courses)) => courses
+                        .iter_mut()
+                        .filter(|c| c.on)
+                        .for_each(|c| c.check(2.0e-5)),
+                    Some(Tone::Cycle(bank)) => bank.check(),
+                    None => {}
+                }
+                if self.ringing > 0 {
+                    self.ringing -= 1;
+                    if self.ringing == 0 {
+                        hush(&mut self.open);
+                    }
+                }
+            }
+        }
+    }
+    fn part(&mut self, n: usize, out: &mut [[f32; 32]; 2]) {
+        let (Some(tone), Some(body), Some(hall)) = (&mut self.tone, &mut self.body, &mut self.hall)
+        else {
+            return;
+        };
+        let mut bus = [[0.0f32; 32]; 2];
+        let mut all = [0.0f32; 32];
+        match tone {
+            Tone::Modal(courses) => {
+                // 余韻の量を、減り方の足し引きに直す
+                let ring = 1.0 / self.extra.clamp(0.05, 2.0) - 1.0;
+                // 閉じたシンバルを打つと、開いた音は止まる
+                let choke = courses.iter().any(|c| c.closed && c.held);
+                for c in courses.iter_mut().filter(|c| c.on) {
+                    let mut y = [[0.0; 32]; 3];
+                    let choke = if choke && !c.closed {
+                        60.0 / self.rate
+                    } else {
+                        0.0
+                    };
+                    c.next(n, self.bend, ring, choke, &mut y);
+                    let right = 0.3 + 0.4 * c.place;
+                    for i in 0..n {
+                        bus[0][i] += y[0][i] * (1.0 - right) + y[1][i];
+                        bus[1][i] += y[0][i] * right + y[2][i];
+                        all[i] += y[0][i];
+                    }
+                }
+            }
+            Tone::Cycle(bank) => {
+                let mut y = [[0.0; 32]; 3];
+                if bank.busy() {
+                    let vibrato = self.extra + 1.5 * self.wheel;
+                    bank.next(
+                        n,
+                        Bend {
+                            high: self.bend,
+                            vibrato,
+                        },
+                        &mut y,
+                    );
+                }
+                for i in 0..n {
+                    bus[0][i] += 0.5 * y[0][i];
+                    bus[1][i] += 0.5 * y[0][i];
+                }
+                all = y[0];
+            }
+        }
+        if self.ringing > 0 {
+            let mut y = [[0.0; 32]; 3];
+            run(&mut self.open, &all[..n], (0.0, 0.0, 1.0), &mut y);
+            let gain = self.set.open.gain as f32;
+            for i in 0..n {
+                bus[0][i] += 0.5 * gain * y[0][i];
+                bus[1][i] += 0.5 * gain * y[0][i];
+            }
+        }
+        if let Sound::Strike(Strike {
+            tremolo: (hz, deep),
+            ..
+        }) = self.set.sound
+            && deep > 0.0
+        {
+            for i in 0..n {
+                let t = (self.count + i) as f64 * hz / f64::from(self.rate);
+                let x = 1.0 - (deep * (0.5 - 0.5 * (std::f64::consts::TAU * t).cos())) as f32;
+                bus.iter_mut().for_each(|b| b[i] *= x);
+            }
+        }
+        let mut near = [[0.0f32; 32]; 2];
+        body.next(&bus, n, &mut near);
+        let mut far = [[0.0f32; 32]; 2];
+        hall.next(&near, n, &mut far);
+        for c in 0..2 {
+            for i in 0..n {
+                out[c][i] = guard(
+                    (near[c][i] + self.room * self.hall_size * far[c][i]) * self.level * self.gain,
+                );
+            }
+        }
+    }
+}

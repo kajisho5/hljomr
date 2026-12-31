@@ -4,13 +4,13 @@ use std::f64::consts::TAU;
 pub const HEAD: usize = 64;
 const LONG: usize = 1024;
 
-struct Fft {
+pub struct Fft {
     n: usize,
     turn: Vec<[f32; 2]>,
     swap: Vec<u32>,
 }
 impl Fft {
-    fn new(n: usize) -> Fft {
+    pub fn new(n: usize) -> Fft {
         let bits = n.trailing_zeros();
         Fft {
             n,
@@ -25,7 +25,7 @@ impl Fft {
                 .collect(),
         }
     }
-    fn run(&self, re: &mut [f32], im: &mut [f32]) {
+    pub fn run(&self, re: &mut [f32], im: &mut [f32]) {
         for i in 0..self.n {
             let j = self.swap[i] as usize;
             if i < j {

@@ -1,0 +1,14 @@
+[package]
+name = "keisan-engine"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+grand-engine = { path = "../../instruments/piano/keisan-grand/engine" } # 畳み込みと部屋の響き
+
+[profile.test]
+opt-level = 2
+
+[workspace]

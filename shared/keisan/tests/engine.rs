@@ -1,0 +1,258 @@
+//! 全部の楽器に、同じ検査をかける
+use keisan_engine::{BANK, Player, set::Sound};
+use std::alloc::{GlobalAlloc, Layout, System};
+use std::cell::Cell;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+
+thread_local!(static COUNT: Cell<Option<usize>> = const { Cell::new(None) });
+struct Counting;
+// メモリの確保を数えるだけで、実際の仕事は System に任せる
+unsafe impl GlobalAlloc for Counting {
+    unsafe fn alloc(&self, l: Layout) -> *mut u8 {
+        let _ = COUNT.try_with(|c| c.set(c.get().map(|n| n + 1)));
+        unsafe { System.alloc(l) }
+    }
+    unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
+        let _ = COUNT.try_with(|c| c.set(c.get().map(|n| n + 1)));
+        unsafe { System.dealloc(p, l) }
+    }
+}
+#[global_allocator]
+static COUNTING: Counting = Counting;
+
+fn player(i: usize, rate: f64) -> Player {
+    let mut p = Player::new(&BANK[i].1);
+    p.prepare(rate);
+    p
+}
+/// 左右の音を、block サンプルずつ計算する
+fn run(p: &mut Player, frames: usize, block: usize) -> Vec<[f32; 2]> {
+    let mut all = Vec::with_capacity(frames);
+    while all.len() < frames {
+        let n = block.min(frames - all.len());
+        let mut y = [[0.0; 32]; 2];
+        p.next(n, &mut y);
+        all.extend((0..n).map(|i| [y[0][i], y[1][i]]));
+    }
+    all
+}
+fn peak(x: &[[f32; 2]]) -> f32 {
+    x.iter().flatten().fold(0.0, |a, b| a.max(b.abs()))
+}
+/// 4 つのスレッドで全部の楽器を調べ、失敗した楽器をまとめて出す
+fn each(test: impl Fn(usize, &str) + Sync) {
+    let next = AtomicUsize::new(0);
+    let failed = std::sync::Mutex::new(Vec::new());
+    std::thread::scope(|s| {
+        for _ in 0..4 {
+            s.spawn(|| {
+                while let Some((name, _)) = BANK.get(next.fetch_add(1, Relaxed)) {
+                    let i = BANK.iter().position(|(one, _)| one == name).unwrap();
+                    if catch_unwind(AssertUnwindSafe(|| test(i, name))).is_err() {
+                        failed.lock().unwrap().push(*name);
+                    }
+                }
+            });
+        }
+    });
+    let failed = failed.into_inner().unwrap();
+    assert!(failed.is_empty(), "失敗した楽器：{failed:?}");
+}
+
+#[test]
+fn covers_every_instrument_except_the_piano() {
+    assert_eq!(BANK.len(), 99);
+    for (name, set) in BANK {
+        assert!(
+            set.keys.0 < set.keys.1 && set.name.starts_with("Keisan "),
+            "{name}"
+        );
+        assert!((set.keys.0..=set.keys.1).contains(&set.base), "{name}");
+    }
+}
+#[test]
+fn block_size_does_not_change_the_sound() {
+    each(|i, name| {
+        let play = |block: usize| {
+            let mut p = player(i, 48_000.0);
+            let base = BANK[i].1.base;
+            p.bend = 0.4;
+            p.on(base, 0.8, 1.0, 0);
+            let mut all = run(&mut p, 3001, block);
+            p.on(base + 3, 0.4, 1.0, 0);
+            all.extend(run(&mut p, 5003, block));
+            p.off(base, 0);
+            all.extend(run(&mut p, 9000, block));
+            all
+        };
+        let (a, b, c) = (play(32), play(7), play(1));
+        assert!(peak(&a) > 0.003, "{name} が鳴らない");
+        assert!(a == b && a == c, "{name}：区切り方で音が変わる");
+    });
+}
+#[test]
+fn loud_chords_stay_in_range_at_every_rate() {
+    each(|i, name| {
+        for rate in [44_100.0, 96_000.0, 192_000.0] {
+            let mut p = player(i, rate);
+            let (low, high) = BANK[i].1.keys;
+            (p.room, p.extra, p.wheel) = (2.0, 2.0, 1.0);
+            for key in (low..=high).step_by(3) {
+                p.on(key, 1.0, 1.0, 0);
+            }
+            let x = run(&mut p, (0.12 * rate) as usize, 32);
+            assert!(
+                x.iter().flatten().all(|x| x.is_finite() && x.abs() <= 1.0),
+                "{name} {rate}"
+            );
+            assert!(peak(&x) > 0.02, "{name} {rate}");
+        }
+    });
+}
+#[test]
+fn sampling_rate_keeps_the_level() {
+    each(|i, name| {
+        let level = |rate: f64| {
+            let mut p = player(i, rate);
+            p.extra = if matches!(BANK[i].1.sound, Sound::Cycle(_)) {
+                0.0
+            } else {
+                1.0
+            };
+            p.room = 0.0; // 部屋の響きは雑音から作るので、1 つの高さだけを比べると差が出る
+            p.on(BANK[i].1.base, 0.7, 1.0, 0);
+            let x = run(&mut p, (0.6 * rate) as usize, 32);
+            10.0 * (x.iter().flatten().map(|x| f64::from(x * x)).sum::<f64>() / x.len() as f64)
+                .log10()
+        };
+        let (a, b) = (level(48_000.0), level(96_000.0));
+        assert!(
+            (a - b).abs() < 1.5,
+            "{name}：48 kHz {a:.1} dB、96 kHz {b:.1} dB"
+        );
+    });
+}
+#[test]
+fn notes_are_in_tune() {
+    each(|i, name| {
+        let set = &BANK[i].1;
+        if matches!(set.sound, Sound::Strike(_)) || !set.open.keys.is_empty() {
+            return; // 音の高さがはっきりしない楽器と、いつも鳴る弦を持つ楽器は除く
+        }
+        for key in [set.base, set.base + 5] {
+            let mut p = player(i, 48_000.0);
+            p.extra = if matches!(set.sound, Sound::Cycle(_)) {
+                0.0
+            } else {
+                1.0
+            };
+            p.room = 0.0;
+            p.on(key, 0.7, 1.0, 0);
+            run(&mut p, 24_000, 32);
+            let x = run(&mut p, 24_000, 32);
+            let hz = 440.0 * ((f64::from(key) - 69.0) / 12.0).exp2();
+            // 倍音の列に最もよく合う高さを探す
+            let fit = |cents: f64| {
+                (1..7)
+                    .map(|k| {
+                        let w = std::f64::consts::TAU * hz * (cents / 1200.0).exp2() * f64::from(k)
+                            / 48_000.0;
+                        let (mut re, mut im) = (0.0, 0.0);
+                        for (t, x) in x.iter().enumerate() {
+                            let window =
+                                0.5 - 0.5 * (std::f64::consts::TAU * t as f64 / 24_000.0).cos();
+                            let v = f64::from(x[0]) * window;
+                            re += v * (w * t as f64).cos();
+                            im += v * (w * t as f64).sin();
+                        }
+                        re.hypot(im)
+                    })
+                    .sum::<f64>()
+            };
+            let best = (-20..=20)
+                .map(|c| f64::from(c) * 4.0)
+                .max_by(|a, b| fit(*a).total_cmp(&fit(*b)))
+                .unwrap();
+            assert!(
+                best.abs() <= 16.0,
+                "{name} の {key} が {best} セントずれている"
+            );
+        }
+    });
+}
+#[test]
+fn playing_does_not_touch_the_heap() {
+    each(|i, name| {
+        let mut p = player(i, 48_000.0);
+        let (low, high) = BANK[i].1.keys;
+        let mut y = [[0.0; 32]; 2];
+        COUNT.set(Some(0));
+        for t in 0..900 {
+            let key = low + (t % usize::from(high - low)) as u8;
+            if t % 5 == 0 {
+                p.on(key, 0.9, 1.0, 0)
+            }
+            if t % 7 == 0 {
+                p.off(key, 0)
+            }
+            if t == 700 {
+                p.cut(None, None)
+            }
+            p.next(32, &mut y);
+        }
+        p.reset();
+        let count = COUNT.replace(None);
+        assert_eq!(count, Some(0), "{name}：演奏中にメモリを確保した");
+    });
+}
+#[test]
+fn cut_and_reset_make_it_silent() {
+    each(|i, name| {
+        let base = BANK[i].1.base;
+        let mut p = player(i, 48_000.0);
+        p.on(base, 1.0, 1.0, 0);
+        run(&mut p, 9600, 32);
+        p.reset();
+        assert_eq!(
+            peak(&run(&mut p, 4800, 32)),
+            0.0,
+            "{name}：最初の状態に戻らない"
+        );
+        // 範囲の外の鍵とチャンネルは無視する
+        for (key, channel) in [(0, 0), (127, 0), (255, 0), (base, 16), (base, 255)] {
+            p.on(key, 1.0, 1.0, channel);
+            p.off(key, channel);
+            p.cut(Some(channel), Some(key));
+        }
+        assert_eq!(
+            peak(&run(&mut p, 4800, 32)),
+            0.0,
+            "{name}：範囲の外で鳴った"
+        );
+    });
+}
+#[test]
+fn channels_hold_the_same_key_separately() {
+    each(|i, name| {
+        let base = BANK[i].1.base;
+        let tail = |second: bool| {
+            let mut p = player(i, 48_000.0);
+            p.room = 0.0;
+            p.on(base, 0.8, 1.0, 0);
+            if second {
+                p.on(base, 0.8, 1.0, 1)
+            }
+            run(&mut p, 4800, 32);
+            p.off(base, 0);
+            run(&mut p, 19_200, 32);
+            peak(&run(&mut p, 9600, 32))
+        };
+        if matches!(BANK[i].1.sound, Sound::Cycle(_)) {
+            assert!(
+                tail(false) < 0.2 * tail(true),
+                "{name}：ほかのチャンネルが押さえている鍵が離れた"
+            );
+        }
+    });
+}
