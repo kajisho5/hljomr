@@ -41,6 +41,24 @@ class TestDeposits(unittest.TestCase):
         self.assertEqual([c.args[0] for c in client.request.call_args_list],
                          ["POST", "PUT", "GET", "GET", "POST", "GET"])
 
+    def test_checkpoint_format(self):
+        from zenodo_register import checkpoint
+        self.assertEqual(checkpoint("VCL=123 ACC=456"), {"VCL": 123, "ACC": 456})
+        for value in ("VCL=0", "VCL=1 VCL=2", "VCL=123;", "VCL=+1", "ALL"):
+            with self.assertRaises(ValueError):
+                checkpoint(value)
+
+    def test_checkpoint_prevents_recreating_missing_deposit(self):
+        from zenodo_register import reconcile
+        sample = {"VCL": (META, DATA)}
+        prior = 123
+        for rows in ([], [dict(DONE, id=456)]):
+            with self.assertRaises(ValueError):
+                reconcile(rows, sample, "ALL", {"VCL": prior})
+        self.assertEqual(reconcile([DRAFT], sample, "ALL", {"VCL": prior})[0][3], DRAFT)
+        self.assertEqual(reconcile([DONE], sample, "ALL", {"VCL": prior})[0][3], DONE)
+        self.assertEqual(reconcile([], sample, "VCL", {})[0][3], None)
+
     def test_publish(self):
         client = Mock()
         client.request.side_effect = [DRAFT, FILE, READY, {}, DONE]

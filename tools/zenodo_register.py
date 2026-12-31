@@ -174,19 +174,49 @@ def publish(client, code, meta, blob, record):
     return doi
 
 
+def reconcile(rows, items, selected, known):
+    """Require previously observed records to be present in the owner listing."""
+    require(set(known) <= set(items), "Unknown checkpoint code")
+    require(len(set(known.values())) == len(known), "Repeated checkpoint ID")
+    pending = []
+    for code, (meta, data) in items.items():
+        if selected not in ("ALL", code):
+            continue
+        record = matches(rows, code, meta)
+        if code in known:
+            require(record is not None and int(record["id"]) == known[code],
+                    "Previously observed deposit missing or changed for " + code)
+        pending.append((code, meta, data, record))
+    # Already published entries need no further requests. Persist these first.
+    return sorted(pending, key=lambda p: not (p[3] or {}).get("submitted", False))
+
+
+def checkpoint(value):
+    known = {}
+    for entry in value.split():
+        require(re.fullmatch(r"[A-Z0-9]{3}=[1-9][0-9]{0,14}", entry), "Invalid checkpoint")
+        code, number = entry.split("=")
+        require(code not in known, "Duplicate checkpoint code")
+        known[code] = int(number)
+    return known
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--publish", help="One catalog code or ALL")
+    parser.add_argument("--known", default="", help="Space-separated prior CODE=deposit_id pairs")
     args = parser.parse_args()
+    known = checkpoint(args.known)
     items = checked()
+    require(set(known) <= set(items), "Unknown checkpoint code")
     if not args.publish:
         print(f"Validated {len(items)} archives and metadata sets. No requests sent.")
         return
     require(args.publish == "ALL" or args.publish in items, "Unknown instrument")
     client = Client(os.environ.get("ZENODO_TOKEN"))
     rows = existing(client)
-    pending = [(code, meta, data, matches(rows, code, meta))
-               for code, (meta, data) in items.items() if args.publish in ("ALL", code)]
+    pending = reconcile(rows, items, args.publish, known)
+    deadline = time.monotonic() + 270 * 60
     seen = set()
     deferred = []
     consecutive = 0
@@ -194,6 +224,8 @@ def main():
         report = csv.writer(f)
         report.writerow(["id", "version_doi", "collection_doi", "sha256"])
         for code, meta, data, record in pending:
+            if time.monotonic() >= deadline:
+                raise RuntimeError("Time budget reached. Reconcile before resuming.")
             print("Checking", code, flush=True)
             try:
                 doi = publish(client, code, meta, data, record)
@@ -211,6 +243,8 @@ def main():
             report.writerow([code, doi, DOI, hashlib.sha256(data).hexdigest()])
             f.flush()
             print(code, "https://doi.org/" + doi, flush=True)
+            if len(seen) % 10 == 0 and os.environ.get("GITHUB_ACTIONS") == "true":
+                print(f"::notice::{len(seen)} confirmed DOI receipts", flush=True)
     if deferred:
         raise RuntimeError("Review unconfirmed records before resuming: " + ", ".join(deferred))
 
