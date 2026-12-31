@@ -1,4 +1,12 @@
-# 実験151〜160　同時打鍵と最高音域
+# Playing high notes together
+
+[All studies](../) · [Piano overview](../../../)
+
+These early tests look at simultaneous strikes and the highest part of the keyboard.
+
+## Experiment log in Japanese
+
+### 実験151〜160　同時打鍵と最高音域
 
 2026年12月29日 JST。比較基準は実験150。試奏室は別管理。通常の研究入口は `?model=160` で、C7が初期の比較音。C6、C7、C8を強さ38と115で試し、同じ収音設定で150と160を音量合わせして聴く。追加した音色3条件は個別に選べる。全条件を外す「連打計算のみ」では単音が150と一致する。
 

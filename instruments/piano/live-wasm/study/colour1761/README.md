@@ -1,4 +1,12 @@
-# EXP-PNO-1761　高音の打音と余韻を分けて測る
+# How high notes change after a strike
+
+[All studies](../) · [Piano overview](../../../)
+
+Four time windows reveal whether a bright attack continues into the quieter part of a note.
+
+## Experiment log in Japanese
+
+### EXP-PNO-1761　高音の打音と余韻を分けて測る
 
 2026年12月30日 JST。1759で残った、C♯6の硬い響きとD♯6の細い余韻を調べた。聴感上の指摘から検査項目を選んだ。実録音との距離や好みをこの検査だけで判定することはできない。
 

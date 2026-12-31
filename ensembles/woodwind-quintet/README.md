@@ -1,13 +1,13 @@
-# 木管五重奏 / Wind quintet
+# Wind quintet
 
-[編成一覧](../) · [楽器一覧](../../instruments/)
+[Ensemble plans](../) · [Instrument catalog](../../instruments/)
 
-ホルンは金管のモデルを参照する。
+The French horn joins four woodwinds in this traditional combination.
 
-## 基本パート
+## Core parts
 
-- [フルート / Flute](../../instruments/flute/DESIGN.md)
-- [オーボエ / Oboe](../../instruments/oboe/DESIGN.md)
-- [クラリネット / Clarinet](../../instruments/clarinet/DESIGN.md)
-- [ファゴット / Bassoon](../../instruments/bassoon/DESIGN.md)
-- [ホルン / French horn](../../instruments/horn/DESIGN.md)
+- [Flute / フルート](../../instruments/flute/DESIGN.md)
+- [Oboe / オーボエ](../../instruments/oboe/DESIGN.md)
+- [Clarinet / クラリネット](../../instruments/clarinet/DESIGN.md)
+- [Bassoon / ファゴット](../../instruments/bassoon/DESIGN.md)
+- [French horn / ホルン](../../instruments/horn/DESIGN.md)

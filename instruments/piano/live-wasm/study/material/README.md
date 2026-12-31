@@ -1,4 +1,12 @@
-# グランドピアノの寸法と弱打の余韻
+# Piano dimensions and the sound of soft playing
+
+[All studies](../) · [Piano overview](../../../)
+
+The study explores how changes in the dimensions and materials of a grand piano affect the fading sound.
+
+## Experiment log in Japanese
+
+### グランドピアノの寸法と弱打の余韻
 
 2026年12月29日 JST ｜ I-032 ｜ [計画](PLAN.md) ｜ [実験1301〜1400の索引](index.csv) ｜ [試奏室・D6弱打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400&strike=soft)
 

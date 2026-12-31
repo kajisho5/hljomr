@@ -1,4 +1,12 @@
-# 高域の打音を測る　P0
+# Measuring a treble attack
+
+[All studies](../) · [Piano overview](../../../)
+
+The first part of a high note is measured separately from the sound that remains.
+
+## Experiment log in Japanese
+
+### 高域の打音を測る　P0
 
 2026年12月29日 JST ｜ I-035 ｜ [測定前の計画](PLAN.md) ｜ [観測値](observations.csv) ｜ [集計](summary.csv)
 

@@ -1,4 +1,12 @@
-# 実験907〜1000　G6・G♯6の余韻と高音域の倍音
+# Two neighboring notes that fade differently
+
+[All studies](../) · [Piano overview](../../../)
+
+This study compares G6 and G♯6 to investigate changes in the upper harmonics.
+
+## Experiment log in Japanese
+
+### 実験907〜1000　G6・G♯6の余韻と高音域の倍音
 
 [本人限定の試奏室](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1000) · [94件の索引](index.csv) · [88鍵の測定表](keys.csv) · [全域と音域別の集計](summary.csv) · [計画](PLAN.md)
 

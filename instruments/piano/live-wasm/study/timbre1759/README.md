@@ -1,4 +1,12 @@
-# 1759　隣の鍵との音色の段差を探す
+# Sudden changes between neighboring keys
+
+[All studies](../) · [Piano overview](../../../)
+
+The measurements look for jumps in brightness that stand out when playing adjacent notes.
+
+## Experiment log in Japanese
+
+### 1759　隣の鍵との音色の段差を探す
 
 [試奏室を開く（所有者限定）](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/) ｜ [1750の測定値](grid.csv) ｜ [1759の測定値](post.csv) ｜ [実験一覧](../README.md)
 

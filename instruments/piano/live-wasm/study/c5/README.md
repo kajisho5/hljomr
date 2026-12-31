@@ -1,4 +1,12 @@
-# C5周辺で音の芯が抜ける時刻
+# Why C5 can sound hollow
+
+[All studies](../) · [Piano overview](../../../)
+
+This study looks for the moment when the main pitch loses strength relative to the surrounding sound.
+
+## Experiment log in Japanese
+
+### C5周辺で音の芯が抜ける時刻
 
 2026年12月29日 JST ｜ I-036 ｜ [計画](PLAN.md) ｜ [打音と倍音](errors.csv) ｜ [基音の谷](valleys.csv) ｜ [減衰の比較](decay.csv)
 

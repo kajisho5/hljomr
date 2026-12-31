@@ -1,181 +1,43 @@
-# ピアノ研究の実験一覧
+# Piano experiment index
 
-[プロジェクト](../../../../README.md) ｜ [試奏室（所有者限定）](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/) ｜ [変更履歴](../../../../docs/HANDOFF.md)
+[Grand piano](../../) · [Research findings in English](../../../../README.en.md) · [日本語](README.ja.md)
 
-実験番号は測定条件を含む。試奏室では比較用にまとめたモデルを選べる。過去の録音比較のうち、801以降は欠測と保留を合わせた9条件を評価対象から外している。
+Choose a question to open a short introduction. Detailed experiment logs are in Japanese. The numbers in the original index identify research conditions, and some links lead to a private listening room.
 
-|実験|主題と測定記録|
-|---|---|
-|1761|[高域の第2部分音と余韻を4窓で比較](colour1761/README.md) ｜ [1759](colour1761/before.csv) ｜ [1761](colour1761/after.csv)|
-|1760|[Nocturne ConcertのVST3試作](../../nocturne-concert/DESIGN.md) ｜ [検査ホストによる測定](../../../../docs/PERFORMANCE.md#concert-1760)|
-|1759|[隣の鍵との音色の段差と1,161演奏の比較](timbre1759/README.md) ｜ [調整前](timbre1759/grid.csv) ｜ [調整後](timbre1759/post.csv)|
-|1758|[原音・客席・マイクの聴き分けとC6の測定](listening1758/README.md)|
-|1757|[試奏室の動作検査と再生の修正](corpus1754/room.md)|
-|1754〜1756|[9年分の再打鍵と長時間再生](corpus1754/README.md) ｜ [年別集計](corpus1754/results.md)|
-|1751〜1753|[MIDIの短音と長い曲](maestro1751/README.md) ｜ [127演奏の集計](maestro1751/results.md)|
-|1533〜1750|[高音の打音と鍵盤の機構](action1750/README.md) ｜ [全88鍵と連打](action1750/results.md) ｜ [1750を試す](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1750&note=87&strike=medium)|
-|1532|[高音の金属感と鍵盤の打音](metal1532/README.md) ｜ [連打の間隔と音量](metal1532/phase.svg) ｜ [測定表](metal1532/results.md)|
-|1531|[基音を12平均律にそろえる](pitch1531/README.md) ｜ [全88鍵の音程と余韻](pitch1531/keys.md)|
-|1528〜1530|[全88鍵の調律と高音の強さ](pitch1530/README.md) ｜ [鍵別の測定表](pitch1530/keys.md) ｜ [調律曲線](pitch1530/tuning.svg)|
-|1525〜1527|[両隣の鍵から整音係数を求める](continuity1527/README.md) ｜ [半音間の変化](continuity1527/comparison.csv)|
-|1519〜1524|[F♯5からA5のつながりとC6からの打音](treble1524/README.md) ｜ [高い倍音の変化](treble1524/boundary.svg) ｜ [半音別](treble1524/steps.csv)|
-|1513〜1518|[C3の音程感、C4からの金属感とF♯5の余韻](registers1518/README.md) ｜ [減衰の比較](registers1518/comparison.svg) ｜ [条件](registers1518/index.csv)|
-|1506〜1512|[B4〜C♯5の複弦、駒の結合と倍音](c5_voice/README.md) ｜ [中打の比較](c5_voice/comparison.svg) ｜ [条件](c5_voice/index.csv)|
-|1504〜1505|[C5周辺の倍音と複弦のうなり](c5/README.md) ｜ [基音の変化](c5/valleys.svg) ｜ [条件](c5/index.csv)|
-|1502〜1503|[駒でのエネルギー伝達と高次モードの縮約](bridge_p1/README.md) ｜ [駆動点の応答](bridge_p1/bridge.svg) ｜ [条件](bridge_p1/index.csv)|
-|1501|[高域の打音と響板の64モードを切り分ける](treble_p0/README.md) ｜ [95条件の比較](treble_p0/summary.csv)|
-|1411〜1500|[全88鍵の音量・倍音・余韻と連打](scale1500/README.md) ｜ [全90件](scale1500/index.csv) ｜ [音域別の図](scale1500/comparison.svg) ｜ [全鍵の比較](scale1500/keys.csv)|
-|1401〜1410|[E1の巻線の直接放射とD6の減衰](ablation/README.md) ｜ [10条件](ablation/index.csv) ｜ [離鍵](ablation/release.csv)|
-|1301〜1400|[部品の寸法と材質、D6の弱打と高域の整音](material/README.md) ｜ [全100件](material/index.csv) ｜ [全鍵の比較](material/keys.csv)|
-|1201〜1300|[複弦の位相とD6の余韻、和音とマイク](phase/README.md) ｜ [弦設計](phase/DESIGN.md) ｜ [全100件](phase/index.csv) ｜ [全鍵の比較](phase/keys.csv)|
-|1101〜1200|[カポバーとアグラフ、弦と響板の反力、和音](frame/README.md) ｜ [全100件](frame/index.csv) ｜ [全鍵の比較](frame/keys.csv)|
-|1001〜1100|[弱打の余韻、高域の金属感、打鍵直後の負荷](soft/README.md) ｜ [全100件](soft/index.csv) ｜ [全鍵の比較](soft/keys.csv)|
-|907〜1000|[G6とG♯6の減衰、高域の倍音、自由振動の連続処理](decay/README.md) ｜ [全94件](decay/index.csv) ｜ [全鍵の比較](decay/keys.csv)|
-|901〜906|[低域の再検査、弱打の雑音、マイク配置、初期化と連打](paths/REVIEW.md)|
-|802〜900|[11経路の重なりと余韻](paths/README.md) ｜ [全99件](paths/index.csv) ｜ [全鍵の差](paths/keys.csv)|
-|801|[録音の監査、欠測の推定と直接放射](reduction/BALANCE.md)|
-|501〜800|[巻線と響板](reduction/README.md) ｜ [全300件](reduction/INDEX.csv)|
-|451〜500|[放射とマイク位置](projection/README.md) ｜ [鍵ごとの記録](projection/COMPASS.md)|
-|401〜450|[高域の金属感と弱打の余韻](afterglow/README.md)|
-|351〜400|[打音と88鍵連打](deadline/README.md)|
-|301〜350|[無人、着席、立奏、連弾と人体](humans/README.md)|
-|251〜300|[グランドピアノの放射と連打](radiation/README.md)|
-|201〜250|[低遅延と奏者](realtime/README.md) ｜ [単音録音の出典](realtime/REFERENCE.md)|
-|161〜200|[全鍵連打と高音の明るさ](grand/README.md)|
-|151〜160|[同時打鍵と最高音域](treble/README.md)|
-|114〜150|[筐体、収音と全鍵連打](resonance/README.md)|
-|113|[デモ再生の連続性](../../../../docs/HANDOFF.md#実験113終了時点)|
-|53〜112|[全音域、響板の縮約と演奏空間](horizon/README.md)|
-|52|[改善候補72項目](exp52.md)|
-|33〜51|[リアルタイム演奏の初期実装](../README.md)と下記の音域別比較|
-|27〜32|[共鳴の逆転と消え際](../../../../docs/HANDOFF.md#実験32終了時点)|
-|26まで|[響板、調律、消音と初期実験](../../../../docs/HANDOFF.md#実験26終了時点)|
+## Studies
 
-## 88鍵の響きを調べる　実験50と51
-
-## まず聴く6組
-
-試奏室で51を選び、機構音なし・サステインなし・A4 440 Hz・20°C・50%から始める。指定の鍵を押すと「50と51を聴き比べる」がその鍵に変わる。単音比較は原音で同じ打鍵強度。音量は正規化しない。会場の効果は同じ鍵を手弾きし「原音で聴く」と「空間音に戻す」を切り替えて調べる。
-
-|鍵|聴くところ|
-|---|---|
-|A0、A1|音程を追えるか。最初のアタックと後から残る低い音を分ける|
-|A2とA♯2|隣の鍵との音量の段差。第4部分音は響板の481 Hzに近づく|
-|A♯3とB3|基音が242 Hz付近を通る。隣接鍵で音が突き出さないか|
-|C4、C5|最初に弱まる時刻と、その後の戻り。2秒以上押し続ける|
-|C6、C7|硬い芯と、強打で金属的な音が増える度合い|
-|C8|打音だけに聞こえないか、響きの長さが不自然でないか|
-
-## 数値
-
-[実験50の264条件](exp50.csv) と [実験51の264条件](exp51.csv)。48 kHz、打鍵時刻から2秒保持、強さ40、87、120。機構音・摩耗・ペダル・空間処理なし。基準の整音、A4 440 Hz、室温20°C・湿度50%。モデル出力に対する検査。聴感やアコースティックピアノの測定値を表す数表ではない。
-
-- early は20〜260 msの弦2系統と響板の合計の実効値。試奏室の4倍ゲインを含めない。board_over_mix は独立した響板出力の同じ窓での合計出力に対する比。弦側にも駒の放射を含むので、響板全体の物理エネルギーの割合とは異なる。
-- mid、late、tail はそれぞれ450〜550、900〜1000、1700〜2000 msの実効値のearly比。H2〜H4は同じ初期窓にハン窓を掛け、各部分音の設計周波数で測った振幅の基音比。partials は想定周波数が18 kHz以内に入るモデルの次数。独立に測ったピーク数ではない。
-- 集計帯域をA0〜B2、C3〜B5、C6〜C8に固定。実装はF♯2〜F♯3とC5〜C6で隣の音域に徐々に移行する。設定を一部だけ適用しても、共通響板を介して他の音域に作用する。
-
-|強さ87|50|51|解釈|
-|---|---:|---:|---|
-|A0の最高の弦部分音|約392 Hz|約889 Hz|第15〜30部分音を打弦力で励起。駒への反力は従来の14部分音に限る|
-|A2→A♯2の初期音量差の絶対値|2.57 dB|2.53 dB|隣接鍵の段差が残る。原因の特定には個々のモードの切り分けが必要|
-|A♯3→B3の同じ差|2.04 dB|2.02 dB|この音域も響板と駒の伝達を調べる|
-|C4の0.9〜1秒の音量比|−20.70 dB|−18.03 dB|うなりの時刻が動く|
-|C5の同じ比|−13.61 dB|−18.48 dB|C4と逆方向。単一の時間窓から減衰率は断定できない|
-|C7の第2部分音比|−19.05 dB|−12.74 dB|打点・剛性・損失を合わせて変えた条件。原因の分離が必要|
-|C8の0.9〜1秒の音量比|−42.81 dB|−33.67 dB|強調しすぎていないかを試聴する|
-
-音域間で序列を作らない。中低域で気に入っている音は保存し、新しい案が音色を悪化させる鍵は元に戻せるようにする。次は初期音量が変わる条件について、音量をそろえた試聴も追加したい。
-
-## 実機に近づけるための72の候補
-
-以下は実装の候補と必要な測定。51に含めたものは一部の近似に限る。最初に調べるのは低音の巻線、中音の3本のユニゾン、高音の駒から響板への伝達。1項目ずつ固定条件で差を観測する。
-
-### 低音の弦と駒
-
-1. 鍵ごとの有効弦長を実寸に合わせる。
-2. 芯線の径と銅巻線の外径を別に記録する。
-3. 巻線ピッチから単位長さ当たり質量を求める。
-4. 一重巻きと二重巻きの境界を機種ごとに置く。
-5. 巻き始めと巻き終わりの裸線部分を区間として扱う。
-6. 芯線と巻線の滑りによる内部摩擦を速度別に測る。
-7. 低音弦の曲げ剛性を部分音の実測周波数から推定する。
-8. 一本弦から二本弦へ替わる位置を実機の設計に合わせる。
-9. 低音駒の質量と高さ、張り出しを独立に変える。
-10. 低音駒と長駒の間の振動伝達を測る。
-11. 第30部分音より上の打撃成分も必要か、帯域別に試す。
-12. 低音を10秒以上保持し、基音と倍音の消える順を記録する。
-
-### 中音の厚みと和音
-
-13. 3本のユニゾンを別々の質量・変位で解く。
-14. 3本の調律を対称な等間隔から外し、中心音高を管理する。
-15. 3本にハンマーが接触する時刻の差を測る。
-16. 各弦と駒の接触の強さを別々にする。
-17. 弦の上下方向と水平方向の振動を分ける。
-18. 駒を介した偏振方向の変換を導入する。
-19. 同相・逆相の振動が入れ替わる二段階減衰を調べる。
-20. オクターブと五度の共鳴を、無音で押さえた鍵を使って比較する。
-21. 第2・第3部分音が隣の弦の基音に与える力を測る。
-22. 各鍵でうなりの谷と戻りを時間ごとに記録する。
-23. 巻線から裸線へ移る境界での音色の段差を調べる。
-24. 和音の濁りを、調律差・ペダル・室内残響に分けて聴く。
-
-### 高音の芯、きらめき、減衰
-
-25. 高音部の打点を弦長に対する比率と実距離の両方で測る。
-26. ハンマーの接触幅が高次部分音を抑える量を推定する。
-27. 弦径・長さ・張力から鍵別の非調和係数を求める。
-28. 伸張調律を実際のオクターブの部分音の関係で設定する。
-29. 終端の固定が完全でないことによる周波数変化を測る。
-30. カポバーとアグラフの接触条件を分ける。
-31. 発音長の外側にある前後の短い弦区間の共鳴を加える。
-32. デュープレックス部を消音した条件と比較する。
-33. 高音のダンパーが終わる位置を実機に合わせる。
-34. 無ダンパー弦に戻る他の音域の打撃成分を測る。
-35. 18 kHzで部分音が急に消える境界を滑らかにする。
-36. C7〜C8は部分音の本数と独立に、打撃の非周期成分と響板の広帯域応答を測る。
-
-### ハンマーと鍵の動き
-
-37. ハンマーの有効質量を鍵別に測る。
-38. フェルトの表層と内層の硬さを分ける。
-39. 圧縮と復元で異なる力を取る履歴特性を測る。
-40. 打鍵速度ごとの接触時間と反発速度を同時に合わせる。
-41. ハンマーシャンクの曲げとねじれを調べる。
-42. 弦溝の深さと整形による接触面変化を記録する。
-43. 連打時にフェルトが元に戻るまでの時間を測る。
-44. エスケープメントと再打鍵可能な鍵の戻り位置をモデル化する。
-45. 鍵盤の底付き音を打弦とは別の時刻に置く。
-46. 鍵が上端に戻る音を離鍵速度で変える。
-47. ソフトペダルの横移動と接触する弦の本数を結びつける。
-48. ダンパーの形状と弦ごとの接触時刻、半ペダルの摩擦を測る。
-
-### 楽器全体の振動
-
-49. 響板の高域の振動モードを1.14 kHzより上まで調べる。
-50. モードの密度が高い帯域を少数のフィルター群で近似する。
-51. スプルースの木目に沿う方向と横方向の弾性率を分ける。
-52. 響棒の位置・間隔が高域の局所振動をどう変えるか調べる。
-53. 響板の厚みの分布とむくりを変える。
-54. 弦が駒を押し下げる力と響板の予荷重を結びつける。
-55. 駒の位置ごとの力に対する速度応答を測る。
-56. 鋳鉄フレームとリムを独立した振動体にする。
-57. 響板の上面・下面の逆相と回り込みを調べる。
-58. 脚とキャスターを通る床への伝達を測る。
-59. 湿度による木材の膨張と内部損失を別の時間定数で扱う。
-60. 蓋と筐体内部の空気の共鳴を外部の部屋から分ける。
-
-### 収音・検証・計算負荷
-
-61. 低音駒・長駒・高音端の放射位置を鍵ごとに動かす。
-62. 周波数に応じて音が出る方向を変える。
-63. 振動板の変位・速度と電気出力の変換を方式ごとに分ける。
-64. マイクの筐体による高域の回折を調べる。
-65. 前置増幅段の入力負荷と飽和からの回復を測る。
-66. 大屋根の角度とマイクの高さによる反射の打ち消しを比較する。
-67. 壁材の吸音率を周波数帯別に設定する。
-68. 部屋の低い固有振動を残響時間と分けて扱う。
-69. 収音位置を固定し、打弦後0〜30 ms、30〜250 ms、0.25〜2秒、2秒以降に分けて比べる。
-70. 実機を測る場合は許諾を得た単音の周波数・減衰・接触時間を校正に使い、再生時の励振は物理計算を維持する。
-71. 調整に使わなかった鍵と打鍵速度で、同音量・順序を伏せた試聴を行う。
-72. 連打・全踏み・大和音で128フレームごとの最悪時間と音切れ回数を測り、精度を保てる計算量を決める。
+- [What changes when part of the piano model is switched off?](ablation/)
+- [The sound of a key strike](action1750/)
+- [Metallic overtones and soft notes](afterglow/)
+- [How the bridge moves](bridge_p1/)
+- [Why C5 can sound hollow](c5/)
+- [Listening to C5 as it fades](c5_voice/)
+- [How high notes change after a strike](colour1761/)
+- [Making neighboring piano keys sound consistent](continuity1527/)
+- [Short notes and repeated strikes](corpus1754/)
+- [Keeping up with repeated notes](deadline/)
+- [Two neighboring notes that fade differently](decay/)
+- [How the frame affects a chord](frame/)
+- [Treble brightness under heavy playing](grand/)
+- [Early piano experiments](horizon/)
+- [How a player changes the sound](humans/)
+- [Hearing the piano from different places](listening1758/)
+- [Finding missing short notes](maestro1751/)
+- [Piano dimensions and the sound of soft playing](material/)
+- [Where the metallic sound comes from](metal1532/)
+- [Overlapping paths through the piano](paths/)
+- [Why D6 loses strength](phase/)
+- [Pitch and loudness across the keyboard](pitch1530/)
+- [Checking the pitch of every key](pitch1531/)
+- [How the piano sends sound into the room](projection/)
+- [Sound radiation and fast repetition](radiation/)
+- [Playing with low latency](realtime/)
+- [Wound strings and the soundboard](reduction/)
+- [Three listening problems across the keyboard](registers1518/)
+- [Resonance across the keyboard](resonance/)
+- [Balancing the piano across registers](scale1500/)
+- [Soft strikes and bright overtones](soft/)
+- [Sudden changes between neighboring keys](timbre1759/)
+- [Playing high notes together](treble/)
+- [From F♯5 to the upper register](treble1524/)
+- [Measuring a treble attack](treble_p0/)

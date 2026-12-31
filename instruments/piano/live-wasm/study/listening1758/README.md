@@ -1,4 +1,12 @@
-# 1758　同じ打鍵を原音・客席・マイクで聴き分ける
+# Hearing the piano from different places
+
+[All studies](../) · [Piano overview](../../../)
+
+These examples compare the direct signal with a seat in the audience and virtual microphones.
+
+## Experiment log in Japanese
+
+### 1758　同じ打鍵を原音・客席・マイクで聴き分ける
 
 [試奏室で比較する（所有者限定）](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1750)
 

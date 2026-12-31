@@ -1,4 +1,12 @@
-# 弦端から和音の響きまで　実験1101〜1200
+# How the frame affects a chord
+
+[All studies](../) · [Piano overview](../../../)
+
+The experiments trace vibrations from the ends of the strings into the instrument structure.
+
+## Experiment log in Japanese
+
+### 弦端から和音の響きまで　実験1101〜1200
 
 [100件の索引](index.csv) · [88鍵の比較](keys.csv) · [集計](summary.csv) · [最適化の記録](../../../../../docs/PERFORMANCE.md)
 

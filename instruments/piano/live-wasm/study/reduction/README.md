@@ -1,4 +1,12 @@
-# 実験501〜800　グランドピアノの巻線と響板
+# Wound strings and the soundboard
+
+[All studies](../) · [Piano overview](../../../)
+
+This series explores the role of the bass string winding and its interaction with the soundboard.
+
+## Experiment log in Japanese
+
+### 実験501〜800　グランドピアノの巻線と響板
 
 > [実験801の再検査](BALANCE.md)で録音5条件に疑義が見つかった。以下は当時の記録。現在の比較には同じ255条件で再集計した[こちらの数値](comparison.csv)を使う。
 

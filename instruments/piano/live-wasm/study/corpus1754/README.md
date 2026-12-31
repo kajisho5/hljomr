@@ -1,4 +1,12 @@
-# 1754〜1756　短い打鍵と再打鍵を9年分の演奏で確かめる
+# Short notes and repeated strikes
+
+[All studies](../) · [Piano overview](../../../)
+
+Performances from nine years of MIDI data help identify notes that end early or are struck again while still ringing.
+
+## Experiment log in Japanese
+
+### 1754〜1756　短い打鍵と再打鍵を9年分の演奏で確かめる
 
 [年別集計](results.md) ｜ [2013年の先行実験と列の意味](../maestro1751/README.md) ｜ [試奏室の比較モデル1750（所有者限定）](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1750)
 

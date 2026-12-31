@@ -1,12 +1,12 @@
-# 金管五重奏 / Brass quintet
+# Brass quintet
 
-[編成一覧](../) · [楽器一覧](../../instruments/)
+[Ensemble plans](../) · [Instrument catalog](../../instruments/)
 
-トランペットの2声の向きと発音時刻を分ける。
+The two trumpets can play independent parts from different positions.
 
-## 基本パート
+## Core parts
 
-- [トランペット / Trumpet](../../instruments/trumpet/DESIGN.md)（2）
-- [ホルン / French horn](../../instruments/horn/DESIGN.md)
-- [トロンボーン / Tenor trombone](../../instruments/trombone/DESIGN.md)
-- [チューバ / Tuba](../../instruments/tuba/DESIGN.md)
+- [Trumpet / トランペット](../../instruments/trumpet/DESIGN.md) × 2
+- [French horn / ホルン](../../instruments/horn/DESIGN.md)
+- [Tenor trombone / トロンボーン](../../instruments/trombone/DESIGN.md)
+- [Tuba / チューバ](../../instruments/tuba/DESIGN.md)

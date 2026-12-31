@@ -1,4 +1,12 @@
-# 実験401〜450　高域の金属感と、弱く弾いた音の消え方
+# Metallic overtones and soft notes
+
+[All studies](../) · [Piano overview](../../../)
+
+The measurements follow upper harmonics as a softly played note fades.
+
+## Experiment log in Japanese
+
+### 実験401〜450　高域の金属感と、弱く弾いた音の消え方
 
 2026年12月29日 JST ｜ [計画](PLAN.md) ｜ [試奏室450](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=450) ｜ [実装](../../../physics/src/live/afterglow.rs) ｜ [高速化](../../../../../docs/PERFORMANCE.md)
 

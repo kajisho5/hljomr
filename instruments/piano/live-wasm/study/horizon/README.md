@@ -1,4 +1,12 @@
-# ピアノ実験53〜112
+# Early piano experiments
+
+[All studies](../) · [Piano overview](../../../)
+
+This series covers experiments 53 through 112 in the development of the piano model.
+
+## Experiment log in Japanese
+
+### ピアノ実験53〜112
 
 2026年12月28日 JST。52を対照とした計算実験。実機の採寸、音圧測定や聴取者の回答は含まない。新しい波形は打鍵から計算する。
 

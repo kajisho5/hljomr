@@ -1,4 +1,12 @@
-# C5で余韻の起伏と高い倍音を聴き分ける
+# Listening to C5 as it fades
+
+[All studies](../) · [Piano overview](../../../)
+
+The comparisons separate changes in the loudness of the tail from changes in the upper harmonics.
+
+## Experiment log in Japanese
+
+### C5で余韻の起伏と高い倍音を聴き分ける
 
 2026年12月29日 JST ｜ I-037 ｜ [事前計画と追加条件](PLAN.md) ｜ [全条件](index.csv) ｜ [3鍵と周囲の集計](summary.csv) ｜ [打鍵ごとの誤差](errors.csv)
 

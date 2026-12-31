@@ -1,4 +1,12 @@
-# 1532　高音の金属感と鍵盤の打音を切り分ける
+# Where the metallic sound comes from
+
+[All studies](../) · [Piano overview](../../../)
+
+These comparisons separate a high string’s overtones from the sound of the key mechanism.
+
+## Experiment log in Japanese
+
+### 1532　高音の金属感と鍵盤の打音を切り分ける
 
 [連打の測定表](results.md) ｜ [鍵別の調律](../pitch1531/keys.md) ｜ [実験一覧](../README.md)
 

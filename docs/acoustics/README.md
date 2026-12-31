@@ -1,75 +1,71 @@
-# 楽器の計算手順 / Acoustic model notes
+# How the instruments make sound
 
-2026年12月31日 JST · I-054 · [楽器別の設計](../../instruments/) · [公開記録](../disclosure/)
+[HLJOMR](../../README.md) · [Instrument catalog](../../instruments/) · [Equations and methods in Japanese](README.ja.md)
 
-各楽器の仮説を試すための数式と手順。一般的な近似を含み、特定の楽器についての実測値や発明の成立を主張するものではない。実装済みの楽器の挙動は各ソースを参照。ここでは音源間のコード依存を設けない。
+Imagine plucking a string closer to the bridge. The note can stay the same while the tone gets brighter. To explore changes like this, we separate three questions. What starts the vibration? What keeps vibrating? How does the sound reach a listener?
 
-## 初期化と比較
+This guide describes techniques in the research plans. The [working single-note models](../../shared/voices/) use a subset of them. Each instrument page separates the current prototype from experiments still to come.
 
-1. 初回は48 kHz、モノ、室内反射なし。時間刻み h = 1 / 48000 秒。非線形接触は4分割から始め、低域通過後に間引き、8分割の結果との差を測る。長さはm、力はN、圧力はPa、周波数はHzに換算。空気密度 ρ = 1.20 kg/m³、音速 c = 343 m/sを試算の初期値とする。弦上の波速は別に求める。
-2. 振動体は静止から始める。持続入力は20 msかけて変え、1秒保持後に解放して2秒記録。自励音では入力の立ち上がりを使い、対称なゼロ解が続けば再現可能な微小変位を1回だけ与えて量を記す。打撃は接触開始を0秒にする。個別の設計書の指定を優先する。
-3. 材料、寸法、張力、運指、損失、入力履歴、初期状態、出力の位置を記録。未測定の値には仮定と明記。変更する変数以外を固定する。別の放射経路を比較するときは波形を個別に保存してから合算し、エネルギー比較には音量補正を使わない。
-4. 20 msの実効値とピーク、立ち上がり、300〜900 msの定常スペクトル、解放後の減衰を測る。単発打は0〜50、50〜200、200〜500 msを分ける。短い窓で分解できない低域やうなりは窓を延長し、推定不能なら欠測とする。周波数差は 1200 log₂(f / f_ref) セント、電力比は 10 log₁₀(P / P_ref) dB。ゼロの基準は除外する。
-5. 無入力、極値、連続操作、リセット、ブロック長を変えた再生を確認。発散や非有限値は結果として記録し、出力クリップで隠さない。外力を切った受動系で全エネルギーが増え続ける場合は時間刻み、結合の符号、パラメータ変更時の仕事を確認する。実装はRustで音声処理前に状態領域を確保する。
+## Comparing two sounds
 
-## modes
+Keep the note and playing strength fixed. Change one thing, such as where the string is plucked. Compare the first instant, the steady sound and the fading tail separately. A change that makes the attack more natural can also make the tail too short.
 
-**振動モードと相互作用。** 各モードの変位 q、速度 v、質量 m、角周波数 ω、品質係数 Q を持つ。接点 j の形状値を φᵢⱼ とし、動的な力 Fⱼ を一般化力 Σⱼ φᵢⱼ Fⱼ に変換する。各モードを次式で進め、接点の変位と速度は同じ形状値で再合成する。
+The [test reports](../disclosure/) include measured output and the conditions used to produce it. A microphone recording, a listening test and a numerical check answer different questions.
 
-```text
-mᵢ qᵢ'' + mᵢ ωᵢ/Qᵢ qᵢ' + mᵢ ωᵢ² qᵢ = Σⱼ φᵢⱼ Fⱼ
-xⱼ = Σᵢ φᵢⱼ qᵢ
-vⱼ = Σᵢ φᵢⱼ qᵢ'
-```
+## Modes
 
-まず各線形モードを台形則で更新する。時間刻み内の力には両端の平均を使い、未知の接触力は同じ区間の変位で反復更新する。結合点 a、b には k(x_b−x_a)+d(v_b−v_a) とその反力を同時に入れる。棒・音板では自由端で曲げモーメントとせん断力をゼロとし、断面の曲げ剛性 EI と線密度から剛性行列 K と質量行列 M を組み、Kφ = ω²Mφ を解く。剛体モードを除き、音声帯域内の低次から順に増やす。形状値を質量正規化する場合は式の m を1にする。
+A drumhead can move as a whole or split into patches that move in opposite directions. Each pattern has its own frequency and rate of decay. We call these patterns modes. A strike excites several of them at once. [Equations](README.ja.md#modes)
 
-## contact
+## Contact
 
-**打撃と接触。** 物体間の静止隙間 g をとり、圧縮量 δ = max(0, x₁−x₂−g) を求める。δ が正の間だけ F = max(0, kδ^p + dδ^p(v₁−v₂))、それ以外は0。Fを物体1から引いて2へ足す。最初は p = 1 と 1.5 を比べる。面接触は各接触点の面積で重みを正規化し、点数を増やしても合力が倍にならないようにする。ハンマーや手の変位を外部指定する場合、入力仕事を別途積算する。[振動体への投影](#modes)
+A soft hammer stays in contact with a surface longer than a hard one. The force grows as the surfaces compress and stops when they separate. This helps explain why the start of a note changes with playing strength. [Equations](README.ja.md#contact)
 
-## pluck
+## Pluck
 
-**弦の自由振動。** 張力 T、線密度 μ、長さ L から波速 s = √(T/μ)、特性インピーダンス Z = T/s を得る。両方向へ L/s 秒進む速度波を分け、固定端で符号を反転させる。遅延の端数は補間し、反射の絶対利得を1以下に保つ。駒が動くときは反射速度を v_out = v_bridge − v_in とし、弦が駒に加える力 Z(2v_in−v_bridge) と駒の運動を同時に解く。
+Waves travel in both directions from the point where a finger releases a string. That position determines which overtones start out strong. The bridge transfers some of the vibration to the body. [Equations](README.ja.md#pluck)
 
-単純な撥弦は両端ゼロで打点を頂点にした三角形の初期変位を左右の進行波に等分する。速度波へ変換する際は変位の空間微分に方向に応じた ±s を掛ける。接触を直接解く場合は初期変位を重ねない。押弦で伸びる区間の張力増分は小変形近似で EA ΔL/L。長さ変更時は現在の変位と速度を新しい区間へ移し、外部から加えた仕事を追跡する。
+## Bow
 
-## bow
+Bow hair grips the string, pulls it along, then slips. The repeating motion feeds energy into the string. Moving the bow changes how soon waves return from the bridge. [Equations](README.ja.md#bow)
 
-**弓と弦の固着・滑走。** [弦](#pluck)を弓位置で分け、両側から戻る速度の和を v₀ とする。固着に必要な力 F_req = 2Z(v_bow−v₀) を静止摩擦上限 μ_s N と絶対値で比べる。超えると滑走に切り替え、相対速度の向きに動摩擦力 μ_k N を与える。復帰閾値を小さく設定し、接触点の速度を v₀ + F/(2Z) として左右へ散乱する。弓を離すと N = 0。弦の振動は保持する。最初の摩擦曲線と数値は[弓弦の実装](../../instruments/violin/src/lib.rs)を参照。
+## Pickup
 
-## pickup
+An electric guitar pickup senses changes in a magnetic field. Two pickups at different positions can produce different tones from the same vibrating string. [Equations](README.ja.md#pickup)
 
-**磁気変換。** 変位 y と静止間隔 g の差を磁石からの距離とする。励振の小さい範囲では磁束を Φ = Φ₀ + a y + b y² で近似。感度分布で各点の磁束を平均し、コイルの巻数 N に対し −N(Φ[n]−Φ[n−1])/h を起電力とする。線形対照は b = 0。コイルの直列抵抗・インダクタンスと負荷の並列抵抗・容量を台形則で解く。磁気吸引を含める場合は力と仕事を別経路で追う。
+## Bore
 
-## bore
+Inside a wind instrument, pressure waves reflect at openings and changes in tube width. Opening a finger hole gives air another path and changes the resonances. [Equations](README.ja.md#bore)
 
-**管の進行波。** 管を断面積 Sᵢ の短い円筒に分割。音響アドミタンス Yᵢ = Sᵢ/(ρc)。接合点へ戻る圧力波 aᵢ、管へ送り出す波 bᵢ、接合点への外部流入 U に対し、p = (2ΣYᵢaᵢ + U) / ΣYᵢ、bᵢ = p−aᵢ とする。分岐管も同じ式に含める。各区間は長さ / c の遅延と受動な損失を持つ。短い区間を統合するか内部レートを上げ、ゼロ遅延ループを避ける。最初の開口端は負の圧力反射、閉端は正の反射。放射は開口の流量変化から別に推定し、観測距離 r で r/c の遅延と 1/r の減衰を与える。
+## Jet
 
-## jet
+In a flute, a thin stream of air flows across an edge. The time it takes to reach that edge matters. Changing the speed or angle can shift the sound into another register. [Equations](README.ja.md#jet)
 
-**気流とエッジ。** [管入口](#bore)の速度で気流の横揺れを励起し、窓長 W と流速 V から W/(0.4V) 秒遅らせて縁に到達させる。0.4は初期仮定。V がゼロなら流入もゼロ。厚み b、幅 w、ずれ y₀、横揺れ y に対し、内外の流量差を wbV tanh((y−y₀)/b) とし、静的な偏りを除いた変動を入口へ戻す。発振しきい値と輸送遅れを同時に記録する。
+## Reed
 
-## reed
+A clarinet uses one flexible reed. An oboe uses two facing each other. As the gap changes, more or less air enters the instrument. [Equations](README.ja.md#reed)
 
-**単簧・複簧。** 口と[管入口](#bore)の差圧 Δp による力 AΔp を減衰ばねへ加えて閉じ方向の変位 x を得る。単簧では開口高 H = max(0,H₀−x)、複簧では2枚の変位を引く。流量 U = C_d w H sign(Δp) √(2|Δp|/ρ)。C_d は流量係数、w は幅。入口圧を仮置きして流量から接合圧を再計算し、残差を確認する。開口が閉じたときは[衝突](#contact)と漏れを分ける。
+<a id="lip"></a>
 
-## lip
+## Lip vibration
 
-**唇の振動。** [簧](#reed)の圧力差と流量の式を使用し、開く向きを正にした唇の変位で H = max(0,H₀+x) とする。唇の自由振動数 f を k = m(2πf)² で剛性へ変換する。カップに蓄えた圧力を[気室](#wind)で更新し、[管](#bore)からの戻りを含めて唇の差圧を決める。強音の対照では局所伝搬速度を c + 1.2u とする弱非線形近似を試す。u は進行方向の粒子速度。衝撃波の形成や高域の折り返しを監視する。
+For brass instruments, the player’s lips form a moving opening. The mouthpiece and bell shape how strongly different overtones emerge. [Equations](README.ja.md#lip)
 
-## free
+<a id="free"></a>
 
-**自由簧。** リード板の面を通過できる減衰ばねを置き、差圧と有効面積の積で駆動する。簧の位置 x から隙間の面積 S(x) = S_leak + w|x−x_plate| を飽和付きで近似し、[簧の流量式](#reed)の wH を置き換える。簧の運動による押しのけ流量を向き付きで加え、気室の圧力を戻す。弁の向きは各簧ごとに管理する。
+## Free reeds
 
-## wind
+A free reed can swing through its slot, as in a harmonica. Several reeds can draw air from the same chamber. [Equations](README.ja.md#free)
 
-**気室・共鳴箱。** 体積 V の圧力変化率を ρc²(U_in−ΣU_out−dV/dt)/V とする。流量の正方向を固定し、開口の長さ l と面積 S から慣性 ρl/S と流路抵抗 R を求める。開口の体積流量は (ρl/S)dU/dt = Δp−RU で進める。呼気の圧力源は入口抵抗を介して接続する。剛体の定容積、流れゼロなら圧力は変わらない。
+<a id="wind"></a>
 
-## membrane
+## Wind supply
 
-**膜と空気。** 面密度 σ、面内張力 T、半径 a の一様な固定円形膜は、ベッセル関数の零点 α で f = α√(T/σ)/(2πa)。節直径の向きの異なる対を保持する。非一様な質量は形状関数の積に面密度を掛けて面積分し、[固有値問題](#modes)を解き直す。各面の法線方向の速度を面積分した体積流量で[空気室](#wind)を駆動し、圧力差を同じ面へ力として戻す。手や撥の入力は[接触](#contact)で計算する。
+An air chamber stores pressure. On an organ, opening another valve can change the air supply to a pipe that is already sounding. [Equations](README.ja.md#wind)
 
-## plate
+## Membrane
 
-**薄板と殻。** 板厚 t、ヤング率 E、ポアソン比 ν に対し曲げ剛性 D = Et³/[12(1−ν²)] を使い、曲率と支持点を含めた[固有モード](#modes)へ投影する。大振幅の一次近似では変位勾配による伸びのエネルギーを V = κ(Σᵢ bᵢ qᵢ²)²/4 と置き、−∂V/∂qᵢ を各モードへ戻す。振動していないモードへの移行も調べる場合は非対角項を含む対称行列 B で V = κ(qᵀBq)²/4 とし、B の非対角成分をゼロにした対照を残す。κ は正とする。
+A stretched drumhead moves air inside the drum. That air can set the opposite head vibrating. Tension and the position of the strike affect which patterns are loudest. [Equations](README.ja.md#membrane)
+
+## Plate
+
+A cymbal bends and stretches under a strike. A strong hit can move energy between patterns of vibration, so the high frequencies can grow after the stick has left the metal. [Equations](README.ja.md#plate)

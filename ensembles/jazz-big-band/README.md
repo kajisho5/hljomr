@@ -1,28 +1,28 @@
-# ビッグバンド / Jazz big band
+# Jazz big band
 
-[編成一覧](../) · [楽器一覧](../../instruments/)
+[Ensemble plans](../) · [Instrument catalog](../../instruments/)
 
-5サックス、4トランペット、4トロンボーンとリズムセクションの例。
+Five saxophones, four trumpets and four trombones play with a rhythm section. The drum parts below belong to one kit.
 
-## 基本パート
+## Core parts
 
-- [アルトサックス / Alto saxophone](../../instruments/alto-saxophone/DESIGN.md)（2）
-- [テナーサックス / Tenor saxophone](../../instruments/tenor-saxophone/DESIGN.md)（2）
-- [バリトンサックス / Baritone saxophone](../../instruments/baritone-saxophone/DESIGN.md)
-- [トランペット / Trumpet](../../instruments/trumpet/DESIGN.md)（4）
-- [トロンボーン / Tenor trombone](../../instruments/trombone/DESIGN.md)（3）
-- [バストロンボーン / Bass trombone](../../instruments/bass-trombone/DESIGN.md)
-- [ピアノ / Piano](../../instruments/piano/PLAN.md)
-- [コントラバス / Double bass](../../instruments/double-bass/DESIGN.md)
-- [エレキギター / Electric guitar](../../instruments/electric-guitar/DESIGN.md)
-- [キックドラム / Kick drum](../../instruments/bass-drum/DESIGN.md)
-- [スネアドラム / Snare drum](../../instruments/snare-drum/DESIGN.md)
-- [ライドシンバル / Ride cymbal](../../instruments/ride-cymbal/DESIGN.md)
-- [ハイハット / Hi-hat](../../instruments/hi-hat/DESIGN.md)
+- [Alto saxophone / アルトサックス](../../instruments/alto-saxophone/DESIGN.md) × 2
+- [Tenor saxophone / テナーサックス](../../instruments/tenor-saxophone/DESIGN.md) × 2
+- [Baritone saxophone / バリトンサックス](../../instruments/baritone-saxophone/DESIGN.md)
+- [Trumpet / トランペット](../../instruments/trumpet/DESIGN.md) × 4
+- [Tenor trombone / トロンボーン](../../instruments/trombone/DESIGN.md) × 3
+- [Bass trombone / バストロンボーン](../../instruments/bass-trombone/DESIGN.md)
+- [Piano / ピアノ](../../instruments/piano/PLAN.md)
+- [Double bass / コントラバス](../../instruments/double-bass/DESIGN.md)
+- [Electric guitar / エレキギター](../../instruments/electric-guitar/DESIGN.md)
+- [Kick drum / キックドラム](../../instruments/bass-drum/DESIGN.md)
+- [Snare drum / スネアドラム](../../instruments/snare-drum/DESIGN.md)
+- [Ride cymbal / ライドシンバル](../../instruments/ride-cymbal/DESIGN.md)
+- [Hi-hat / ハイハット](../../instruments/hi-hat/DESIGN.md)
 
-## 追加・持ち替えの例
+## Optional instruments and doublings
 
-- [フリューゲルホルン / Flugelhorn](../../instruments/flugelhorn/DESIGN.md)
-- [フルート / Flute](../../instruments/flute/DESIGN.md)
-- [クラリネット / Clarinet](../../instruments/clarinet/DESIGN.md)
-- [ビブラフォン / Vibraphone](../../instruments/vibraphone/DESIGN.md)
+- [Flugelhorn / フリューゲルホルン](../../instruments/flugelhorn/DESIGN.md)
+- [Flute / フルート](../../instruments/flute/DESIGN.md)
+- [Clarinet / クラリネット](../../instruments/clarinet/DESIGN.md)
+- [Vibraphone / ビブラフォン](../../instruments/vibraphone/DESIGN.md)

@@ -1,20 +1,8 @@
-# HLJOMR
+# HLJOMR piano research notes
 
-[日本語](README.md) · English · [Apache-2.0](LICENSE)
+[Project overview](README.md) · [日本語](README.ja.md) · [Piano experiments](instruments/piano/live-wasm/study/README.md)
 
-[100 instrument designs](instruments/) · [9 ensemble plans](ensembles/) · [Model equations and test procedures](docs/acoustics/) · [Disclosure history](docs/disclosure/)
-
-HLJOMR is a research project exploring how musical instruments produce sound. The name comes from the Old Norse [hljómr](https://oldnorsedictionary.com/home/word/hljomr), meaning sound or melody. Its first instrument, **Nocturne Lab**, is an 88-key grand piano built in Rust.
-
-Our second instrument is a [bowed violin](instruments/violin). The first prototype models one string at a time. You can hear how moving the bow toward the bridge changes the sound of the same A4. The [372 test strokes](instruments/violin/results.csv) cover all four strings.
-
-[Listen to the other 98 instruments](shared/voices/) with a single Rust command. These first studies cover bows, plucked strings, winds and percussion. The [392 reference renders and 294 additional checks](docs/disclosure/I-056/) check that isolated notes sound and decay at several pitches and touch settings. Instrument realism, ensemble playback and plugin support for these voices remain open.
-
-When a hammer strikes a string, vibration travels through the bridge to the soundboard. The soundboard can set other strings in motion, even when their keys are untouched. Nocturne Lab simulates this interaction and explores how microphone position and the player's posture affect what a listener hears. Recordings of a real piano serve as references for evaluating the synthesized sound.
-
-[Experiment index](instruments/piano/live-wasm/study/README.md) · [Measurements for all 88 keys](instruments/piano/live-wasm/study/scale1500/keys.csv) · [Real-time performance](docs/PERFORMANCE.md)
-
-The research notes and technical guides linked below are in Japanese. The measurement tables use English column names.
+These notes follow the grand piano through successive changes to its tone, tuning, microphones and processing cost. Each section describes a particular experiment. Older results refer to earlier versions. Some links lead to a private listening room. The linked source files and measurement tables are public.
 
 ## Research findings
 

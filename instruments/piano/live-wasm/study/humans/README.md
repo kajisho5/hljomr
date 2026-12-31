@@ -1,4 +1,12 @@
-# 実験301〜350　同じ演奏で人の響きを聴き分ける
+# How a player changes the sound
+
+[All studies](../) · [Piano overview](../../../)
+
+The same performance provides a reference for comparing different positions and body shapes in the sound path.
+
+## Experiment log in Japanese
+
+### 実験301〜350　同じ演奏で人の響きを聴き分ける
 
 2026年12月29日 JST。実験300の楽器を固定し、以前の固定位置の奏者を[共通の人体モデル](../../../../../shared/human-acoustics/README.md)に置き換えた。試奏室の第29版、実験350の「人体の条件」に17通り。通常の入口と実験300以前の音は従来どおり。
 

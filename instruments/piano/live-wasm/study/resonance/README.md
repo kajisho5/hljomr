@@ -1,4 +1,12 @@
-# 実験114〜150　全鍵連打と音域・筐体・収音
+# Resonance across the keyboard
+
+[All studies](../) · [Piano overview](../../../)
+
+The tests connect register, cabinet vibration and microphone placement to the sound of repeated notes.
+
+## Experiment log in Japanese
+
+### 実験114〜150　全鍵連打と音域・筐体・収音
 
 2026年12月28日 JST。評価対象は物理モデルの出力。音色の各項目は実測による同定前の仮説。試奏室は別管理で、通常入口は14、研究用の `?model=150` は112と比較できる。プラグイン化は保留。
 

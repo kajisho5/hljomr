@@ -1,4 +1,12 @@
-# 弦から見た響板と駒の動き
+# How the bridge moves
+
+[All studies](../) · [Piano overview](../../../)
+
+These tests look at the motion a vibrating string encounters where it meets the bridge and soundboard.
+
+## Experiment log in Japanese
+
+### 弦から見た響板と駒の動き
 
 2026年12月29日 JST ｜ I-036 ｜ [計画](PLAN.md) ｜ [Rust計算器](../../../physics/examples/bridge_matrix.rs) ｜ [鍵別データ](loads.csv) ｜ [収束](convergence.csv)
 
