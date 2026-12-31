@@ -2,6 +2,7 @@
 const fs=require('fs'),path=require('path'),assert=require('assert'),vm=require('vm'),D=path.join(__dirname,'dist');
 const bytes=fs.readFileSync(path.join(D,'engine.wasm')),list=JSON.parse(fs.readFileSync(path.join(D,'instruments.json'))),x=new WebAssembly.Instance(new WebAssembly.Module(bytes),{}).exports;
 const Voice=vm.runInNewContext(fs.readFileSync(path.join(D,'voice.js'),'utf8')+';Voice',{WebAssembly,Float32Array,Set,Math});
+assert.equal(new Set(list.map(o=>o.doi)).size,100);assert(list.every(o=>/^10\.5281\/zenodo\.\d+$/.test(o.doi)));
 const words=t=>{const a=new TextEncoder().encode(t),p=x.words(a.length);new Uint8Array(x.memory.buffer,p,a.length).set(a)},find=id=>{words(id);return x.find()};
 const L=new Float32Array(1024),R=new Float32Array(1024),run=(v,s)=>{let top=0;for(let i=0;i<Math.max(1,Math.round(s*48000/480));i++){v.run(480,L,R);for(let k=0;k<480;k++){assert(Number.isFinite(L[k])&&Number.isFinite(R[k]));top=Math.max(top,Math.abs(L[k]),Math.abs(R[k]))}}return top};
 const test=(name,f)=>{f();console.log('合格',name)};
