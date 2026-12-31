@@ -82,6 +82,8 @@ def build(part, out):
                     for kind in ("clap", "vst3", "component"):
                         main = next((plugin(name, kind) / "Contents/MacOS").iterdir())
                         run("lipo", main, "-verify_arch", "x86_64", "arm64")
+                        # ビルドしたままではフォルダに署名がない。response.yml と同じ、配布用ではない仮の署名を付ける
+                        run("codesign", "--force", "--sign", "-", "--timestamp=none", plugin(name, kind))
                         run("codesign", "--verify", "--strict", plugin(name, kind))
                     row["au_check"] = temper(name, "--only", "F03")
                     if "1 passed" not in row["au_check"]:
