@@ -1,10 +1,10 @@
-// EXP-EUP-001 · initial research parameters, not measured constants.
+// EXP-EUP-002 · revised research parameters, not measured constants.
 Setup {
     code: "EUP",
     midi: 48,
     gain: 0.147298,
     model: Model::Pipe {
-        driver: Driver::Lip,
+        driver: Driver::Lip { cup_hz: 396, opening: 525 },
         brightness: 1.32,
         breath: 0.022,
         formant: 510.0,

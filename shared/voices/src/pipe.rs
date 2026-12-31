@@ -35,6 +35,11 @@ impl Voice {
             if cylinder && i % 2 == 0 {
                 g *= 0.08
             }
+            if let Driver::Lip { cup_hz, .. } = driver {
+                // Band of enhanced radiation from the mouthpiece cup.
+                let ratio = f / f64::from(cup_hz);
+                g *= 0.55 + 1.10 / (1. + (2.3 * (ratio - 1. / ratio)).powi(2));
+            }
             self.resonances
                 .push(Body::new(r, f, 10. + i as f64 * 1.5, g));
         }
@@ -81,7 +86,10 @@ impl Voice {
                 Driver::Cylinder => z.tanh(),
                 Driver::Single => (0.72 + z).max(0.) * (1. - 0.26 * x).max(0.).sqrt(),
                 Driver::Double => (0.5 + z).clamp(0., 1.7) * (1. - 0.4 * x),
-                Driver::Lip => (0.36 + z).max(0.) * (1. + 0.8 * x + 0.5 * x * x),
+                Driver::Lip { opening, .. } => {
+                    let gap = f64::from(opening) * 0.001;
+                    (gap + z).max(0.) * (1. + 0.8 * x + 0.5 * x * x)
+                }
                 Driver::Free => ((z + 0.36).abs() - 0.22).max(0.) + 0.62 * x,
             };
             let turbulence = breath * self.noise * (1. + 0.4 * x.abs());

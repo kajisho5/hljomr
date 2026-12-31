@@ -1,6 +1,6 @@
 # 98楽器の単音試作 / 98 single-note voices
 
-[楽器一覧](../../instruments/) · [測定と制限](../../docs/disclosure/I-055/) · [物理設計の初案](../../docs/acoustics/)
+[楽器一覧](../../instruments/) · [初回測定](../../docs/disclosure/I-055/) · [追加検査と制限](../../docs/disclosure/I-056/) · [物理設計の初案](../../docs/acoustics/)
 
 このディレクトリで Rust 1.85 以降を使います。音源は外部クレートや録音を使いません。試聴には FFmpeg の ffplay が必要です。モノ、48 kHz、f32le。音量を下げてから再生してください。
 
@@ -32,7 +32,7 @@ The examples run from this directory. Use `list` for instrument names, three-let
 
 ## pipe
 
-[管・自由簧41種類](src/pipe.rs)。基準周波数を指定した振幅制限付きの周期運動で開口を近似し、気流、単簧、複簧、円筒管の簧、唇、自由簧の6つの非線形変換を使います。変換した流量で最大14個の管のモードと1個の広い共鳴を駆動します。円筒管は偶数次を抑え、エッジで鳴る楽器は歌口の偏りと気流雑音の直接経路を含めます。内径・音孔から発振周波数を解く段階には達していません。detune は2つ目の周期運動のセント差です。
+[管・自由簧41種類](src/pipe.rs)。基準周波数を指定した振幅制限付きの周期運動で開口を近似し、気流、単簧、複簧、円筒管の簧、唇、自由簧の6つの非線形変換を使います。変換した流量で最大14個の管のモードと1個の広い共鳴を駆動します。円筒管は偶数次を抑え、エッジで鳴る楽器は歌口の偏りと気流雑音の直接経路を含めます。金管の opening は唇の静止開口の尺度、cup_hz はマウスピースの共鳴中心の仮定値です。内径・音孔から発振周波数を解く段階には達していません。detune は2つ目の周期運動のセント差です。
 
 ## strike
 
@@ -44,6 +44,7 @@ The examples run from this directory. Use `list` for instrument names, three-let
 cargo test --locked --offline
 # Python 3 + NumPy
 cargo run --offline --locked --release -- probe | python3 measure.py > /tmp/voices.csv
+python3 compare.py target/release/hljomr-voices > /tmp/extra.csv
 ```
 
 probe はヘッダーと生の標本を順に送ります。通常のプレーヤーには渡さないでください。数値は[初回報告](../../docs/disclosure/I-055/)を参照してください。再生用ファイルはリポジトリ外で作成します。

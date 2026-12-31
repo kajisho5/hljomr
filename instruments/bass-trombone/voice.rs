@@ -1,10 +1,10 @@
-// EXP-BTB-001 · initial research parameters, not measured constants.
+// EXP-BTB-002 · revised research parameters, not measured constants.
 Setup {
     code: "BTB",
     midi: 46,
     gain: 0.110154,
     model: Model::Pipe {
-        driver: Driver::Lip,
+        driver: Driver::Lip { cup_hz: 462, opening: 230 },
         brightness: 2.12,
         breath: 0.029,
         formant: 640.0,

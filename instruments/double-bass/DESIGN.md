@@ -2,13 +2,17 @@
 
 [楽器一覧](../) · 擦弦楽器 / Bowed strings · `EXP-DBS` · 単音試作 / Single-note prototype
 
+## EXP-DBS-002　追加検査
+
+[基準音の前後とC4の比較](../../docs/disclosure/I-056/)で弓の位置と摩擦係数を変更しました。以下の試聴値は改訂後のものです。
+
 ## EXP-DBS-001　最初の発音
 
-2026年12月31日 JST · [楽器固有の設定](voice.rs) · [計算と再生](../../shared/voices/#bow) · [出力測定](../../docs/disclosure/I-055/results.csv)
+2026年12月31日 JST · [楽器固有の設定](voice.rs) · [計算と再生](../../shared/voices/#bow) · [出力測定](../../docs/disclosure/I-056/results.csv)
 
 弓の固着と滑走、弦の反射、胴の共鳴を1本の弦で計算します。移弦や他弦からの戻りは未実装です。
 
-`shared/voices` で以下を実行すると、基準音（MIDI 33、操作強度0.72）を2秒間試聴できます。試験時の48 kHzの出力ピークは0.346、最初の1秒の実効値は-21.01 dBFSです。打楽器のMIDI番号はモード群の基準です。
+`shared/voices` で以下を実行すると、基準音（MIDI 33、操作強度0.72）を2秒間試聴できます。試験時の48 kHzの出力ピークは0.282、最初の1秒の実効値は-21.54 dBFSです。打楽器のMIDI番号はモード群の基準です。
 
 ```sh
 cargo run --offline --locked --release -- double-bass | ffplay -nodisp -autoexit -f f32le -ar 48000 -i -
