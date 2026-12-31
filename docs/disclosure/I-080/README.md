@@ -54,6 +54,7 @@ The first runs took 20 to 26 minutes for 25 instruments. The final run built eve
 - pedalboard could not scan a VST3 folder on Windows. The check now passes the file inside the bundle. The plugins were not changed.
 - VOLUND's quick check does not sign macOS bundles, so signature verification failed at first. The check now applies an ad hoc signature, which is not a distribution signature.
 - The window check first searched for a window with the product name. The host uses its own title, so nothing was found on Windows although the window was visible in the photograph. It now looks for the window of its own process.
+- A later run failed for Keisan Grand on one busy Mac. The photograph was taken 1.3 seconds after playing began, before the first note had arrived. The plugin was working: the next photograph shows it moving. The check now takes photographs until the picture moves and fails after 15 seconds without motion.
 - The first list of files for skipping left out the Keisan Grand code used by the other 99 instruments. A change there would have been reported as passed without a build. A missing plugin file also stopped the whole job instead of failing one instrument. A review found both, and each was reproduced before it was corrected.
 
 ## What remains uncertain

@@ -50,9 +50,27 @@ def photo(path):
         ImageGrab.grab().save(path)
 
 
+def moved(rest, now, box):
+    """2 枚の写真で、窓の中の違っている範囲。同じなら None"""
+    from PIL import Image, ImageChops
+    a, b = (Image.open(p).convert("RGB").crop(box) for p in (rest, now))
+    return ImageChops.difference(a, b).getbbox()
+
+
+def wait_moving(take, rest, path, box, limit=15):
+    """図が動き出すまで撮り直す。混んだ機械では最初の音が遅れるので、決まった秒数では待たない"""
+    end = time.monotonic() + limit
+    while True:
+        take(path)
+        found = moved(rest, path, box)
+        if found or time.monotonic() > end:
+            return found
+        time.sleep(0.2)
+
+
 def open_window(name, plugin, note, out):
     import pyautogui
-    from PIL import Image, ImageChops
+    from PIL import Image
     from mido import Message
     from pedalboard import load_plugin
     pyautogui.FAILSAFE = False
@@ -76,12 +94,16 @@ def open_window(name, plugin, note, out):
             photo(out / f"{name}-0.png")
             if not where:
                 raise RuntimeError("窓が見つからない")
+            with Image.open(out / f"{name}-0.png") as shot:
+                scale = shot.width / pyautogui.size()[0]
+            x, y, w, h = where
+            box = tuple(int(v * scale) for v in (x, y, x + w, y + h))
             thread = threading.Thread(target=notes)
             thread.start()
-            time.sleep(1.3)
-            photo(out / f"{name}-1.png")
+            rest = out / f"{name}-0.png"
+            result["moving"] = [wait_moving(photo, rest, out / f"{name}-1.png", box)]
             time.sleep(0.4)
-            photo(out / f"{name}-2.png")
+            result["moving"].append(wait_moving(photo, rest, out / f"{name}-2.png", box))
             x, y, _, height = where
             y += height - 400 + 338  # 窓の中身は高さ400。上は題名の帯
             before = float(p.room)
@@ -104,13 +126,6 @@ def open_window(name, plugin, note, out):
 
     threading.Thread(target=look).start()
     p.show_editor(close)
-    if "error" not in result:
-        shots = [Image.open(out / f"{name}-{i}.png").convert("RGB") for i in (0, 1, 2)]
-        scale = shots[0].width / pyautogui.size()[0]
-        x, y, w, h = result["window"]
-        box = tuple(int(v * scale) for v in (x, y, x + w, y + h))
-        cut = [s.crop(box) for s in shots]
-        result["moving"] = [ImageChops.difference(cut[0], c).getbbox() for c in cut[1:]]
     print(json.dumps({"instrument": name, "system": platform.platform(), **result}, ensure_ascii=False))
     if "error" in result or not all(result["moving"]) or result["room"][0] == result["room"][1]:
         raise SystemExit(f"{name} の画面を確かめられなかった")
