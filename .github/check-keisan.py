@@ -33,6 +33,12 @@ def plugin(name, kind):
     return next(p for p in (folder(name) / "build").glob("*." + kind))
 
 
+def hosted(name):
+    """別のホストに渡すVST3。Windowsでは、pedalboardの土台（JUCE）がフォルダを開かず、中の本体を開く"""
+    path = plugin(name, "vst3")
+    return str(next(path.glob("Contents/*-win/*.vst3")) if sys.platform == "win32" and path.is_dir() else path)
+
+
 def size(path):
     """読み込まれる本体の大きさ。フォルダの形なら、いちばん大きいファイル"""
     return path.stat().st_size if path.is_file() else max(p.stat().st_size for p in path.rglob("*") if p.is_file())
@@ -87,7 +93,7 @@ def build(part, out):
             except Exception as e:  # 1つの失敗で止めず、全部の結果を出してから不合格にする
                 failed.append(name)
                 lines = str(e).splitlines()
-                row["problem"] = next((x for x in lines if "error" in x), lines[0])[:200]
+                row["problem"] = next((x for x in lines if "error" in x.lower()), lines[0])[:200]
                 print(f"::error::{name}: {e}")
             sheet.writerow(row)
             f.flush()
@@ -104,7 +110,7 @@ def play(name, _):
     import numpy as np
     from mido import Message
     from pedalboard import load_plugin
-    p = load_plugin(str(plugin(name, "vst3")))
+    p = load_plugin(hosted(name))
     notes = [Message("note_on", note=key(name), velocity=100, time=0.1), Message("note_off", note=key(name), time=1.1)]
     a, b = (p(notes, duration=2.0, sample_rate=48000, num_channels=2, buffer_size=512, reset=True) for _ in range(2))
     if not np.isfinite(a).all():
@@ -150,7 +156,7 @@ def open_window(name, out):
     from mido import Message
     from pedalboard import load_plugin
     pyautogui.FAILSAFE = False
-    p = load_plugin(str(plugin(name, "vst3")))
+    p = load_plugin(hosted(name))
     stop, close, result = threading.Event(), threading.Event(), {}
     sound = lambda notes, length: p(notes, duration=length, sample_rate=48000, num_channels=2, buffer_size=512, reset=False)
 
