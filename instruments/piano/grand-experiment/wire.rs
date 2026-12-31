@@ -173,6 +173,25 @@ impl Wire {
             x.short.material(flat, extra);
         }
     }
+    // Counterfactual at rest, retaining geometry, loss and time index.
+    pub fn diagnostic_rest(&mut self) {
+        for path in [&mut self.short, &mut self.out, &mut self.back] {
+            path.line.fill(0.);
+            path.buf.fill(0.);
+            path.hist.fill(0.);
+            path.state = 0.;
+            if let Some(ph) = &mut path.phases {
+                ph.past.fill([0.; 2]);
+            }
+        }
+        assert_eq!(self.stretch.factor, 0.);
+        self.stretch.state = 0.;
+        self.hit = 0.;
+        self.q = 0.;
+        if let Some(other) = &mut self.lateral {
+            other.diagnostic_rest();
+        }
+    }
     pub fn axes(&self) -> [f64; 2] {
         [
             self.out.read(),
@@ -709,4 +728,17 @@ mod tests {
             }
         }
     }
+}
+
+#[test]
+fn rest_clears_both_polarizations() {
+    let mut w = Wire::geometry(48000., 67, 1, false, true, 0.122, 0.95, 0.);
+    w.short.line[0] = 0.15;
+    w.lateral.as_mut().unwrap().back.line[0] = -0.36;
+    w.q = 1e-5;
+    w.hit = 3.;
+    assert!(w.energy(48000.).iter().all(|v| *v > 0.));
+    w.diagnostic_rest();
+    assert_eq!(w.energy(48000.), [0.; 2]);
+    assert_eq!([w.hit, w.q, w.incident()], [0.; 3]);
 }

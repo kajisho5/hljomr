@@ -93,6 +93,9 @@ impl Hammer {
     pub fn set_mass_ratio(&mut self, r: f64) {
         self.m *= r;
     }
+    pub fn forget_imprint(&mut self) {
+        self.imprint.fill(0.);
+    }
     pub fn start(&mut self, velocity: u8, soft: bool) {
         self.v = 0.13 + 5.15 * (velocity as f64 / 127.).powf(1.6);
         self.y = -0.00195;

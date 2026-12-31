@@ -155,6 +155,14 @@ impl Plate {
             channels: if arm == 0. { NODES } else { P },
         }
     }
+    // Reset only modal state. The external pressure observation must
+    // also discard pre-fork forces, keeping the separate action path.
+    pub fn diagnostic_rest(&mut self) {
+        for m in &mut self.body.modes {
+            m.x = 0.;
+            m.v = 0.;
+        }
+    }
     pub fn dump(&self, mut file: impl Write) {
         for (m, g) in self.body.modes.iter().zip(&self.shapes) {
             let [f, a, b, mult] = m.shape;

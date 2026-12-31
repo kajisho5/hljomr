@@ -131,6 +131,47 @@ pub fn run(a: &[String]) {
             .find_map(|x| x.strip_prefix(s))
             .map_or(default, |x| x.parse().unwrap())
     };
+    // EXP-PNO-1863. Identical deterministic prefixes, with a fork
+    // before finger excitation. State deletion is a diagnostic only.
+    let probe = has("probe");
+    let n = option("strikes=", 9.);
+    assert!(n.fract() == 0.);
+    let n = n as usize;
+    let decouple = option("zeroReturn=", 0.);
+    assert!([0., 2., 3.].contains(&decouple));
+    let decouple = decouple as usize;
+    let reach = option("reach=", 1.);
+    // Diagnostic injection in mm, second strike only.
+    let shift = option("shift2=", 0.);
+    assert!((-1.2..=0.25).contains(&shift) && (probe || shift == 0.));
+    let mut events = events;
+    let mut forces = (probe && has("forces")).then(|| {
+        BufWriter::new(File::create(std::path::Path::new(&a[1]).with_extension("forces")).unwrap())
+    });
+    let mut fork = u32::MAX;
+    let mut length = length;
+    assert!((-1.0..=1.).contains(&reach));
+    let reverse = has("reverse");
+    let held = has("held");
+    assert!(!held || (!reverse && option("check=", 0.) > 0.));
+    if probe {
+        assert!(a[4].starts_with('R') && events.len() == 9 && (1..=9).contains(&n));
+        fork = (events[2].time - 8) * (rate / 1000);
+        if has("short") {
+            length = events[2].time + 115;
+        }
+        events.truncate(n);
+    } else {
+        assert!(
+            n == 9
+                && decouple == 0
+                && !has("short")
+                && !has("restWire")
+                && !has("restBoard")
+                && !has("restFelt")
+                && !has("forces")
+        );
+    }
     let mass = option("mass=", 1.);
     let pos = option("pos=", 0.126);
     let spread = option("spread=", 1.);
@@ -319,6 +360,21 @@ pub fn run(a: &[String]) {
     let scale = 1. - (-1. / (seating * sr)).exp();
     let slow = 1. - (-1. / (0.015 * sr)).exp();
     for t in 0..ms * length {
+        if t == fork {
+            if has("restBoard") {
+                surface.diagnostic_rest();
+            }
+            for v in &mut keys {
+                if has("restWire") {
+                    for s in &mut v.w {
+                        s.diagnostic_rest();
+                    }
+                }
+                if has("restFelt") {
+                    v.h.forget_imprint();
+                }
+            }
+        }
         let cc = if t < ms * release {
             pedal as f64 / 127.
         } else {
@@ -341,17 +397,47 @@ pub fn run(a: &[String]) {
             let ev = &events[contact];
             let v = keys.iter_mut().find(|x| x.k == ev.k).unwrap();
             assert!(!v.h.active);
+            if contact + 1 == decouple {
+                v.lever = 0.;
+                v.speed = 0.;
+            }
             v.h.start(ev.vel, false);
             v.h.v *= speed * (ev.vel as f64 / 76.).powf(slope);
             // Incomplete key return changes effective release height. Smooth
             // travel bound in the recovery trial, no per-hit detuning.
-            v.h.y += if recovery > 0. {
-                0.0011 * (v.lever / 0.0011).tanh()
-            } else {
-                v.lever.clamp(-0.00065, 0.00065)
-            };
+            v.h.y += reach
+                * if recovery > 0. {
+                    0.0011 * (v.lever / 0.0011).tanh()
+                } else {
+                    v.lever.clamp(-0.00065, 0.00065)
+                };
             if recovery > 0. {
                 v.h.v = (v.h.v + recovery * v.speed).max(0.12);
+            }
+            if contact == 1 && shift != 0. {
+                v.h.y += shift * 0.001;
+            }
+            if probe {
+                println!(
+                    "launch {} {} {} {} {}",
+                    contact + 1,
+                    v.h.y,
+                    v.h.v,
+                    v.lever,
+                    v.speed
+                );
+                for (i, s) in v.w.iter().enumerate() {
+                    let [a, b] = s.energy(sr);
+                    println!(
+                        "wire {} {} {} {} {} {}",
+                        contact + 1,
+                        i,
+                        s.q,
+                        s.incident(),
+                        a,
+                        b
+                    );
+                }
             }
             v.catch = None;
             // Retained motion of the support at escapement. This
@@ -373,7 +459,10 @@ pub fn run(a: &[String]) {
         for v in &mut keys {
             if t == v.off && t > 0 {
                 v.action.up();
-                if check == 0. {
+                if held {
+                    // At key release let the compressed support relax.
+                    v.speed = -check * v.h.v.abs();
+                } else if check == 0. {
                     v.speed = -lever * v.h.v;
                 }
             }
@@ -394,14 +483,25 @@ pub fn run(a: &[String]) {
             }
             let was_active = v.h.active;
             let force = v.h.step(&mut v.w);
-            if check != 0. && was_active && !v.h.active {
+            // Before any wave advance. F is current, incident does not include F.
+            if let Some(file) = &mut forces {
+                for s in &v.w {
+                    for x in [s.hit, s.incident(), s.z] {
+                        file.write_all(&x.to_le_bytes()).unwrap();
+                    }
+                }
+            }
+            if !held && check != 0. && was_active && !v.h.active {
                 // Ballistic return from the end of free contact to the
                 // backcheck. Reduced lever mode receives an impulse at
                 // capture, even while the key is still held.
                 let d = (0.014 + v.h.y).max(0.);
                 let u = (v.h.v.powi(2) + 2. * 9.81 * d).sqrt();
                 let delay = 2. * d / (u - v.h.v);
-                v.catch = Some((t + (sr * delay).round().max(1.) as u32, check * u));
+                v.catch = Some((
+                    t + (sr * delay).round().max(1.) as u32,
+                    if reverse { -check * u } else { check * u },
+                ));
             }
             if force > 0. && v.first == 0 {
                 v.first = t - v.last;
