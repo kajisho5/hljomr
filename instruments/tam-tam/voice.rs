@@ -2,7 +2,7 @@
 Setup {
     code: "TTM",
     midi: 40,
-    gain: 0.130432,
+    gain: 0.106954,
     model: Model::Strike {
         material: Material::Plate,
         decay: 2.85,

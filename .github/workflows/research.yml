@@ -88,6 +88,7 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --offline --all-targets -- -D warnings
       - run: cargo test --locked --offline
+      - run: cargo test --offline --locked --manifest-path ../bridge/Cargo.toml
       - run: python3 -m pip install numpy
       - name: Render and check all 98 instruments
         shell: bash
@@ -98,3 +99,7 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: 1
         run: python3 compare.py target/release/hljomr-voices > "$RUNNER_TEMP/extra.csv"
+      - name: Check maximum touch before output protection
+        run: |
+          cargo run --locked --offline --release --example grid > "$RUNNER_TEMP/grid.csv"
+          python3 grid.py "$RUNNER_TEMP/grid.csv"

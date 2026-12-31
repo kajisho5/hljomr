@@ -2,7 +2,7 @@
 Setup {
     code: "HHT",
     midi: 76,
-    gain: 0.101072,
+    gain: 0.091976,
     model: Model::Strike {
         material: Material::Plate,
         decay: 0.225,

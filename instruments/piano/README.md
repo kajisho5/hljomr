@@ -4,6 +4,10 @@
 
 When a piano hammer hits a string, the vibration travels through the bridge to the soundboard. Other strings can start to ring even when nobody touches their keys. This project studies how those interactions change the sound of a note, a chord and the silence after you release the keys.
 
+## Compare hammer felt
+
+The [felt experiment](../../docs/disclosure/I-059/#grand-piano) compares the same strike with and without rate-dependent compression loss. The default keyboard is unchanged.
+
 ## Listen to the sustain pedal
 
 The research renderer plays the same short sequence twice, first with the dampers in place and then with the sustain pedal down. Listen to what keeps ringing after the keys come up.

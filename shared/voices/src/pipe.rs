@@ -25,6 +25,26 @@ impl Voice {
             o.y = 0.03;
         }
         self.attack = 1. - (-1. / (r * attack)).exp();
+        // Returning pressure reduces the pressure drop across the valve.
+        // Effective loads are normalized, not measured impedances.
+        self.feedback = match driver {
+            Driver::Jet => 0.24,
+            Driver::Cylinder => 0.13,
+            Driver::Double => 0.19,
+            Driver::Single => 0.16,
+            Driver::Free => 0.08,
+            Driver::Lip { opening, .. } => 0.09 + 0.15 * f64::from(opening) / 1000.,
+        };
+        self.response = 1. - (-std::f64::consts::TAU * (1.6 * formant).min(7500.) / r).exp();
+        if let Driver::Lip { bell_mm, hand, .. } = driver {
+            // Hand in the horn bell partially shades high frequencies.
+            self.hand_loss = hand;
+            self.hand_pole = 1. - (-std::f64::consts::TAU * formant / r).exp();
+            // First-order radiation approximation. ka = 1 gives the
+            // transition frequency c/(pi*diameter). The low-pass state
+            // only affects the radiated output, not the mouth pressure.
+            self.bell_pole = 1. - (-2. * 343000. / (f64::from(bell_mm) * r)).exp();
+        }
         let cylinder = driver == Driver::Cylinder;
         for i in 1..=14 {
             let f = self.hz * i as f64;
@@ -40,8 +60,11 @@ impl Voice {
                 let ratio = f / f64::from(cup_hz);
                 g *= 0.55 + 1.10 / (1. + (2.3 * (ratio - 1. / ratio)).powi(2));
             }
-            self.resonances
-                .push(Body::new(r, f, 10. + i as f64 * 1.5, g));
+            // Viscothermal loss increases with sqrt(f) and with the
+            // effective air path. A low fundamental implies a longer path.
+            let wall = 0.055 * (f / 440.).sqrt() * (220. / self.hz).powf(0.75);
+            let q = (10. + i as f64 * 1.5) / (1. + wall);
+            self.resonances.push(Body::new(r, f, q, g / (1. + wall)));
         }
         self.resonances.push(Body::new(r, formant, 3., 0.32));
     }
@@ -78,7 +101,9 @@ impl Voice {
                 x = 0.64 * x + 0.36 * osc(&mut self.drivers[1]);
             }
             let k = brightness * (0.45 + 0.9 * l);
-            let z = x * k;
+            let back = self.feedback * self.pressure;
+            let drop = (l - back).clamp(0., 1.3);
+            let z = x * k - back;
             let a = match driver {
                 // A displaced jet produces asymmetric saturation. Fluctuations
                 // in its centre also pass through the narrow edge aperture.
@@ -93,12 +118,27 @@ impl Voice {
                 Driver::Free => ((z + 0.36).abs() - 0.22).max(0.) + 0.62 * x,
             };
             let turbulence = breath * self.noise * (1. + 0.4 * x.abs());
-            let flow = l * (a + turbulence);
+            let flow = drop * (a + turbulence);
             // AC coupling removes the static flow through the opening.
             self.prev += (flow - self.prev) * (90. / self.rate);
             let u = flow - self.prev;
             let filtered: f64 = self.resonances.iter_mut().map(|m| m.tick(u)).sum();
-            v += filtered + 0.065 * u;
+            // Causal return from the previous internal sample. The
+            // pressure envelope vanishes as the mouth releases the valve.
+            self.pressure += self.response * (filtered / (1. + filtered.abs()) * l - self.pressure);
+            let emitted = filtered + 0.065 * u;
+            if self.bell_pole > 0. {
+                self.bell += self.bell_pole * (emitted - self.bell);
+                let outgoing = emitted - 0.42 * self.bell;
+                if self.hand_loss > 0. {
+                    self.hand_state += self.hand_pole * (outgoing - self.hand_state);
+                    v += outgoing + self.hand_loss * (self.hand_state - outgoing);
+                } else {
+                    v += outgoing;
+                }
+            } else {
+                v += emitted;
+            }
             if driver == Driver::Jet {
                 // Direct turbulence at the edge bypasses the column.
                 v += l * 0.55 * turbulence;

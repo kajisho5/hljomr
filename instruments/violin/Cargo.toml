@@ -8,3 +8,6 @@ publish = false
 
 [profile.test]
 opt-level = 2
+
+[dependencies]
+hljomr-bridge = { path = "../../shared/bridge" }
