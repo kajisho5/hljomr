@@ -1,5 +1,7 @@
 # HLJOMR
 
+**[Play all 100 instruments in your browser](https://hljomr.seventh-well.com/)**
+
 [日本語](README.ja.md) · [Instrument catalog](instruments/) · [Piano research](README.en.md) · [Apache 2.0](LICENSE)
 
 [Implementation plans for all 100 instruments](docs/disclosure/I-075/) · [642 proposed test cases](docs/disclosure/I-075/cases.csv)
@@ -9,6 +11,29 @@
 HLJOMR is an open-source project that explores how musical instruments make sound. Its Rust models calculate how a string vibrates, how air moves through a pipe, or how a drumhead responds to a strike. You can change the way a note starts and hear how that changes its tone.
 
 The collection covers **100 instruments**. The grand piano and violin have dedicated engines. The other 98 are early models that play one note at a time. They generate sound without a library of instrument recordings.
+
+## Build on it with an AI agent
+
+Every instrument also has a [playable model](docs/disclosure/I-077/) that handles chords and can be built as a plugin. The physical modeling skill lets an agent list the 100 instruments, render any of them to a WAV file and find the source to change. It loads when you ask for work on an instrument model.
+
+In Claude Code:
+
+```text
+/plugin marketplace add kajisho5/hljomr
+/plugin install hljomr@hljomr
+```
+
+In other agents that read [Agent Skills](https://agentskills.io/), with Node.js:
+
+```sh
+npx skills add kajisho5/hljomr
+```
+
+You can also run [the script](agent/skills/physical-modeling/scripts/hljomr.py) yourself. It needs Python and Rust. Agents without skills can start from [llms.txt](llms.txt).
+
+```sh
+python3 agent/skills/physical-modeling/scripts/hljomr.py play koto koto.wav --notes "62 67 69"
+```
 
 ## Play the grand piano
 

@@ -1,0 +1,37 @@
+# HLJOMR
+
+> Open Rust source for physical models of 100 musical instruments: piano, strings, winds, brass, percussion and Japanese instruments. Every sound is calculated, without samples. Includes measurements, design notes, known failures and CLAP, VST3 and AU plugin projects. Apache-2.0.
+
+Base URL: https://raw.githubusercontent.com/kajisho5/hljomr/main/
+
+- Start with the skill below. Its script lists the instruments, renders any of them to a WAV file and names the source files to read.
+- There are three generations of code. `shared/keisan` and `instruments/piano/keisan-grand` are the playable polyphonic models. `shared/voices` and `instruments/violin` simulate feedback in the time domain, one note at a time. The other piano folders are separate research engines.
+- The models are not calibrated against real instruments and no listening test has been done.
+- The patent documents compare technical designs. They are not legal advice.
+
+## Start here
+
+- [Agent skill: physical modeling](agent/skills/physical-modeling/SKILL.md): choose a method, hear the nearest instrument, change it and check it
+- [Script](agent/skills/physical-modeling/scripts/hljomr.py): list, play and locate the models. Python standard library only
+- [Instrument catalog](instruments/README.md): all 100 instruments and their folders
+- [Play them in a browser](https://hljomr.seventh-well.com/): the same sound code compiled to WebAssembly
+
+## How the models work
+
+- [99 instruments without recordings](docs/disclosure/I-077/README.md): plucked, struck, bowed and blown models, equations, measurements and weak instruments
+- [Grand piano without recordings](docs/disclosure/I-076/README.md): felt hammer, coupled strings, soundboard, pedals
+- [Moving instrument diagrams](docs/disclosure/I-079/README.md): plugin windows and builds
+- [Experimental designs for all 100](docs/disclosure/I-074/README.md): hypotheses and proposed tests
+- [Shared acoustics](docs/acoustics/README.md): equations and comparison procedure
+
+## Evidence and citation
+
+- [Research record](docs/disclosure/README.md): every study with its manifest and how to verify it
+- [DOI of each instrument, CSV](docs/disclosure/I-073/instruments.csv): archived earlier models
+- [Prior work, United States](docs/disclosure/I-074/prior-art.md) and [Japan](docs/disclosure/I-078/prior-art-jp.md): technical comparison with patents
+- [Citation file](CITATION.cff)
+
+## Optional
+
+- [Plugin projects](shared/keisan/plugins.py): writes one plugin project per instrument
+- [Piano research notes](README.en.md): how earlier piano models changed

@@ -1,0 +1,15 @@
+{
+  "name": "hljomr",
+  "description": "Physical models of 100 musical instruments, in Rust, for people and AI agents.",
+  "owner": {
+    "name": "kajisho5",
+    "url": "https://github.com/kajisho5"
+  },
+  "plugins": [
+    {
+      "name": "hljomr",
+      "source": "./agent",
+      "description": "Start physical modeling of a musical instrument from working, measured Rust source instead of a blank file."
+    }
+  ]
+}

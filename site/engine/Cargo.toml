@@ -1,0 +1,24 @@
+[package]
+name = "site-engine"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+description = "100 種類の音と図を、ブラウザで動かす"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+keisan-engine = { path = "../../shared/keisan" }
+grand-engine = { path = "../../instruments/piano/keisan-grand/engine" }
+keisan-window = { path = "../../shared/keisan/window" }
+volund = { path = "../../instruments/piano/private-core" }
+
+[profile.release]
+codegen-units = 1
+lto = true
+panic = "abort"
+strip = true
+
+[workspace]

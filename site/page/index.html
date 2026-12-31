@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="{lang}"><head><meta charset="utf-8"><title>{title}</title>
+<meta name="description" content="{description}">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{head}
+<link rel="preload" href="/engine.wasm" as="fetch" crossorigin>
+<link rel="stylesheet" href="/style.css"></head><body>
+<canvas id="sand" aria-hidden="true"></canvas>
+<header><a class="brand" href="#top" translate="no"><img src="/favicon.svg" width="28" height="28" alt="">HLJOMR</a><nav><a href="#how" data-t="n1">しくみ</a><a href="#all" data-t="n2">100の楽器</a><a href="#plugin" data-t="n3">プラグイン</a><a href="#ai" data-t="n4">AIと使う</a><a href="https://github.com/kajisho5/hljomr">GitHub</a><a class="tongue" href="{other}" hreflang="{olang}" lang="{olang}">{oname}</a></nav><a class="solid" href="#play" data-t="n5">弾いてみる</a></header>
+<main>
+<section id="top" class="hero" data-sand="name"><div class="stay"><h1 data-t="h">録音を使わない、<br>100の楽器</h1><div><p data-t="hp">HLJOMR（ヒョームル）は、楽器が鳴るしくみを計算して音にする、Rustのオープンソースです。このページの音も、いまお使いの端末が計算します。</p><p class="row"><button class="solid" type="button" data-play="piano" data-t="hb">音を出す</button><a class="line" href="https://github.com/kajisho5/hljomr" data-t="gh">GitHubで見る</a></p></div></div></section>
+
+<section id="play" class="play" data-sand="off"><div class="head"><h2 data-t="p">弾いてみてください</h2><p data-t="pp">図は、音と同じ計算で動いています。鍵盤を押すと、その強さのまま楽器が動きます。</p></div>
+ <div class="names" id="few" role="group" aria-label="楽器"></div>
+ <div class="stage" id="stage"><canvas id="figure" role="img" aria-label="楽器のしくみの図"></canvas></div>
+ <div class="row desk"><h3 id="who"></h3><p id="how1"></p><button class="solid auto" type="button"></button><button class="line" id="lower" type="button" data-t="lo">低く</button><button class="line" id="higher" type="button" data-t="hi">高く</button></div>
+ <div id="board" aria-label="鍵盤"></div></section>
+
+<div id="how">
+<section class="step" data-sand="string"><div class="stay"><h2 data-t="s1">弦を、こする</h2><p data-t="s1p">弓が弦をつかまえては放し、揺れを保ち続けます。その揺れが胴に伝わり、部屋へ広がります。</p><p class="row"><button class="line" type="button" data-play="violin" data-t="s1b">バイオリンを鳴らす</button></p></div></section>
+<section class="step" data-sand="air"><div class="stay"><h2 data-t="s2">空気を、揺らす</h2><p data-t="s2p">管の中では、空気が濃い所と薄い所に分かれて往復します。管の長さが、音の高さを決めます。</p><p class="row"><button class="line" type="button" data-play="flute" data-t="s2b">フルートを鳴らす</button></p></div></section>
+<section class="step" data-sand="skin"><div class="stay"><h2 data-t="s3">皮を、打つ</h2><p data-t="s3p">ばちが当たると、膜はいくつもの形で同時に揺れます。どの形がどれだけ残るかで、太鼓の音色が変わります。</p><p class="row"><button class="line" type="button" data-play="taiko" data-t="s3b">和太鼓を鳴らす</button></p></div></section>
+<section class="step" data-sand="plate"><div class="stay"><h2 data-t="s4">金属を、鳴らす</h2><p data-t="s4p">鳴っている板に砂をまくと、揺れない所へ集まって模様になります。18世紀に、音の形を目で見た実験です。</p><p class="row"><button class="line" type="button" data-play="tam-tam" data-t="s4b">銅鑼を鳴らす</button></p></div></section>
+</div>
+
+<section class="size" data-sand="size"><div class="stay"><h2 data-t="z">100種類の音の計算が、これだけ</h2><p data-t="zp">録音を1つも持たないので、音の部分はブラウザで動く形にして{kb}&nbsp;KBです。このページは、すでにその全部を読み込んでいます。</p></div></section>
+
+<section id="all" class="all" data-sand="off"><div class="head"><h2 data-t="a">押せば、どれでも鳴ります</h2><p data-t="ap">100種類すべてです。鳴らした楽器は、上の鍵盤でも弾けます。</p></div><div id="list"></div></section>
+
+<section id="plugin" class="dark" data-sand="off"><div class="head"><h2 data-t="w">そのまま、DAWの楽器に</h2><p data-t="wp">100種類とも、VST3とCLAPのプラグインとしてビルドできます。MacではAUにもなります。下は、そのプラグインの本物の画面です。丸いつまみを動かして、鳴らしてみてください。</p></div>
+ <div class="window"><canvas id="window" tabindex="0" role="application" aria-label="プラグインの画面。つまみを動かせます"></canvas></div>
+ <p class="row"><button class="solid auto" type="button"></button><span id="who2"></span></p></section>
+
+<section id="ai" class="plain" data-sand="off"><div class="head"><h2 data-t="i">AIに、楽器づくりを頼む</h2><p data-t="ip">スキルを入れると、AIがいちばん近い楽器を探し、音に書き出し、直すソースを見つけます。ゼロから書かせるより、鳴っている物から始められます。</p></div>
+ <div class="two"><div><h3>Claude Code</h3><pre>/plugin marketplace add kajisho5/hljomr
+/plugin install hljomr@hljomr</pre></div><div><h3 data-t="i2">スキルに対応した、ほかのAI</h3><pre>npx skills add kajisho5/hljomr</pre></div></div></section>
+
+<section id="now" class="plain" data-sand="off"><div class="head"><h2 data-t="o">いまの状態</h2><p data-t="op">研究として進めています。うまくいかなかった実験も、測った値と一緒に公開しています。</p></div>
+ <div class="two"><div><h3 data-t="o1">できること</h3><ul data-t="ol"><li>100種類を、録音なしで弾く</li><li>音をWAVに書き出す</li><li>Windows、Mac、Linuxのプラグインを自分でビルドする</li><li>楽器ごとのDOI（論文などで引用するための番号）で引用する</li><li>仕事の作品や製品にも使う（Apache License 2.0）</li></ul></div>
+ <div><h3 data-t="o2">まだのこと</h3><ul data-t="on"><li>本物の楽器の音との照らし合わせ</li><li>人の耳での聴き比べ</li><li>100種類のプラグインの完成品の配布</li><li>いろいろなDAWでの動作確認</li></ul></div></div></section>
+
+<section class="end" data-sand="name"><div class="stay"><h2 data-t="e">ソースは、全部あります</h2><p class="row"><a class="solid" href="https://github.com/kajisho5/hljomr" data-t="gh2">GitHubで見る</a><a class="line" href="#play" data-t="e2">もう一度弾く</a></p></div></section>
+</main>
+<footer><span data-t="f1">Apache License 2.0のオープンソースです。</span><span data-t="f2">名前は、古ノルド語で音を表す言葉 hljómr から。</span></footer>
+<p id="trouble" role="status" hidden></p>
+<script src="/voice.js"></script><script src="/sand.js"></script><script src="/page.js"></script>
+</body></html>
