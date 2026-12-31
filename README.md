@@ -38,6 +38,8 @@ The [nine ensemble plans](ensembles/) describe possible groups of players. Full 
 
 The latest [98-instrument study](docs/disclosure/I-056/) covers 686 test cases. We check for silence, excessive peaks and changes in tone. For strings and winds, we also measure pitch. These checks help catch errors. They cannot tell us whether a listener would mistake the result for a real instrument.
 
+Follow an instrument from its [design to its code and measurements](docs/disclosure/I-058/instruments.md). You can [verify a published version](docs/disclosure/#verify-the-publication-history) with Git and Python.
+
 The [research record](docs/disclosure/) ties each study to its code, test conditions and results. Many detailed experiment logs are in Japanese. The [English piano notes](README.en.md) explain how the piano changed over time.
 
 ## License

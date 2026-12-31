@@ -1,0 +1,34 @@
+[
+  {
+    "id": "I-054",
+    "pr_url": "https://github.com/kajisho5/hljomr/pull/59",
+    "created_at": "2026-12-31T03:34:08Z",
+    "merged_at": "2026-12-31T03:38:06Z",
+    "source": "289e52f007f841877f0f54e523280d06406445a1",
+    "merge": "251165dad3ab8d9a4897e5e7ffded0a6ab8cff1e"
+  },
+  {
+    "id": "I-055",
+    "pr_url": "https://github.com/kajisho5/hljomr/pull/60",
+    "created_at": "2026-12-31T03:53:59Z",
+    "merged_at": "2026-12-31T03:58:04Z",
+    "source": "6041ecd70b62c20c524746058b3d3c8af25e6283",
+    "merge": "f6e00fd447ee7cd63cf360486c3a474ce2557023"
+  },
+  {
+    "id": "I-056",
+    "pr_url": "https://github.com/kajisho5/hljomr/pull/61",
+    "created_at": "2026-12-31T03:58:39Z",
+    "merged_at": "2026-12-31T04:03:42Z",
+    "source": "937b7847b89ff01b567269220287773675413a49",
+    "merge": "6bb8662c8728e29952a121cfbfdb2bfc03b98e74"
+  },
+  {
+    "id": "I-057",
+    "pr_url": "https://github.com/kajisho5/hljomr/pull/62",
+    "created_at": "2026-12-31T04:09:36Z",
+    "merged_at": "2026-12-31T04:14:31Z",
+    "source": "32c1b4ddb3db1171d19b06e23bb4828ee4f86742",
+    "merge": "cf42ade7274ebb65e5b72d792fe85121856132b4"
+  }
+]

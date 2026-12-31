@@ -6,10 +6,44 @@ How can you check what a model did at a particular point in its development? Eac
 
 | Study | What it contains | Public record |
 | --- | --- | --- |
-| I-057 | [English listening guides and publication history](I-057/) | [Manifest](I-057.sha256) |
+| I-058 | [Methods, measurements and 100 instruments](I-058/) | [Manifest](I-058.sha256) |
+| I-057 | [English listening guides and publication history](I-057/) | [PR 62](https://github.com/kajisho5/hljomr/pull/62) · [Manifest](I-057.sha256) |
 | I-056 | [294 additional tests](I-056/extra.csv) and [392 reference renders](I-056/results.csv) after changes to brass instruments and double bass | [PR 61](https://github.com/kajisho5/hljomr/pull/61) · [Manifest](I-056.sha256) |
 | I-055 | [The first 98 single-note models](I-055/) and [their measured output](I-055/results.csv) | [PR 60](https://github.com/kajisho5/hljomr/pull/60) · [Manifest](I-055.sha256) |
 | I-054 | [The original 100 designs](https://github.com/kajisho5/hljomr/tree/289e52f007f841877f0f54e523280d06406445a1/instruments) and nine ensemble plans | [PR 59](https://github.com/kajisho5/hljomr/pull/59) · [Manifest](I-054.sha256) |
+
+## Verify the publication history
+
+Start with the [100-instrument evidence index](I-058/instruments.md). To cite a method, follow the instrument to a specific revision and identify the lines that describe the feature. Use the proposals, code and results as separate sources. The [worked example](I-058/) shows how to do this for double bass.
+
+From a full clone, run the following with Python 3 and Git 2.31 or newer.
+
+```sh
+git fetch origin main
+python3 tools/disclosure.py audit --ref origin/main > history.json
+python3 tools/evidence_index.py | cmp - docs/disclosure/I-058/instruments.md
+```
+
+The audit reads committed objects without changing your checkout. It follows the first parent of the selected branch. It checks every listed file against the commit that introduced its manifest on that line. It rejects subsequent edits, deletions and additions to a numbered record, including changes later reverted on that line. It cannot discover a branch history that has been completely replaced without an independent copy.
+
+### Verify the signature
+
+After the research checks pass on the public main branch, a separate GitHub-hosted job signs the ledger and manifests using GitHub artifact attestations and Sigstore. Pull requests have no signing permissions. Look for a successful **provenance** job under [Research runs](https://github.com/kajisho5/hljomr/actions/workflows/research.yml) and the corresponding [attestation](https://github.com/kajisho5/hljomr/attestations). An unsigned file is not evidence of a successful signing run.
+
+Use a recent GitHub CLI with `gh attestation verify`. Set `rev` to the exact signed main commit. From a clone at that revision, these commands restrict the expected workflow, branch and source commit. Run them in Bash.
+
+```sh
+set -eo pipefail
+rev=$(git rev-parse HEAD)
+python3 tools/disclosure.py audit --ref "$rev" > history.json
+for file in history.json docs/disclosure/I-058.sha256; do
+  gh attestation verify "$file" --repo kajisho5/hljomr \
+    --signer-workflow kajisho5/hljomr/.github/workflows/research.yml \
+    --source-ref refs/heads/main --source-digest "$rev" --deny-self-hosted-runners
+done
+```
+
+Save the source commit, the **signed-evidence** artifact and the verification output independently. Workflow artifacts expire. The bundle can also be supplied with `--bundle PATH`. Check the signing time separately from the PR and merge events. Signing an older manifest today does not retroactively certify its original publication date.
 
 ## Verify a snapshot
 
@@ -27,7 +61,7 @@ git archive "$rev" | tar -x -C "$dir"
 ## Publish another study
 
 1. Check permissions to publish, including third-party material, confidentiality and potential patent filings. Keep recordings, built binaries and credentials out of the public tree.
-2. Pick a new study number. In `docs/disclosure/I-NNN/README.md`, describe what changed, how to reproduce it, what failed and what remains untested. Include measurements for changes that affect sound.
+2. Pick a new study number. In `docs/disclosure/I-NNN/README.md`, describe what changed, how to reproduce it, what failed and what remains untested. Include measurements for changes that affect sound. Name the instrument, mechanism, inputs, units and parameter values. Link the code and applicable tests. Separate proposals from implemented details and record the limitations of the evidence.
 3. Stage the report, research files and results. Replace NNN below with the new number. The script reads the Git index, so it omits unstaged work.
 
 ```sh
@@ -38,7 +72,7 @@ python3 tools/disclosure.py check --base origin/main
 ```
 
 4. Open a public pull request. The [checks](../../.github/workflows/research.yml) compare the manifest with the staged research tree and reject edits to earlier records. Correct an earlier result by publishing a new study.
-5. Record the source commit, public pull request, publication dates and repository visibility. Retain the exact version with its manifest.
+5. Record the source commit, public pull request, publication dates and repository visibility. Verify the signature and retain the exact version with its manifest. Keep a copy outside GitHub. For corrections, identify the original record and explain exactly what changed.
 
 ## What publication can establish
 
