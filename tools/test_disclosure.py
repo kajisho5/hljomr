@@ -50,6 +50,11 @@ class Publication(unittest.TestCase):
             git("add", ".")
             run("check", ok=False)
             git("rm", "-q", "-f", str(config))
+            citation = root / "CITATION.cff"
+            citation.write_text("test")
+            git("add", ".")
+            run("check", ok=False)
+            git("rm", "-q", "-f", str(citation))
             initial = run("audit")
             self.assertEqual(json.loads(initial)["records"][0]["id"], "I-001")
             report.write_text("altered")

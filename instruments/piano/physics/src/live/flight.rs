@@ -43,10 +43,30 @@ pub(super) struct Group {
     scale: Q,
     second: Q,
     lobe: Q,
+    junction: Q,
+    aperture: Q,
+    slope: Q,
+    partner_x: [Q; 3],
+    partner_v: [Q; 3],
+    partner_g: [Q; 3],
+    partner_d: [Q; 3],
+    resistance: [Q; 3],
+    fx: Q,
+    fv: Q,
+    fg: Q,
+    fd: Q,
+    link: Q,
+    tx: Q,
+    tv: Q,
+    tg: Q,
+    td: Q,
+    segment: Q,
+    footprint: [Q; 5],
     winding: Q,
     speed_loss: Q,
     split: Q,
     exchange: Q,
+    differential: Q,
     pan: Q,
     sx: [Q; 4],
     sv: [Q; 4],
@@ -126,10 +146,31 @@ pub(super) fn pack(
         g.scale = q(0.00032) * col!(scale);
         g.second = col!(second);
         g.lobe = col!(lobe);
+        g.aperture = col!(aperture);
+        g.slope = col!(slope);
+        g.fx = Q(from_fn(|i| r[i].fourth[0]));
+        g.fv = Q(from_fn(|i| r[i].fourth[1]));
+        g.fg = col!(fourth_g);
+        g.fd = col!(fourth_d);
+        g.link = col!(fourth_link);
+        g.partner_x = row!(partner_x);
+        g.partner_v = row!(partner_v);
+        g.partner_g = row!(partner_g);
+        g.partner_d = row!(partner_d);
+        g.resistance = row!(resistance);
+
+        g.junction = col!(junction);
+        g.tx = Q(from_fn(|i| r[i].transverse[0]));
+        g.tv = Q(from_fn(|i| r[i].transverse[1]));
+        g.tg = col!(transverse_g);
+        g.td = col!(transverse_d);
+        g.segment = col!(segment);
+        g.footprint = row!(footprint);
         g.winding = col!(winding);
         g.speed_loss = col!(speed_loss);
         g.split = q(0.00035) * g.spring[0];
         g.exchange = col!(exchange);
+        g.differential = col!(differential);
         g.pan = col!(side.pan);
         g.ret = col!(side.return_gain);
         g.sx = row!(side.x);
@@ -165,6 +206,10 @@ impl Group {
             b.x = from_fn(|j| self.x[j].0[i]);
             b.delta = from_fn(|j| self.v[j].0[i]);
             b.previous = self.previous.0[i];
+            b.transverse = [self.tx.0[i], self.tv.0[i]];
+            b.fourth = [self.fx.0[i], self.fv.0[i]];
+            b.partner_x = from_fn(|j| self.partner_x[j].0[i]);
+            b.partner_v = from_fn(|j| self.partner_v[j].0[i]);
             b.impulse = 0.;
             b.side.x = from_fn(|j| self.sx[j].0[i]);
             b.side.v = from_fn(|j| self.sv[j].0[i]);
@@ -212,6 +257,40 @@ impl Group {
                 force[j] += self.project[i][j] * reaction.0[i];
             }
         }
+        if self.junction.0.iter().any(|v| *v != 0.) {
+            let slip = self.junction * (self.v[2] - self.tv);
+            self.v[2] = self.v[2] - slip;
+            let a = q(-1.) * self.tg * self.tx;
+            let drag = self.td + self.speed_loss * self.pad[2];
+            let next = self.tv + slip;
+            self.tv = next + (a - drag * (next + q(0.5) * a));
+            self.tx = self.tx + self.tv;
+        }
+        let mut extra = [q(0.); 3];
+        if self.resistance[0].0.iter().any(|v| *v > 0.) {
+            for (j, out) in extra.iter_mut().enumerate() {
+                let x = self.partner_x[j];
+                let v = self.partner_v[j];
+                let slip = self.resistance[j] * (self.v[j + 3] - v);
+                self.v[j + 3] = self.v[j + 3] - slip;
+                let next = v + slip / q(2.0);
+                let a = q(-1.) * self.partner_g[j] * x;
+                let drag = self.partner_d[j] + self.speed_loss * self.pad[j + 3];
+                let v = next + (a - drag * (next + q(0.5) * a));
+                self.partner_x[j] = x + v;
+                self.partner_v[j] = v;
+                *out = v * q(-0.1);
+            }
+        }
+        if self.link.0.iter().any(|v| *v != 0.) {
+            let slip = self.link * (self.v[3] - self.fv);
+            self.v[3] = self.v[3] - slip;
+            let a = q(-1.) * self.fg * self.fx;
+            let drag = self.fd + self.speed_loss * self.pad[3];
+            let next = self.fv + slip;
+            self.fv = next + (a - drag * (next + q(0.5) * a));
+            self.fx = self.fx + self.fv;
+        }
         let base = (self.v[0] + self.v[K]) * q(0.5);
         let mut velocity =
             q(0.5) * (self.v[0] + self.v[K] - self.second * (self.v[1] + self.v[K + 1]));
@@ -230,9 +309,28 @@ impl Group {
         if key < 73 {
             direct = direct
                 + self.lobe
-                    * (self.v[2] - q(0.84) * self.v[3] + q(0.64) * self.v[4] - q(0.45) * self.v[5]);
+                    * (self.aperture * self.v[2]
+                        - q(0.84) * (self.v[3] + q(0.45) * self.fv + extra[0])
+                        + q(0.64) * (self.v[4] + extra[1])
+                        - q(0.45) * (self.v[5] + extra[2]));
         } else {
             debug_assert!(self.lobe.0.iter().all(|&a| a == 0.));
+        }
+        if self.slope.0.iter().any(|v| *v != 0.) {
+            direct = direct
+                + self.radiation
+                    * self.slope
+                    * (self.v[0] - self.v[K] - self.second * (self.v[1] - self.v[K + 1]));
+        }
+        if self.segment.0.iter().any(|x| *x != 0.) {
+            let v = &self.v;
+            direct = direct
+                + self.segment
+                    * (self.footprint[0] * (v[4] - v[5])
+                        + self.footprint[1] * (v[6] - v[7])
+                        + self.footprint[2] * (v[8] - v[9])
+                        + self.footprint[3] * (v[10] - v[11])
+                        + self.footprint[4] * (v[12] - v[13]));
         }
         if key < 49 && self.winding.0.iter().any(|x| *x != 0.) {
             let v = &self.v;
@@ -256,6 +354,9 @@ impl Group {
         }
         self.v[0] = self.v[0] - split;
         self.v[K] = self.v[K] + split;
+        let diff = self.differential * (self.v[0] - self.v[K]);
+        self.v[0] = self.v[0] - diff;
+        self.v[K] = self.v[K] + diff;
         let slip = self.exchange * (self.v[1] - self.v[K + 1]);
         self.v[1] = self.v[1] - slip;
         self.v[K + 1] = self.v[K + 1] + slip;

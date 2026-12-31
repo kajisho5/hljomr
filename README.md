@@ -6,6 +6,14 @@ HLJOMR is an open-source project that explores how musical instruments make soun
 
 The collection covers **100 instruments**. The grand piano and violin have dedicated engines. The other 98 are early models that play one note at a time. They generate sound without a library of instrument recordings.
 
+## Play the grand piano
+
+Download [Nocturne Response 0.1.0](https://github.com/kajisho5/hljomr/releases/tag/nocturne-response-v0.1.0) for Windows, macOS or Linux. Compare Stage and Player to hear what early reflections add. The [Mac signing notes](instruments/piano/nocturne-response/MAC-SIGNING.md) distinguish the public download from the notarized 0.2.0 research build.
+
+## Cite the research
+
+Use the [100-instrument citation index](docs/disclosure/I-067/instruments.md) to find the ID, code and measurements for each model. [Piano experiments 1762–1891](docs/disclosure/I-067/) cover the released plugin, research builds and the independent Grand model. The [Nocturne Response 0.1.0 DOI](https://doi.org/10.5281/zenodo.25822864) identifies that plugin revision only.
+
 ## Hear the difference
 
 Try a flute and a clarinet playing the same middle C. Listen for the breath at the start of the flute note and the stronger odd harmonics in the clarinet.

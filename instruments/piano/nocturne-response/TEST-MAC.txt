@@ -1,0 +1,12 @@
+Nocturne Response 0.2.0  /  macOS Universal  /  研究用
+
+既存の正式版 0.1.0 と同じプラグインIDを使います。運用中の音源を上書きしないでください。
+このディスクイメージは検証用です。既存の自動更新を変更しません。
+テスト専用のユーザー環境で DAW を閉じ、必要な形式だけを次の場所にコピーします。
+
+VST3     ~/Library/Audio/Plug-Ins/VST3/
+CLAP     ~/Library/Audio/Plug-Ins/CLAP/
+AU       ~/Library/Audio/Plug-Ins/Components/
+
+試験後は今回追加したプラグインだけを取り外してください。研究版では更新の自動登録を行わないでください。
+Grand のオフライン実験はこの音源に含まれません。出典は SOURCE.txt のコミットです。

@@ -1,0 +1,84 @@
+[plugin]
+id = "local.nocturne.study"
+name = "Nocturne Study"
+version = "0.1.0"
+summary = "88鍵の連成、ハンマーと響板を演奏時に計算するピアノ"
+features = ["synthesizer"]
+[maker]
+name = "Nocturne Research"
+code = "NctR"
+[formats]
+build = ["vst3"]
+[frame]
+output = true
+
+[[param]]
+id = "felt"
+name = "Felt"
+help = "次の打鍵から、ハンマーのフェルトを柔らかく、または硬くします。"
+min = -100
+max = 100
+default = 0
+unit = "%"
+[[param]]
+id = "wear"
+name = "String wear"
+help = "高い部分音ほど早く減衰します。設定変更後も弦の振動は保ちます。"
+min = 0
+max = 100
+default = 0
+unit = "%"
+smooth_ms = 0
+[[param]]
+id = "action"
+name = "Mechanism"
+help = "鍵の底付き、ダンパーとペダルが戻る音の大きさです。"
+min = 0
+max = 100
+default = 25
+unit = "%"
+[[param]]
+id = "pitch"
+name = "A4"
+help = "基準音を切り替えます。変更時には音源を再準備します。"
+steps = ["440 Hz","442 Hz"]
+default = "440 Hz"
+restart = true
+automate = false
+[[param]]
+id = "soft"
+name = "Soft pedal"
+help = "踏み込むと次の打鍵からハンマーの力が弱まります。"
+min = 0
+max = 100
+default = 0
+unit = "%"
+[[param]]
+id = "hold"
+name = "Sostenuto"
+help = "オンにした時に押されていた鍵だけを保ちます。"
+steps = ["Off","On"]
+default = "Off"
+[[param]]
+id = "capsule"
+name = "Microphone"
+help = "振動板の固有振動と損失を選びます。Direct は原音です。"
+steps = ["Direct","Condenser","Dynamic","Ribbon"]
+default = "Direct"
+[[param]]
+id = "drive"
+name = "Preamp"
+help = "前置増幅段の非線形性を増やします。ゼロで素通しです。"
+min = 0
+max = 100
+default = 0
+unit = "%"
+
+[[param]]
+id = "voicing"
+name = "Voicing"
+help = "再準備時に整音を切り替えます。Release は離鍵、Touch は強弱と倍音も変更。Room はさらに初期反射を追加。Balance は Touch の低中域と強打を再調整。"
+steps = ["Original","Even","Refined","Release","Touch","Room","Balance"]
+default = "Touch"
+restart = true
+automate = false

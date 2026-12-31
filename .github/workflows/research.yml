@@ -30,6 +30,7 @@ jobs:
       - name: Verify historical manifests and reproduce the instrument index
         run: |
           python3 tools/evidence_index.py | cmp - docs/disclosure/I-058/instruments.md
+          python3 tools/catalog.py | cmp - docs/disclosure/I-067/instruments.md
           mkdir "$RUNNER_TEMP/evidence"
           python3 tools/disclosure.py audit > "$RUNNER_TEMP/evidence/history.json"
           cp docs/disclosure/I-*.sha256 "$RUNNER_TEMP/evidence/"
