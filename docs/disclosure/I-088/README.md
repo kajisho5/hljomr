@@ -190,7 +190,7 @@ The nominal values are 22.1 N and 3.09 ms at C2, 21.3 N and 2.20 ms at C4, and 3
 
 ### 4.2 Release time and body mobility
 
-The relative power above 2 kHz was almost independent of release time below 0.2 ms (Figure 3a). At the plucking position of 0.154, it fell from −37.4 dB at 0.02 ms to −39.4 dB at 0.2 ms, −50.6 dB at 0.5 ms and −79.1 dB at 2 ms. In the 63 simulations with surface contact, the bridge force had decayed by 0.9 s to at most 14% of its root-mean-square value at 0.1 s. No growth was observed.
+The relative power above 2 kHz was almost independent of release time below 0.2 ms (Figure 3a). At the plucking position of 0.154, it fell from −37.4 dB at 0.02 ms to −39.4 dB at 0.2 ms, −50.6 dB at 0.5 ms and −79.1 dB at 2 ms. Of the 63 stability simulations, 7 had no contact: at the clearance of 0.3 mm and 0.5 N, the string did not reach the surface at any sampling rate. In the 56 simulations with contact, the bridge force had decayed by 0.9 s to at most 14% of its root-mean-square value at 0.1 s. No growth was observed.
 
 <img src="figures/body.en.svg" width="860" alt="Left: power above 2 kHz against release time for five plucking points, level up to 0.2 ms and then falling. Right: mobility of a banjo and a classical guitar against frequency. The banjo is higher on average from 200 Hz to 3 kHz.">
 
@@ -288,9 +288,10 @@ Bibliographic data were checked against Crossref and OpenAlex. Of the journal an
 
 ## About this record
 
-This paper restates [I-086](../I-086/) and [I-087](../I-087/) in the form of a scientific article. The sound has not changed. Review against the source code led to one new calculation and six corrections to I-087.
+This paper restates [I-086](../I-086/) and [I-087](../I-087/) in the form of a scientific article. The sound has not changed. Review against the source code led to one new calculation and seven corrections to I-087.
 
 - **Hammer mass.** In I-087 the shank mass changed together with the hammer mass. Here the two are separated. [contacts.csv](contacts.csv) holds 315 blows, of which 180 reproduce I-087. It also counts how often the force and the felt compression return to zero during contact, and shows what the starting bend of the shank contributes.
+- **Buzz runs.** I-087 tested 63 buzz settings for growth. In 7 of them the string never reached the surface, so 56 had contact.
 - **Bow map.** I-087 did not say that its map leaves out the random unevenness of the grip.
 - **No slip.** The dots marked “No slip” in the I-087 map also include strings that slide all the time, which happens with a fast and very light bow.
 - **Uneven grip.** I-087 called it slow and up to about 30%. It is noise up to about 4 kHz, and its typical size is 3 to 5%.
