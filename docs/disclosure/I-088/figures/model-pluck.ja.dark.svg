@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 276" width="400" height="276" fill="none" color="#eceef1" style="--alarm:#ff522e" font-family="Geist,'Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic UI',sans-serif" role="img">
+<title>はじく弦から胴へ</title>
+<style>@keyframes go{to{offset-distance:100%}}.go{offset-rotate:0deg;animation:go linear infinite}@media(prefers-reduced-motion:reduce){.go{display:none}}</style>
+<defs>
+</defs>
+<path d="M30 90L300 60L370 90" stroke="currentColor" stroke-width="6.5"/>
+<path d="M30 90H370" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.3"/>
+<rect x="16" y="78" width="14" height="34" fill="currentColor"/>
+<path d="M370 90L358 122H382Z" stroke="currentColor" stroke-width="1.2"/>
+<path d="M300 54L292 20H308Z" stroke="currentColor" stroke-width="1.2"/>
+<text x="284" y="30" font-size="15" font-weight="600" text-anchor="end" fill="currentColor">指・撥</text>
+<text x="284" y="49" font-size="13" font-weight="400" text-anchor="end" fill="currentColor" fill-opacity="0.6">リリース時間をもつ力</text>
+<path d="M44 92V104H64V92" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.9"/>
+<text x="44" y="126" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">面との接触（さわり）</text>
+<text x="44" y="145" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">片側接触、1点</text>
+<path d="M250 122H390V134H250Z" stroke="currentColor" stroke-width="1.2"/>
+<text x="250" y="156" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">胴</text>
+<text x="250" y="175" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">低次モードは個別、</text>
+<text x="250" y="193" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">高次モードは統計的</text>
+<path d="M384 134V220A14 14 0 0 1 370 234H44" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
+<circle cx="44" cy="234" r="5" fill="currentColor"/>
+<text x="44" y="216" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">共鳴弦</text>
+<text x="44" y="258" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">駒を介して励振（一方向）</text>
+<circle class="go" r="4" fill="currentColor" style="offset-path:path('M30 90L300 60L370 90V122H384V220A14 14 0 0 1 370 234H44');animation-duration:6s;animation-delay:-0s"/>
+</svg>
