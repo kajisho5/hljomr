@@ -210,7 +210,7 @@ The single-slip region narrowed as the bow approached the bridge and, in these s
 
 <img src="figures/map.en.svg" width="860" alt="Six maps of relative bow force against bow speed and bow position for violin D4, violin E5 and cello C2. Blue squares mark single slip, mostly between 0.3 and 0.5 of the limit.">
 
-**Figure 5.** Oscillation regimes of the bowed string. (a–c) Bow force against bow speed at $`\beta=0.12`$. (d–f) Bow force against bow position at $`v_b=0.15`$ m/s. The grey band marks $`0.3\le\ell\le0.5`$. The green line is the setting used in the synthesizer from soft to loud, excluding the increase at the start of a stroke.
+**Figure 5.** Oscillation regimes of the bowed string. (a–c) Bow force against bow speed at $`\beta=0.12`$. (d–f) Bow force against bow position at $`v_b=0.15`$ m/s. The grey band marks $`0.3\le\ell\le0.5`$. The green line is the setting used in the synthesizer from soft to loud, excluding the increase at the start of a stroke. It is drawn at $`\beta=0.12`$, whereas the synthesizer moves the bow from $`\beta=0.13`$ to 0.10 (violin) or 0.095 (cello) with increasing loudness.
 
 **Table 3.** Number of single-slip conditions for the seven bow speeds between 0.06 and 0.24 m/s at $`\beta=0.12`$.
 
@@ -222,7 +222,7 @@ The single-slip region narrowed as the bow approached the bridge and, in these s
 | 0.5–0.8 | 1/14 | 2/14 | 6/14 |
 | > 0.8 | 0/42 | 0/42 | 1/42 |
 
-The force used by the synthesizer for the violin lies between $`\ell=0.53`$ and 0.78, above the most reliable range. For the cello it lies between 0.38 and 0.55, within or close to it. This range includes the lower limit of 0.05 m/s described in Section 2.4, which raises $`\ell`$ to 0.46 at the softest level.
+The force used by the synthesizer for the violin lies between $`\ell=0.53`$ and 0.78, above the most reliable range. For the cello it lies between 0.38 and 0.55, within or close to it. This range includes the lower limit of 0.05 m/s described in Section 2.4, which raises $`\ell`$ to 0.46 at the softest level. These comparisons apply to $`\beta=0.12`$. In loud playing the synthesizer bows closer to the bridge, where the single-slip region is narrower. On the cello at 0.15 m/s, single slip occurred at 4 of 20 relative forces at $`\beta=0.123`$, but only at $`\ell=0.39`$ at $`\beta=0.093`$. The loud cello setting, with $`\ell=0.55`$ and $`\beta=0.095`$, therefore probably lies outside the single-slip region.
 
 ### 4.4 Complete instruments
 
@@ -295,7 +295,7 @@ This paper restates [I-086](../I-086/) and [I-087](../I-087/) in the form of a s
 - **Bow map.** I-087 did not say that its map leaves out the random unevenness of the grip.
 - **No slip.** The dots marked “No slip” in the I-087 map also include strings that slide all the time, which happens with a fast and very light bow.
 - **Uneven grip.** I-087 called it slow and up to about 30%. It is noise up to about 4 kHz, and its typical size is 3 to 5%.
-- **Cello setting.** The green line in the I-087 map leaves out a lower limit of 0.05 m/s on the bow speed used to set the force. The softest cello notes are played at 0.46 of the limit, not 0.36.
+- **Cello setting.** The green line in the I-087 map leaves out a lower limit of 0.05 m/s on the bow speed used to set the force. The softest cello notes are played at 0.46 of the limit, not 0.36. The line is also drawn at one bow position, while the synthesizer bows closer to the bridge in loud playing. Loud cello notes therefore probably leave the blue region, although I-087 said that they stay in or near it.
 - **Body.** I-087 said that one number sets how strongly a wooden or skin body takes energy. The listed modes, spacing, losses and bridge-foot mass differ as well.
 
 ```sh
