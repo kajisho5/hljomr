@@ -113,13 +113,14 @@ jobs:
         crate:
           - shared/keisan-pluck
           - shared/keisan-bow
+          - shared/keisan-strike
           - instruments/piano/keisan-grand-strike/engine
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
       - run: cargo fmt --check --manifest-path ${{ matrix.crate }}/Cargo.toml
-      - name: Test the prototypes from I-086
+      - name: Test the prototypes from I-086 and I-091
         run: cargo test --release --locked --offline --manifest-path ${{ matrix.crate }}/Cargo.toml
   voices:
     runs-on: ubuntu-latest

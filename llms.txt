@@ -19,6 +19,7 @@ Base URL: https://raw.githubusercontent.com/kajisho5/hljomr/main/
 ## How the models work
 
 - [Koto calculated from its dimensions](docs/disclosure/I-083/README.md): strings, movable bridges, wooden body and pressing hand, with measurements and limits
+- [Struck instruments from their dimensions](docs/disclosure/I-091/README.md): drums, bars, cymbals, steelpan and electric piano; contact force solved at the middle of the step, air load, shell air, plate stretch, with equations, limits and other ways to build them
 - [Predictions before listening](docs/disclosure/I-090/README.md): which version of 28 pairs the measurements favour, and how to test it with listeners
 - [Checks of the contact models against published measurements](docs/disclosure/I-089/README.md): level of every key, piano decay and brightness, regular bowing, with the corrections and what did not improve
 - [Paper on contact models for struck, plucked and bowed strings](docs/disclosure/I-088/README.md): formulation, parameter sensitivity, limitations and references in article form

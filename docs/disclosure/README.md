@@ -6,6 +6,7 @@ How can you check what a model did at a particular point in its development? Eac
 
 | Study | What it contains | Public record |
 | --- | --- | --- |
+| I-091 | [33 struck instruments calculated from their dimensions and from the blow](I-091/) · [Every key](I-091/keys.csv) · [Force of a blow](I-091/contact.csv) · [Predictions](I-091/predictions.csv) | [Manifest](I-091.sha256) |
 | I-090 | [Which version will a listener prefer? Predictions made before listening](I-090/) · [28 pairs](I-090/predictions.csv) | [Manifest](I-090.sha256) |
 | I-089 | [I-086 instruments checked against published measurements and corrected](I-089/) · [Bowed notes](I-089/bows.csv) · [Piano keys](I-089/piano_keys.csv) · [Levels](I-089/levels.csv) | [Manifest](I-089.sha256) |
 | I-088 | [Paper: real-time contact models for struck, plucked and bowed strings](I-088/) · [PDF](I-088/paper.en.pdf) · [Hammer contacts](I-088/contacts.csv) | [Manifest](I-088.sha256) |

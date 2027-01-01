@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 490" width="400" height="490" fill="none" color="#111317" style="--alarm:#ed3b17" font-family="Geist,'Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic UI',sans-serif" role="img">
+<title>叩く楽器の計算のしくみ</title>
+<style>@keyframes go{to{offset-distance:100%}}.go{offset-rotate:0deg;animation:go linear infinite}@media(prefers-reduced-motion:reduce){.go{display:none}}</style>
+<defs>
+</defs>
+<path d="M36 44V196V450" stroke="currentColor" stroke-width="6.5"/>
+<path d="M36 196H200A14 14 0 0 1 214 210V276A14 14 0 0 1 200 290H36" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
+<path d="M36 316H372A14 14 0 0 0 386 302V58A14 14 0 0 0 372 44H36" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
+<circle cx="36" cy="70" r="7.5" fill="currentColor"/>
+<text x="62" y="75" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">ばち・マレット・手</text>
+<text x="62" y="94" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">重さと速さで、当たり方が決まる</text>
+<circle cx="36" cy="140" r="7.5" fill="currentColor"/>
+<text x="62" y="145" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">面</text>
+<text x="62" y="164" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">寸法から求めた6〜320通りの揺れ方</text>
+<circle cx="36" cy="238" r="7.5" fill="currentColor"/>
+<text x="62" y="243" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">ゆるい物</text>
+<text x="62" y="262" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">響き線、鈴</text>
+<circle cx="214" cy="238" r="7.5" fill="currentColor"/>
+<text x="240" y="243" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">伸び</text>
+<text x="240" y="262" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">皮、金属の板</text>
+<circle cx="36" cy="354" r="7.5" fill="currentColor"/>
+<text x="62" y="359" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">空気</text>
+<text x="62" y="378" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">太鼓は、皮のすべての場所から届く分を足す</text>
+<circle cx="36" cy="424" r="7.5" fill="currentColor"/>
+<text x="62" y="429" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">左右の耳</text>
+<text x="62" y="448" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">その後で、部屋の響き</text>
+<text x="372" y="338" font-size="13" font-weight="400" text-anchor="end" fill="currentColor" fill-opacity="0.6">触れている間は、面が押し返す</text>
+<circle class="go" r="5" fill="currentColor" style="offset-path:path('M36 44V196V450');animation-duration:6s;animation-delay:-0s"/>
+<circle class="go" r="3.5" fill="currentColor" style="offset-path:path('M36 196H200A14 14 0 0 1 214 210V276A14 14 0 0 1 200 290H36');animation-duration:4s;animation-delay:-1s"/>
+<circle class="go" r="3.5" fill="currentColor" style="offset-path:path('M36 316H372A14 14 0 0 0 386 302V58A14 14 0 0 0 372 44H36');animation-duration:7s;animation-delay:-0s"/>
+</svg>

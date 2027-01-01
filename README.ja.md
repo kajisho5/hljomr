@@ -154,7 +154,7 @@ F = \max\left(0,\; K\left[\delta^{\,p} + \tau_f\,\frac{d(\delta^{\,p})}{dt}\righ
 | バージョン | 楽器の数 | 状態 |
 | --- | --- | --- |
 | 弾けるモデル：[ピアノ](docs/disclosure/I-076/)、[ほかの99種類](docs/disclosure/I-077/)、[箏](docs/disclosure/I-083/) | 100 | Webページとプラグインで鳴る音 |
-| [接触から計算するモデル](docs/disclosure/I-089/README.ja.md)：[ピアノ](instruments/piano/keisan-grand-strike/engine/)、[はじく弦](shared/keisan-pluck/)、[弓](shared/keisan-bow/) | 21 | 実験中。人が聴き比べて選んだ後にだけ、上のモデルと入れ替える |
+| [接触から計算するモデル](docs/disclosure/I-089/README.ja.md)：[ピアノ](instruments/piano/keisan-grand-strike/engine/)、[はじく弦](shared/keisan-pluck/)、[弓](shared/keisan-bow/)、[太鼓・鍵盤打楽器・シンバルなど](docs/disclosure/I-091/README.ja.md) | 54 | 実験中。人が聴き比べて選んだ後にだけ、上のモデルと入れ替える |
 | [単音モデル](shared/voices/README.ja.md)と[バイオリン](instruments/violin/README.ja.md) | 99 | 以前の研究。楽器の中の相互作用を、1音ずつ計算する |
 | [ピアノの研究用エンジン](docs/PIANO-NOTES.ja.md) | 1 | 以前の研究。音色、調律、マイク、処理時間を扱う |
 
@@ -222,6 +222,7 @@ cd shared/keisan && cargo test --release --locked
 読み始めるなら：
 
 - [I-087](docs/disclosure/I-087/README.ja.md)：叩く弦・はじく弦・弓の弦の式
+- [I-091](docs/disclosure/I-091/README.ja.md)：太鼓、棒、シンバル、スチールパン、エレクトリックピアノの式
 - [I-089](docs/disclosure/I-089/README.ja.md)：測定で見つかった間違いと、その直し方
 - [I-077](docs/disclosure/I-077/)：99種類が1つのエンジンを使うしくみ
 - [I-074](docs/disclosure/I-074/)と[I-075](docs/disclosure/I-075/)：全100種類の実験的な設計と実装計画
