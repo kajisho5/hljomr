@@ -22,6 +22,8 @@
 | A free reed kept sounding after the breath had stopped | The pressure that the displaced air makes within one step now also acts on the tongue. Before, only the flow felt it, and together they made energy | melodica key 53 at full strength: constant for 11 s | silent within 2.5 s, tested |
 | Some double reed keys got a tube without a resonance at their pitch | If the register hole moves the resonance out of the window, the next one above is used | oboe key 83: 18 % away; oboe d'amore keys 76 to 79: 15 to 32 % | every key within 3 %, tested |
 | One key that did not play handed its way of blowing to the next | The search goes on from the last key that played, and also looks around the starting values | contrabassoon 92 of 128 strengths right, cor anglais 95 of 120 | @@CHAIN |
+| @@CHAIN |
+| Noise that rings in the tube counted as a note | The wave must repeat its own shape: correlation over about 8 ms above 0.9. The search also checks the pitch more slowly, 32 periods instead of a fixed 13 ms | 11 of 41 instruments had held notes that broke up in 3 or more of 15 tries; alto saxophone keys up to 59: 6 of 6 | @@HELD |
 
 Words used here: **Built** means that the code exists and its tests pass. **Run** means that we tried it and give the result. **Described** means that we did not build it.
 

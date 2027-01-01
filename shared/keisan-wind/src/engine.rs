@@ -935,7 +935,9 @@ fn plan(v: &mut Voice, m: &Make, t: &Tube, rate: f32, set: Set) {
     if set.ear && v.heard > 0.0 && v.age > 0.05 {
         let off = 1200.0 * (v.heard / (t.hz * (set.bend / 12.0).exp2())).log2() - v.off;
         if off.abs() < 120.0 {
-            v.fix = (v.fix - 0.05 * off.clamp(-30.0, 30.0)).clamp(-60.0, 60.0);
+            // 高さを聞き取るのに 8 周期ほどかかるので、その 4 倍ゆっくり直す。速すぎると行き過ぎて揺れる
+            let slow = (0.03 * t.hz * step).min(0.5);
+            v.fix = (v.fix - slow * off.clamp(-30.0, 30.0)).clamp(-60.0, 60.0);
         }
     }
     let cents = v.off + v.fix + m.vibrato.1 * shake + 2.0 * v.drift + 100.0 * set.bend;
@@ -978,6 +980,7 @@ pub struct Heard {
     pub level: f32,       // 大きさ（実効値）
     pub bright: f32,      // 倍音の重心（番号）
     pub sway: f32,        // 大きさの揺れ
+    pub same: f32,        // 波の形がどれだけくり返すか。1 なら完全に同じ形、0 なら雑音
     pub parts: [f32; 12], // 倍音 1〜12 の大きさ dB（同上）
     pub above: [f32; 2],  // 4 kHz と 8 kHz より上の大きさ dB（全体に対して）
     pub high: f32,        // 横穴のカットオフの 2 倍より上の大きさ dB（全体に対して）
@@ -985,7 +988,11 @@ pub struct Heard {
 impl Heard {
     /// 正しい高さで、ほかの共鳴に飛ばずに鳴っているか
     pub fn good(&self) -> bool {
-        self.cents.abs() < 15.0 && self.sub < -25.0 && self.first > -22.0 && self.sway < 0.15
+        self.cents.abs() < 15.0
+            && self.sub < -25.0
+            && self.first > -22.0
+            && self.sway < 0.15
+            && self.same > 0.9
     }
     /// 鳴り方のよさ。0〜1
     pub fn score(&self) -> f32 {
@@ -995,6 +1002,7 @@ impl Heard {
             * down(self.sway, 0.05, 0.3)
             * down(self.cents.abs(), 10.0, 60.0)
             * down(self.wait, 40.0, 400.0)
+            * down(1.0 - self.same, 0.04, 0.3)
     }
 }
 /// 1 音を鳴らして聞く。揺らさず、耳で直さない
@@ -1062,6 +1070,30 @@ fn try_note(m: &Make, t: &Tube, rate: f32, force: f32, dice: u32) -> Heard {
     };
     let cents = if rough.abs() > 80.0 { rough } else { fine };
     let power: f32 = parts.iter().map(|x| x * x).sum();
+    // 何周期か後の波と重ねて、同じ形がくり返しているかを見る
+    let same = {
+        let x = &all[from..];
+        let period = rate / t.hz;
+        let lag = period * (400.0 / period).ceil();
+        let like = |lag: usize| {
+            let (mut both, mut a, mut b) = (0.0f32, 1.0e-20f32, 1.0e-20f32);
+            for (x, y) in x[lag..].iter().zip(x) {
+                both += x * y;
+                a += x * x;
+                b += y * y;
+            }
+            both / (a * b).sqrt()
+        };
+        let all: Vec<f32> = ((lag * 0.985) as usize..=(lag * 1.015) as usize + 1)
+            .map(like)
+            .collect();
+        // 高い音では 1 周期が数サンプルしかないので、山の頂上をサンプルの間からも求める
+        all.windows(3)
+            .filter(|w| w[1] >= w[0] && w[1] >= w[2])
+            .map(|w| w[1] + 0.125 * (w[0] - w[2]).powi(2) / (2.0 * w[1] - w[0] - w[2]).max(1.0e-9))
+            .fold(0.0, f32::max)
+            .min(1.0)
+    };
     // 大きさの揺れは、1 周期より短くは区切らない
     let slot = (rate / t.hz * (t.hz / 200.0).ceil()) as usize;
     let size: Vec<f32> = all
@@ -1087,6 +1119,7 @@ fn try_note(m: &Make, t: &Tube, rate: f32, force: f32, dice: u32) -> Heard {
             .sum::<f32>()
             / power.max(1.0e-20),
         sway: sway / mean.max(1.0e-12),
+        same,
         above: [4000.0, 8000.0].map(|cut| above(&all[from..], cut, rate)),
         high: {
             let cut = if let Shape::Holes { cut, .. } = m.shape {

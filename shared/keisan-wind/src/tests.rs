@@ -282,3 +282,34 @@ fn a_repeat_does_not_cut() {
         assert!(size(&after) > 0.3 * size(&before[40_000..]), "{}", m.name);
     }
 }
+
+/// のばした音が、揺らしたり高さを直したりしても、同じ形の波をくり返す。雑音が管で響いているだけの音を、鳴ったと数えない
+#[test]
+fn held_notes_repeat() {
+    let all = std::sync::Mutex::new((0, Vec::new()));
+    each(|m| {
+        let mut p = Player::new(m, 48_000.0);
+        for key in p.keys().into_iter().step_by(4) {
+            p.reset();
+            p.room = 0.0;
+            p.on(key, 0.6);
+            let x = sound(&mut p, 1.5, 48_000.0, &[32]);
+            let x = &x[33_600..];
+            let period = 48_000.0 / (440.0 * ((f32::from(key) - 69.0) / 12.0).exp2());
+            let lag = period * (400.0 / period).ceil();
+            let best = ((lag * 0.97) as usize..(lag * 1.03) as usize + 1)
+                .map(|lag| {
+                    let both: f32 = x[lag..].iter().zip(x).map(|(a, b)| a * b).sum();
+                    both / (size(&x[lag..]) * size(&x[..x.len() - lag])) / (x.len() - lag) as f32
+                })
+                .fold(0.0, f32::max);
+            let mut all = all.lock().unwrap();
+            all.0 += 1;
+            if best < 0.85 {
+                all.1.push(format!("{} {key} {best:.2}", m.name));
+            }
+        }
+    });
+    let (count, bad) = all.into_inner().unwrap();
+    assert!(bad.len() * 50 <= count, "{} / {count} {bad:?}", bad.len());
+}
