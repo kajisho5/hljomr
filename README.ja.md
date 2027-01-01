@@ -8,7 +8,7 @@
 
 [100種類の楽器と設計案](instruments/README.ja.md) · [9つの編成例](ensembles/README.ja.md) · [計算式と比較手順](docs/acoustics/) · [設計資料の公開履歴](docs/disclosure/)
 
-[100楽器の個別DOI一覧](docs/disclosure/I-073/) · [CSV](docs/disclosure/I-073/instruments.csv) · [BibTeX](docs/disclosure/I-073/instruments.bib) · [全体のDOI](https://doi.org/10.5281/zenodo.25823373) · [ピアノ物理モデルのDOI](https://doi.org/10.5281/zenodo.25824796)
+[全体のDOI](https://doi.org/10.5281/zenodo.25855448) · [以前のモデルの個別DOI一覧](docs/disclosure/I-073/) · [CSV](docs/disclosure/I-073/instruments.csv) · [BibTeX](docs/disclosure/I-073/instruments.bib) · [以前のモデル全体のDOI](https://doi.org/10.5281/zenodo.25823373) · [ピアノ物理モデルのDOI](https://doi.org/10.5281/zenodo.25824796)
 
 [Nocturne Response 0.1.0 配布版](https://github.com/kajisho5/hljomr/releases/tag/nocturne-response-v0.1.0) · [配布版のDOI](https://doi.org/10.5281/zenodo.25822864) · [Mac署名・公証の対象](instruments/piano/nocturne-response/MAC-SIGNING.md) · [ピアノ実験1762〜1891](docs/disclosure/I-067/) · [100楽器の引用索引](docs/disclosure/I-067/instruments.md)
 

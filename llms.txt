@@ -28,6 +28,7 @@ Base URL: https://raw.githubusercontent.com/kajisho5/hljomr/main/
 ## Evidence and citation
 
 - [Research record](docs/disclosure/README.md): every study with its manifest and how to verify it
+- [DOI of the playable models](https://doi.org/10.5281/zenodo.25855448): all 100 instruments, archived on Zenodo as I-084
 - [DOI of each instrument, CSV](docs/disclosure/I-073/instruments.csv): archived earlier models
 - [Prior work, United States](docs/disclosure/I-074/prior-art.md) and [Japan](docs/disclosure/I-078/prior-art-jp.md): technical comparison with patents
 - [Citation file](CITATION.cff)
