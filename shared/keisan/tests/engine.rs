@@ -450,3 +450,19 @@ fn tail_covers_the_longest_ringing() {
         }
     }
 }
+/// 曲げてから弾くと、はじめから曲げた高さで鳴る。その間に音を計算していなくても変わらない
+#[test]
+fn a_koto_is_pressed_before_it_is_plucked() {
+    let i = BANK.iter().position(|(name, _)| *name == "koto").unwrap();
+    let play = |early: bool| {
+        let mut p = player(i, 48_000.0);
+        p.room = 0.0;
+        p.bend = 2.0;
+        if early {
+            run(&mut p, 32, 32);
+        }
+        p.on(62, 0.8, 1.0, 0);
+        run(&mut p, 2400, 32)
+    };
+    assert!(play(true) == play(false));
+}

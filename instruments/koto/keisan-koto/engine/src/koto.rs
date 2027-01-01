@@ -256,7 +256,8 @@ pub struct Koto {
     count: usize,
     awake: usize, // 最後に弦が鳴ってから、つられた音を計算する残りサンプル
     last: usize,  // 最後に弾いた弦
-    quiet: usize, // 全部を止める途中の残りサンプル
+    quiet: usize, // 全部を止める途中の残りサンプル。次の音を弾くと、途中でやめる
+    damp: usize,  // つられた弦を手で押さえている残りサンプル。次の音を弾いても続ける
     more: f32,    // いまの余韻の量で、減り方を標準から増やす割合
     /// 最後に弾いた弦の高さを動かす。半音。−2〜4 に収める
     pub bend: f32,
@@ -282,6 +283,7 @@ impl Default for Koto {
             awake: 0,
             last: 0,
             quiet: 0,
+            damp: 0,
             more: 0.0,
             bend: 0.0,
             room: 0.6,
@@ -358,7 +360,7 @@ impl Koto {
             .for_each(Body::reset);
         self.past.fill(0.0);
         self.slow = [0.0; 2];
-        (self.awake, self.quiet) = (0, 0);
+        (self.awake, self.quiet, self.damp) = (0, 0, 0);
     }
     /// 止める知らせを受けていない弦が、まだ鳴っているか
     pub fn busy(&self) -> bool {
@@ -375,6 +377,7 @@ impl Koto {
     pub fn hush(&mut self) {
         (KEYS.0..=KEYS.1).for_each(|key| self.cut(key));
         self.quiet = (0.3 * self.rate) as usize;
+        self.damp = (0.1 * self.rate) as usize;
     }
     /// いちばん長く残る揺れの減り方 1/s
     pub fn slowest(&self) -> f64 {
@@ -436,9 +439,12 @@ impl Koto {
             } else {
                 self.awake -= 1;
             }
-            let rest = if self.quiet > 0 {
+            if self.quiet > 0 {
                 near.fade(calmer);
                 after.fade(calmer);
+            }
+            let rest = if self.quiet > 0 || self.damp > 0 {
+                self.damp = self.damp.saturating_sub(1);
                 land
             } else {
                 1.0
@@ -842,5 +848,27 @@ mod tests {
         koto.hush();
         play(&mut koto, 0.31);
         assert!(play(&mut koto, 0.1).iter().all(|x| *x == 0.0));
+    }
+    /// 止める知らせのすぐ後に弾いても、前の曲でつられた弦の響きは残らない
+    #[test]
+    fn hushes_the_open_strings_under_a_new_note() {
+        // つられた弦の揺れの大きさ。before があれば、前の曲を鳴らして止めてから弾く
+        let steep = |before: bool, hush: bool| {
+            let mut koto = ready();
+            if before {
+                koto.on(50, 1.0);
+                play(&mut koto, 1.0);
+            }
+            if hush {
+                koto.hush();
+            }
+            koto.on(93, 0.02);
+            play(&mut koto, 0.2);
+            (0..48)
+                .map(|_| koto.open[4].right.next(0.0, 0.0, 0.0, 1.0).1)
+                .sum::<f32>()
+        };
+        let (fresh, kept, cut) = (steep(false, false), steep(true, false), steep(true, true));
+        assert!(cut < fresh + kept * 1.0e-3, "{fresh} {kept} {cut}");
     }
 }

@@ -184,7 +184,10 @@ impl Player {
                 self.choking = course.closed;
             }
             Some(Tone::Cycle(bank)) => bank.on(k, force),
-            Some(Tone::Koto(koto)) => koto.on(key, force),
+            Some(Tone::Koto(koto)) => {
+                koto.bend = self.bend; // 押してから弾く
+                koto.on(key, force);
+            }
             None => {}
         }
         self.ringing = self.after();

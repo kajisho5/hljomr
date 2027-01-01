@@ -59,6 +59,8 @@ A second review, after I-082 was published, found these. Each has a test that fa
 
 This needed three additions to the koto. Ring scales the loss of every string mode. A stop message damps the strings in about 20 ms and the body in 0.3 s. Reset returns to exactly the first state. A note off does nothing, because a koto has no dampers.
 
+A review of this connection found two faults, each now covered by a test that failed before. A note played straight after a pitch bend started at the old pitch. A note played straight after a stop message let the sympathetic strings keep ringing. The passage is unchanged by both corrections.
+
 The engine also computes eight modes at a time in the body and the strings. The output did not change by a single bit. On one shared server core the calculation of a 31-second passage fell from about 20% to 11% of real time. In the browser build it takes about 19%, against 10% for a crash cymbal. These are single runs, not a benchmark.
 
 ## What was measured
@@ -75,8 +77,8 @@ The partials, the classifier and their limits are described in I-082. The correl
 
 | Check | Result |
 | --- | --- |
-| Koto engine tests | 20 passed |
-| Shared tests over 99 instruments | 16 passed |
+| Koto engine tests | 21 passed |
+| Shared tests over 99 instruments | 17 passed |
 | VOLUND checks of the plugin | 12 passed, 0 failed, 11 not run |
 | Peak in a second host | 0.2494, the same after a reset |
 | Web page in Chromium | Plays on a desktop screen and on a screen the size of an iPhone 15 |
