@@ -2,7 +2,7 @@
 
 **HLJOMR · Defensive publication I-093 · 1 January 2027 (JST)**
 
-[日本語](README.ja.md) · [Program](../../../shared/keisan-wind/) · [Every key](keys.csv) · [Each instrument](instruments.csv) · [Input impedance](tubes.csv) · [Classifier scores](scores.csv) · [Predictions](predictions.csv) · [Manifest](../I-093.sha256) · [Verify the evidence](../#verify-the-publication-history)
+[日本語](README.ja.md) · [Program](../../../shared/keisan-wind/) · [Every key](keys.csv) · [Each instrument](instruments.csv) · [Input impedance](tubes.csv) · [Classifier scores](scores.csv) · [Predictions](predictions.csv) · [Measured partials of real instruments](measured.csv) · [Manifest](../I-093.sha256) · [Verify the evidence](../#verify-the-publication-history)
 
 **Prototype. Nobody had listened to it when this was written.** One person has since compared a draft of ten of these instruments with I-077: four of the seven choices went to the new model ([I-095](../I-095/)). [I-077](../I-077/) plays wind instruments from a repeated waveform with a fixed list of partials. Here the bore, holes and bell give the resonances of the air. A reed, the lips, a metal tongue or a jet of air lets the breath in, and the pressure of the tube acts back on it at every step. The partials are a result, not an input. The instruments on the website and in the plugins have not changed.
 
@@ -23,6 +23,7 @@
 | Some double reed keys got a tube without a resonance at their pitch | If the register hole moves the resonance out of the window, the next one above is used | oboe key 83: 18 % away; oboe d'amore keys 76 to 79: 15 to 32 % | every key within 3 %, tested |
 | One key that did not play handed its way of blowing to the next | The search goes on from the last key that played, and also looks around the starting values | contrabassoon 92 of 128 strengths right, cor anglais 95 of 120 | @@CHAIN |
 | @@CHAIN |
+| The example for the search was our own older model | Partials measured from recordings of 15 real instruments are the example for 30 instruments | tuba at G2, ff: the partials between 600 and 1,200 Hz lay 21 dB below the whole, in a recording 6 dB. A listener called it "like an electric bass" ([I-095](../I-095/)) | @@REAL |
 | Noise that rings in the tube counted as a note | The wave must repeat its own shape: correlation over about 8 ms above 0.9. The search also checks the pitch more slowly, 32 periods instead of a fixed 13 ms | 11 of 41 instruments had held notes that broke up in 3 or more of 15 tries; alto saxophone keys up to 59: 6 of 6 | @@HELD |
 
 Words used here: **Built** means that the code exists and its tests pass. **Run** means that we tried it and give the result. **Described** means that we did not build it.
@@ -146,9 +147,11 @@ $`y_0`$ is the position of the edge beside the middle of the jet. Without it, th
 
 ## Learning to play each key
 
-A tube with a reed can play several notes. Which one comes out depends on the breath and on the grip of the mouth. For every key the program tries 24 to 96 ways of blowing and keeps the best. A try consists of four strengths, and three more with another noise and 7 % more or less breath. The note must have the right pitch, must not contain a lower resonance, must be steady and must start within 0.4 s. The number of strengths for which this holds counts more than the tone. The search starts from the neighbouring key and prefers small changes. The result is four numbers per key in [`skills.rs`](../../../shared/keisan-wind/src/skills.rs): grip, breath, tuning and level. `measure.py examples` and then `keisan-wind NAME learn 24 --like FILE` prints them again.
+A tube with a reed can play several notes. Which one comes out depends on the breath and on the grip of the mouth. For every key the program tries 24 to 96 ways of blowing and keeps the best. A try consists of four strengths, and three more with another noise and 7 % more or less breath. The note must have the right pitch, must not contain a lower resonance, must be steady and must start within 0.4 s. The number of strengths for which this holds counts more than the tone. The search starts from the neighbouring key and prefers small changes. The result is four numbers per key in [`skills.rs`](../../../shared/keisan-wind/src/skills.rs): grip, breath, tuning and level. `measure.py examples`, `reference.py examples` and then `keisan-wind NAME learn 24 --like FILE` prints them again.
 
-The sizes of reed, lips, tongue and jet were searched in the same way, with a few keys per instrument. The partials of our own I-077 model served as an example to come close to: partials 1 to 12 at four strengths, and the energy above 4 and 8 kHz, which costs points only if it is more than 6 dB above the example. These examples are design values, not measurements.
+The sizes of reed, lips, tongue and jet were searched in the same way, with a few keys per instrument. The partials of our own I-077 model served as an example to come close to: partials 1 to 12 at four strengths, and the energy above 4 and 8 kHz, which costs points only if it is more than 6 dB above the example. Those examples were design values, and for some instruments they were wrong (see the table above).
+
+For 30 of the 41 instruments the example now comes from recordings of real instruments. The Electronic Music Studios of the University of Iowa offer single notes of 15 wind instruments at pp, mf and ff for any use without restrictions. [`reference.py`](reference.py) finds each note, reads off partials 1 to 12 and the energy above 4 and 8 kHz, and writes them to [measured.csv](measured.csv): 1,661 notes. pp, mf and ff stand for strengths 0.2, 0.45 and 0.95, and 0.7 lies between mf and ff. Three neighbouring notes are averaged so that the quirk of one note is not copied. Fifteen relatives without a recording, such as the sousaphone, take the values at the same place in the range of a near instrument. The other 11 keep the I-077 example: hichiriki, recorder, shakuhachi, shinobue, pipe organ and all free reeds. **The recordings are a ruler. No recording is in the program or in this repository, and no sound is made from one.** The recordings show one player, one instrument and one room each.
 
 | Family | Instruments | Resonances | Values used |
 | --- | --- | --- | --- |
@@ -214,7 +217,7 @@ Any of these parts can be used with the others, in any number of instruments, on
 ## Limits
 
 - One person has compared ten of these instruments, in a draft. A better number does not mean a better sound.
-- Sizes are design or searched values. We measured no real instrument.
+- Sizes are design or searched values. The partials of real instruments come from recordings by others. We measured no bore, reed or lip.
 - @@WEAK
 - There is no tongue stroke, flutter, growl, mute or key noise, and no mouth resonance of the player.
 - Only one note at a time sounds on tubes with one player. Organ, free reeds and sho play chords.
@@ -223,7 +226,9 @@ Any of these parts can be used with the others, in any number of instruments, on
 
 ## Sources
 
-We checked that these records exist and match their titles. We did not open the full papers, so the equations above are our own derivation from general textbook physics and not quotations.
+Recordings: L. Fritts, *Musical Instrument Samples*, Electronic Music Studios, University of Iowa, [theremin.music.uiowa.edu/MIS.html](https://theremin.music.uiowa.edu/MIS.html).
+
+For the papers below, we checked that these records exist and match their titles. We did not open the full papers, so the equations above are our own derivation from general textbook physics and not quotations.
 
 - M. E. McIntyre, R. T. Schumacher, J. Woodhouse, *On the oscillations of musical instruments*, J. Acoust. Soc. Am. 74, 1325–1345 (1983), [doi:10.1121/1.390157](https://doi.org/10.1121/1.390157)
 - D. H. Keefe, *Acoustical wave propagation in cylindrical ducts*, J. Acoust. Soc. Am. 75, 58–62 (1984), [doi:10.1121/1.390300](https://doi.org/10.1121/1.390300)
@@ -243,7 +248,9 @@ We checked that these records exist and match their titles. We did not open the 
 (cd shared/keisan && cargo build --release --locked)
 python3 docs/disclosure/I-093/measure.py                 # keys.csv, instruments.csv and tubes.csv
 python3 docs/disclosure/I-093/measure.py pieces OUT       # both models, same notes
-python3 docs/disclosure/I-093/measure.py examples EX      # partials of I-077
+python3 docs/disclosure/I-093/measure.py examples EX0     # partials of I-077
+python3 docs/disclosure/I-093/reference.py measure        # measured.csv, needs the network
+python3 docs/disclosure/I-093/reference.py examples EX0 EX   # examples from measured.csv
 shared/keisan-wind/target/release/keisan-wind clarinet learn 24 --like EX/clarinet.txt   # one row of skills.rs
 python3 docs/disclosure/I-093/figures.py charts docs/disclosure/I-093/figures
 python3 docs/disclosure/I-093/figures.py spectrograms OUT docs/disclosure/I-093/spectrograms
@@ -252,4 +259,4 @@ shared/keisan-wind/target/release/keisan-wind clarinet slurs   # slurs that end 
 
 The tests check the textbook ratios of closed and open cylinders and of a cone, the resonance fit, block length, full-strength notes on every key, silence after release, reset, free reeds without breath, pitch, slurs, the resonance of every key, two sample rates and repeated notes. To undo this study, revert its commit. No released instrument uses this program.
 
-Code: Apache-2.0. No recordings, samples or trained models were used to make the sound.
+Code: Apache-2.0. No recordings, samples or trained models are used to make the sound. Recordings served only to measure the partials in measured.csv.
