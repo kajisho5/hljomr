@@ -2,7 +2,7 @@
 
 **HLJOMR · Defensive publication I-087 · 1 January 2027 JST**
 
-[日本語の要約](README.ja.md) · [Sweep program](sweep/src/main.rs) · [Bow map](bow_map.csv) · [Hammer sweep](hammer_sweep.csv) · [Spectrogram bands](bands.csv) · [Manifest](../I-087.sha256) · [Verify the evidence](../#verify-the-publication-history)
+[日本語](README.ja.md) · [Sweep program](sweep/src/main.rs) · [Bow map](bow_map.csv) · [Hammer sweep](hammer_sweep.csv) · [Spectrogram bands](bands.csv) · [Manifest](../I-087.sha256) · [Verify the evidence](../#verify-the-publication-history)
 
 [I-086](../I-086/) published three programs that calculate a piano, 14 plucked instruments and 6 bowed instruments from the contact between a string and a hammer, a finger or a bow. Its text described them in words, and the equations were only in the code. This study adds what was missing:
 
@@ -110,7 +110,13 @@ Below about D4, the square of the string force, less its mean, also drives four 
 
 ### What the hammer does when the values change
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="figures/force.dark.svg"><img src="figures/force.light.svg" width="480" alt="Force on the string against time at middle C for blows at 0.8, 2 and 5 metres per second. The hard blow peaks at 59 newtons and ends first."></picture>
+<img src="figures/hammer-force.en.png" width="800" alt="Line chart of force in newtons against time in milliseconds at middle C. Hard blow: peak 59 N, contact 2.0 ms. Medium: 21 N, 2.2 ms. Soft: 8 N, 2.5 ms.">
+
+**How to read it.** The line shows how hard the hammer pushes the string at each moment. Its height is the force and its length is the time in contact. Dots mark the peaks.
+
+<img src="figures/hammer-sweep.en.png" width="800" alt="Dot chart of peak force and contact time when one value changes. Hammer mass has the widest range, then shank flexibility, felt stiffness and felt loss.">
+
+**How to read it.** Each row changes one value and keeps the rest. Each dot is one run. A wide row means that the value matters. The dashed line is the setting in I-086.
 
 We changed one value at a time, with the string at rest, at three keys and three speeds. This table is for middle C at 2 m/s.
 
@@ -178,9 +184,9 @@ F(t) = \frac{F_0}{2}\left(1 + \cos\frac{\pi t}{t_r}\right), \qquad 0 \le t < t_r
 \phi_m(x) = \sqrt{4\,\Delta f\,\bar Y}\;\sqrt2\cos(\kappa_m x + \theta_m)
 ```
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="figures/body.dark.svg"><img src="figures/body.light.svg" width="480" alt="Mobility against frequency. The skin of a banjo moves more easily than the wood of a guitar above about 400 hertz."></picture>
+<img src="figures/body.en.png" width="800" alt="Mobility of a banjo and a classical guitar body against frequency, both on logarithmic axes. Between 200 Hz and 3 kHz the banjo is higher on average. Below 200 Hz the guitar is higher.">
 
-The curves are drawn from S4 with the low modes in makes.rs.
+**How to read it.** A high point means that the body moves easily at that pitch, so it takes energy from the string quickly. The note is then loud and short. Between 200 Hz and 3 kHz the geometric mean is 0.015 for the banjo and 0.0055 for the guitar. Below 200 Hz the guitar moves more easily. These are $`\mathrm{Re}\,Y`$ from S4, calculated by the I-086 program below the fourth string. The data are in [body_mobility.csv](body_mobility.csv).
 
 **S5. Buzz.** A surface lies at distance $`g`$ below the string at $`x_b`$. It pushes only while the string is pressed into it. The stiffness $`k`$ is limited by what the string can give way in one sample, so the contact cannot overshoot.
 
@@ -197,6 +203,10 @@ T' = \frac{EA}{4}\sum_n\left(\frac{n\pi q_n}{L}\right)^2, \qquad \frac{\Delta\om
 ```
 
 ### What the pluck does when the values change
+
+<img src="figures/pluck-release.en.png" width="800" alt="Line chart of the share of sound above 2 kHz against release time. It is level up to 0.2 ms, then falls by about 40 dB at 2 ms.">
+
+**How to read it.** To the left the finger lets go suddenly, and to the right slowly. Lower means fewer high partials and a darker tone. The dashed lines are the release times of the I-086 classical guitar.
 
 These runs use the open G string of the classical guitar on a rigid bridge, plucked with 2 N at 0.154 of its length. At the sample rate of 48 kHz, 0.02 ms is a single step, so that column means an immediate release.
 
@@ -266,18 +276,15 @@ N = \ell\left(1 + 0.35\,e^{-t/50\,\mathrm{ms}}\right)N_\mathrm{max}, \qquad N_\m
 
 ### Where one slip per period is possible
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="figures/slip.dark.svg"><img src="figures/slip.light.svg" width="480" alt="Sliding speed under the bow on violin D4 at 0.15 metres per second. At 0.12 of the force limit the string slips several times per period. At 0.4 it slips once."></picture>
+<img src="figures/bow-motion.en.png" width="800" alt="Two line charts of sliding speed in metres per second against time in milliseconds on violin D4. At 0.4 of the force limit one large slip appears every 3.4 ms. At 0.12 a smaller slip appears between the large ones.">
 
-A normal tone slips once per period. We bowed three open strings on a rigid bridge, with steady speed and force, and without the ear, the hand or the vibrato. Each point is one of 1,920 runs.
+**How to read it.** At zero the bow holds the string and carries it along. Each hump is a slip. A normal tone slips once per period, which is 3.4 ms for D4. With a light bow a second, smaller slip appears between the large ones.
 
-<img src="figures/bow-map.png" width="960" alt="Six maps of bow force against bow speed and bow position for violin D4, violin E5 and cello C2. Black squares mark one even slip per period. They form a wedge: wide at low speed or far from the bridge, narrow at high speed or near the bridge. Plus signs fill the region below and above, minus signs the top.">
+ We bowed three open strings on a rigid bridge, with steady speed and force, and without the ear, the hand or the vibrato. Each point is one of 1,920 runs.
 
-| Mark | Meaning |
-| --- | --- |
-| ■ | One slip per period: the mean is within 10% of one, and at least 90% of the slips are evenly spaced |
-| + | More slips, or one that is uneven |
-| − | Fewer slips |
-| · | No slip |
+<img src="figures/bow-map.en.png" width="800" alt="Six maps of bow force against bow speed and bow position for violin D4, violin E5 and cello C2. Blue squares mark one even slip per period. The region narrows at high speed and near the bridge. The I-086 violin setting leaves the blue region as it gets louder. The cello setting stays inside or near it.">
+
+**How to read it.** Blue squares are good. They mean one slip per period on average, within 10%, with at least 90% of the slips evenly spaced. Above them the bow presses too hard, and below them too lightly. The green line is the setting of I-086 from soft to loud. On the violin it leaves the blue region as the playing gets louder. On the cello it stays in or near it.
 
 The force must lie between two limits. They close as the bow moves nearer to the bridge, as in the work of Schelleng. In this model they also close as the bow moves faster. Between 0.05 and 0.3 m/s the result depends mostly on the share of the limit.
 
@@ -319,7 +326,7 @@ The parts exchange only forces and velocities, so any contact here can drive any
 
 ## Spectrograms
 
-A spectrogram is a picture of sound. Time runs across in seconds and pitch goes up in kHz. Brighter means stronger, over a range of 80 dB.
+A spectrogram is a picture of sound. Time runs across in seconds and pitch goes up in kHz. Brighter means stronger. The bar at the right gives the strength in dB, where 0 is the strongest point of the two sounds and every 20 dB down is a tenth of the amplitude.
 
 | Piano, hard chords | Violin |
 | --- | --- |
@@ -543,7 +550,7 @@ for crate in docs/disclosure/I-087/sweep shared/keisan shared/keisan-pluck share
   cargo build --release --locked --offline --manifest-path $crate/Cargo.toml
 done
 docs/disclosure/I-087/sweep/target/release/sweep "$out"
-for name in hammer_sweep hammer_force bow_map bow_motion pluck_release buzz_stability; do
+for name in hammer_sweep hammer_force bow_map bow_motion pluck_release body_mobility buzz_stability; do
   cmp "$out/$name.csv" docs/disclosure/I-087/$name.csv
 done
 python3 docs/disclosure/I-087/figures.py "$out"
@@ -553,7 +560,7 @@ echo "Pictures are in $out"
 
 The sweep includes the I-086 source files without changing them. If those files change later, use the commit that published this study. We used Linux on x86-64 with Rust 1.100.1. Another processor can round differently, and near the edge of the bow map that can move a point to the other side.
 
-The diagrams were drawn with VOLUND parts. That drawing script is not part of this repository. The force and slip curves use [hammer_force.csv](hammer_force.csv) and [bow_motion.csv](bow_motion.csv).
+The four diagrams of mechanisms were drawn with VOLUND parts. That drawing script is not part of this repository. Every chart of a measurement comes from the CSV files here through [figures.py](figures.py). The Japanese charts need the font Noto Sans CJK JP.
 
 ## What failed along the way
 

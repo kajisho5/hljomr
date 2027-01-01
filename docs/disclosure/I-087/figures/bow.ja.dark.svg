@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 290" width="400" height="290" fill="none" color="#eceef1" style="--alarm:#ff522e" font-family="Geist,'Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic UI',sans-serif" role="img">
+<title>弓が弦をつかみ、耳が直す</title>
+<style>@keyframes go{to{offset-distance:100%}}.go{offset-rotate:0deg;animation:go linear infinite}@media(prefers-reduced-motion:reduce){.go{display:none}}</style>
+<defs>
+</defs>
+<path d="M30 92C120 92 230 92 300 70L370 92" stroke="currentColor" stroke-width="6.5"/>
+<rect x="16" y="78" width="14" height="34" fill="currentColor"/>
+<path d="M370 92L358 124H382Z" stroke="currentColor" stroke-width="1.2"/>
+<path d="M288 24H312V150H288Z" stroke="currentColor" stroke-width="1.2"/>
+<path d="M300 138V36M300 36L295 45M300 36L305 45" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.7"/>
+<text x="276" y="34" font-size="15" font-weight="600" text-anchor="end" fill="currentColor">弓</text>
+<text x="276" y="53" font-size="13" font-weight="400" text-anchor="end" fill="currentColor" fill-opacity="0.6">松やにで弦をつかみ、滑る</text>
+<text x="42" y="126" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">弦は横に揺れながら、ねじれる</text>
+<path d="M382 124V196A14 14 0 0 1 368 210H37A14 14 0 0 1 23 196V112" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
+<circle cx="206" cy="210" r="7.5" fill="currentColor"/>
+<text x="206" y="238" font-size="15" font-weight="600" text-anchor="middle" fill="currentColor">耳</text>
+<text x="206" y="257" font-size="13" font-weight="400" text-anchor="middle" fill="currentColor" fill-opacity="0.6">鳴った高さを聴いて指を直し、</text>
+<text x="206" y="275" font-size="13" font-weight="400" text-anchor="middle" fill="currentColor" fill-opacity="0.6">押しすぎたら弓の力を抜く</text>
+<circle class="go" r="4" fill="currentColor" style="offset-path:path('M382 124V196A14 14 0 0 1 368 210H37A14 14 0 0 1 23 196V112');animation-duration:5s;animation-delay:-0s"/>
+</svg>

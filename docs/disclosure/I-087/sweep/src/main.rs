@@ -1,5 +1,5 @@
 //! Change one value at a time in the three I-086 contact models and measure what happens.
-//! usage: sweep OUT   (writes six CSV files)
+//! usage: sweep OUT   (writes seven CSV files)
 //!
 //! The model files are the published I-086 sources, included without changes.
 use std::f64::consts::TAU;
@@ -7,19 +7,31 @@ use std::fmt::Write;
 use std::path::Path;
 
 use grand_strike_engine::keys;
+#[path = "../../../../../shared/keisan-pluck/src/body.rs"]
+#[allow(dead_code)]
+mod body;
 #[path = "../../../../../shared/keisan-bow/src/string.rs"]
 #[allow(dead_code)]
 mod bowed;
+#[path = "../../../../../shared/keisan-pluck/src/engine.rs"]
+#[allow(dead_code)]
+mod engine;
+#[path = "../../../../../shared/keisan-pluck/src/even.rs"]
+#[allow(dead_code)]
+mod even;
 #[path = "../../../../../instruments/piano/keisan-grand-strike/engine/src/hammer.rs"]
 #[allow(dead_code)]
 mod hammer;
+#[path = "../../../../../shared/keisan-pluck/src/makes.rs"]
+#[allow(dead_code)]
+mod makes;
 #[path = "../../../../../shared/keisan-pluck/src/string.rs"]
 #[allow(dead_code)]
-mod plucked;
+mod string;
 
 use bowed::{Hand, Line2};
 use hammer::{Feel, Tune};
-use plucked::{Line, Span};
+use string::{Line, Span};
 
 fn pitch(key: f64) -> f64 {
     440.0 * ((key - 69.0) / 12.0).exp2()
@@ -248,7 +260,7 @@ fn bow_motion() -> String {
 
 // ---------------------------------------------------------------- pluck
 
-fn string(rate: f64, point: f64, gap: f32) -> Line {
+fn guitar_g(rate: f64, point: f64, gap: f32) -> Line {
     // The open G string of the I-086 classical guitar, on a rigid bridge
     let span = Span {
         hz: pitch(55.0),
@@ -314,7 +326,7 @@ fn pluck_release() -> String {
     let mut out = "release_ms,point,mean_frequency_hz,above_2_khz_db\n".to_string();
     for release in steps(0.02e-3, 2.0e-3, 11) {
         for point in [0.05, 0.1, 0.154, 0.25, 0.5] {
-            let force = pluck(&mut string(rate, point, 0.0), rate, 2.0, release, 0.4);
+            let force = pluck(&mut guitar_g(rate, point, 0.0), rate, 2.0, release, 0.4);
             let (mean, high) = colour(&force, rate);
             let _ = writeln!(out, "{:.4},{point},{mean:.1},{high:.2}", release * 1e3);
         }
@@ -329,7 +341,7 @@ fn buzz_stability() -> String {
     ] {
         for gap in [4.0e-6f32, 3.0e-5, 3.0e-4] {
             for newton in [0.5, 3.0, 10.0] {
-                let force = pluck(&mut string(rate, 0.15, gap), rate, newton, 0.2e-3, 1.0);
+                let force = pluck(&mut guitar_g(rate, 0.15, gap), rate, newton, 0.2e-3, 1.0);
                 let peak = force.iter().fold(0.0f64, |a, x| a.max(x.abs()));
                 let rms = |from: f64| {
                     let part = &force[(from * rate) as usize..((from + 0.1) * rate) as usize];
@@ -346,6 +358,23 @@ fn buzz_stability() -> String {
     }
     out
 }
+/// How easily the body moves at the bridge, below the fourth string (equation S4)
+fn body_mobility() -> String {
+    let shapes = ["classical-guitar", "banjo"].map(|name| {
+        let make = makes::ALL.iter().find(|m| m.name == name).unwrap();
+        (
+            body::Shape::new(&make.wood, 48_000.0),
+            0.02 + 3.0 * make.apart,
+        )
+    });
+    let mut out = "frequency_hz,classical_guitar_s_kg,banjo_s_kg\n".to_string();
+    for hz in steps(60.0, 6000.0, 1400) {
+        let [a, b] = shapes.each_ref().map(|(shape, x)| shape.drain(*x, hz));
+        let _ = writeln!(out, "{hz:.2},{a:.3e},{b:.3e}");
+    }
+    out
+}
+
 fn main() {
     let out = std::env::args().nth(1).expect("usage: sweep OUT");
     let save = |name: &str, text: String| {
@@ -356,5 +385,6 @@ fn main() {
     save("bow_map.csv", bow_map());
     save("bow_motion.csv", bow_motion());
     save("pluck_release.csv", pluck_release());
+    save("body_mobility.csv", body_mobility());
     save("buzz_stability.csv", buzz_stability());
 }
