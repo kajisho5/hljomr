@@ -31,7 +31,9 @@ fn gaps(on: impl Iterator<Item = bool>) -> usize {
 }
 
 fn main() {
-    println!("value,factor,key,speed_m_s,peak_n,contact_ms,low_force_gaps,separations");
+    println!(
+        "value,factor,key,speed_m_s,peak_n,contact_ms,low_force_gaps,zero_force_gaps,separations"
+    );
     // The program sets the shank mass to 2.6 x hammer mass / compliance.
     // Scaling both by the same factor therefore keeps the shank mass constant.
     let same = |_: f64| 1.0;
@@ -89,9 +91,10 @@ fn main() {
                     let last = steps.iter().rposition(over).unwrap_or(0);
                     let touch = &steps[first..=last];
                     println!(
-                        "{name},{f},{key},{speed},{peak:.2},{:.3},{},{}",
+                        "{name},{f},{key},{speed},{peak:.2},{:.3},{},{},{}",
                         touch.len() as f64 / RATE * 1e3,
                         gaps(touch.iter().map(over)),
+                        gaps(touch.iter().map(|x| x.0 > 0.0)),
                         gaps(touch.iter().map(|x| x.1))
                     );
                 }
