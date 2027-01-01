@@ -237,7 +237,7 @@ impl Player {
         let speed = m.speed.0 + (m.speed.1 - m.speed.0) * u;
         c.beta = m.beta.0 + (m.beta.1 - m.beta.0) * u;
         c.level = m.press.0 + (m.press.1 - m.press.0) * u;
-        // 力の上限は速さに比例するので、力も同じだけ加減される
+        // 力の上限は速さに比例するので、力も同じだけ加減される。0.05 m/s より遅い弓では、力は 0.05 m/s のときから下がらない
         let hand = if self.hands { even(m.name, key) } else { 1.0 };
         c.aim = way * speed * hand;
         let ms = if stay {

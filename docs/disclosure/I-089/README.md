@@ -56,7 +56,7 @@ The strings of the harp and the zither ring on after the key is released. Each o
 h_k = -0.7\,\overline{\left(\ell_k - c(k)\right)}, \qquad |h_k| \le 7\ \mathrm{dB}
 ```
 
-A plucked string gets its force multiplied by $`10^{h_k/20}`$. A bowed string gets its bow speed multiplied by that factor, and its bow force follows, because the largest usable force is proportional to the speed.
+A plucked string gets its force multiplied by $`10^{h_k/20}`$. A bowed string gets its bow speed multiplied by that factor, and its bow force follows, because the largest usable force is proportional to the speed. The program does not lower the force below its value at 0.05 m/s. Soft notes of the viola da gamba, the cello and the double bass are bowed more slowly than that, so their correction changes the speed alone, and their real $`r`$ is higher than the value in the table of bowing below.
 
 <img src="figures/keyboard.en.png" width="800" alt="Two bar charts of the level of 88 piano keys against the median of seven neighbouring keys. In I-086 single keys stand out by up to about 7 dB. In this study all keys lie close to their neighbours.">
 
@@ -132,7 +132,7 @@ Share of regular keys and median start, I-086 → this study, all keys. Where a 
 
 <img src="figures/search.en.png" width="820" alt="Six scatter charts of the time until the slips become regular against bow force at full strength, for the same 30 random ways to bow. The start becomes slower as the force grows.">
 
-**How to read it.** Each dot is one way to bow, tried on every fourth key at five forces. Lower dots start faster, and yellow dots are regular on nearly all keys. The data are in [bow_search.csv](bow_search.csv). More force makes the start slower: the median is 40 ms below 0.45 of the limit, 51 ms between 0.45 and 0.6, and 81 ms above 0.6. Very light bowing leaves more notes irregular.
+**How to read it.** Each dot is one way to bow, tried on every fourth key at five forces. Lower dots start faster, and yellow dots are regular on nearly all keys. The data are in [bow_search.csv](bow_search.csv). More force makes the start slower: the median is 28 ms below 0.45 of the limit, 52 ms between 0.45 and 0.6, and 82 ms above 0.6. Very light bowing leaves more notes irregular.
 
 **Correction to I-088.** It said that loud cello notes probably leave the region of regular slips. Measured on all keys with the full instrument, 78 % of the notes were regular at the strongest of the five forces in I-086, and at least 93 % at the four weaker ones.
 

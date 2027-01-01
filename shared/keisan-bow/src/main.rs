@@ -83,7 +83,8 @@ fn main() {
         .iter()
         .find(|m| m.name == a[1])
         .expect("その楽器はありません");
-    a.iter().for_each(|word| change(&mut m, word));
+    // 演奏データと出力の名前に「=」が入っていてもよいように、その後ろだけを読む
+    a.iter().skip(4).for_each(|word| change(&mut m, word));
     let hands = !a.windows(2).any(|w| w == ["--hands", "0"]);
     let rate = 48_000.0;
     if a[2] == "scan" || a[2] == "slips" {
