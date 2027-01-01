@@ -1,7 +1,7 @@
 """Measure the 41 wind instruments of this study. Needs NumPy.
 
 usage: measure.py            write keys.csv, instruments.csv and tubes.csv next to this file
-       measure.py examples OUT  write the partials of the I-077 model, for keisan-wind NAME learn 24 --like OUT/NAME.txt
+       measure.py examples OUT  write the partials of the I-077 model, for keisan-wind NAME learn 48 --like OUT/NAME.txt
        measure.py pieces OUT render the I-077 passage of each instrument with the old and the new model
 
 Build first: cargo build --release --locked in shared/keisan and in shared/keisan-wind.
