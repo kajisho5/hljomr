@@ -54,6 +54,17 @@ python3 $play source cello
 3   end
 ```
 
+### 違いを聴く
+
+同じ中央のドを、フルートとクラリネットで鳴らしてみてください。
+
+```sh
+python3 $play play flute flute.wav --notes 60
+python3 $play play clarinet clarinet.wav --notes 60
+```
+
+フルートは、音の始まりに息の音が聞こえます。クラリネットは、奇数番目の倍音が偶数番目より強いので、中がうつろな響きになります。以前の[単音モデル](shared/voices/README.ja.md)でも、空気の流れとリードを計算した音で同じ比較ができます。
+
 ### プラグインをビルドする
 
 プラグインは、Rust製のプラグインフレームワーク[VOLUND](https://github.com/kajisho5/volund)で作ります。Rust 1.91以降が必要です。足りないものがあれば、`volund doctor` がインストール用のコマンドを表示します。

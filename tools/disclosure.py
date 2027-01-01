@@ -17,7 +17,8 @@ EXTRA = {"tools/check_designs.py", ".github/workflows/instrument-dois.yml", "too
          ".github/workflows/response-notarized.yml",
          "tools/disclosure.py", "tools/test_disclosure.py", "AGENTS.md", "LICENSE", "NOTICE",
          ".github/workflows/research.yml", "tools/evidence_index.py",
-         "README.md", "README.ja.md", "README.en.md", "docs/disclosure/README.md", "docs/disclosure/README.ja.md"}
+         "README.md", "README.ja.md", "README.en.md", "docs/PIANO-NOTES.ja.md",
+         "docs/disclosure/README.md", "docs/disclosure/README.ja.md"}
 
 
 def git(*args):

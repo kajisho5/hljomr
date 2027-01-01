@@ -54,6 +54,17 @@ Notes are MIDI numbers. 60 is middle C. For exact timing, write a score and pass
 3   end
 ```
 
+### Hear the difference
+
+Play the same middle C on a flute and on a clarinet.
+
+```sh
+python3 $play play flute flute.wav --notes 60
+python3 $play play clarinet clarinet.wav --notes 60
+```
+
+Listen for the breath at the start of the flute note. The clarinet sounds hollow, because its odd harmonics are stronger than the even ones. The earlier [single-note models](shared/voices/) let you make the same comparison with a simulated air jet and reed.
+
 ### Build a plugin
 
 Plugins are built with [VOLUND](https://github.com/kajisho5/volund), a plugin framework in Rust. It needs Rust 1.91 or later. If something is missing, `volund doctor` shows the command that installs it.

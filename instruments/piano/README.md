@@ -1,6 +1,6 @@
 # Grand piano
 
-[HLJOMR](../../README.md) · [English research notes](../../README.en.md) · [日本語](../../README.ja.md)
+[HLJOMR](../../README.md) · [English research notes](../../README.en.md) · [日本語](../../docs/PIANO-NOTES.ja.md)
 
 When a piano hammer hits a string, the vibration travels through the bridge to the soundboard. Other strings can start to ring even when nobody touches their keys. This project studies how those interactions change the sound of a note, a chord and the silence after you release the keys.
 

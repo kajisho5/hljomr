@@ -4,6 +4,18 @@
 
 グランドピアノの音色、調律、マイク、処理時間を順に変えていった記録です。各節は1つの実験で、古い結果はその時点のバージョンのものです。試奏室へのリンクは所有者だけが開けます。リンク先のソースと測定表は公開しています。
 
+## これまでの研究
+
+[防衛的公開 I-059](disclosure/I-059/) では弦間の振動伝達、管内圧とベル放射、打撃・撥弦の接触時間、ピアノのフェルト損失を記録しています。98楽器の最大強度・48 kHz・単音2秒間の7,154条件で、保護前の出力上限超過は138件から0件になりました。実器音域外も含む数値検査です。
+
+第2の楽器は[バイオリン](../instruments/violin)です。最初の試作では1本ずつ弦を鳴らし、同じA4でも弓を駒に近づけると音色がどう変わるかを聴き比べられます。4弦の[測定結果372件](../instruments/violin/results.csv)も公開しています。
+
+[残り98種類の楽器](../shared/voices/)もRustで単音を鳴らせます。弓、撥弦、気流、打撃の違いを試す初期モデルです。[基準392件と追加294件](disclosure/I-056/)で発音と減衰を確認しました。実器との音色比較、合奏、これら98種類のプラグイン化は今後の課題です。
+
+鍵を一つ押すと、ハンマーが弦を打ち、振動が駒から響板へ伝わります。その振動は、打っていない弦にも伝わります。Nocturne Lab ではこの相互作用を計算し、マイクの位置や奏者の姿勢によって聴こえ方がどう変わるかを調べています。実際のピアノの録音は、合成した音との比較に使います。
+
+[実験一覧](../instruments/piano/live-wasm/study/README.md) · [全88鍵の測定データ](../instruments/piano/live-wasm/study/scale1500/keys.csv) · [リアルタイム処理の検証](PERFORMANCE.md)
+
 ## 研究結果
 
 ### 高音の余韻で、どの倍音が残るか
@@ -154,3 +166,14 @@ cargo test --locked --offline --all-features --release \
 ブラウザ向けの音源は[WebAssemblyのビルドと検証手順](../instruments/piano/live-wasm/README.md)を参照してください。ビルドを繰り返す場合は `RUSTC_WRAPPER=sccache` を設定すると、コンパイル結果を再利用できます。
 
 試奏室はアクセス制限付きです。モデル1300と1400を[高域の和音](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400)、[D6の強打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400&strike=bright)、[D6の弱打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400&strike=soft)で比較できます。[88鍵の連打テスト](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400&listen=duet&live=burst)も試せます。
+
+## コードと資料
+
+| 分野 | 内容 |
+|---|---|
+| [バイオリンの物理モデル](../instruments/violin) | 弓と弦の摩擦、押弦、胴の共鳴、試聴と測定の手順 |
+| [ピアノの物理モデル](../instruments/piano/physics) | 弦、ハンマー、駒、響板、ペダルの相互作用 |
+| [WebAssembly音源](../instruments/piano/live-wasm) · [MIDI](../instruments/piano/midi-mixer) | リアルタイム演奏と分割合成 |
+| [マイク](../shared/microphones) · [配置例](../shared/microphones/PLACEMENTS.md) | 指向性、近接効果、音の到達時間、25種類の音源に対応する54通りの配置 |
+| [人体の音響モデル](../shared/human-acoustics) | 奏者や聴衆による反射、遮蔽、吸音 |
+| [初期実験](PIANO.md) · [プラグイン試作](../instruments/piano/nocturne-lab) | 複弦と共鳴の検証、VOLUNDを使ったCLAP・VST3の試作 |

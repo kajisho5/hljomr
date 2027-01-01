@@ -34,8 +34,8 @@ These steps are proposed and have not been carried out.
 1. **Render** both versions of a pair from the same score, with the same room setting. Match their loudness to within 0.5 LU, so that the louder one does not win by being louder.
 2. **Hide** which is which. Draw the order at random for each pair and store it in a file the listener does not see.
 3. **Ask** two questions for each pair: which sounds more like the real instrument, and what is wrong with each. Allow “no difference”. Write down the answer before the order is revealed.
-4. **Repeat** each pair once in another order, mixed with the others. This shows how stable one listener is.
-5. **Count** agreements, leaving out “no difference” and reporting how many there were. For probabilities $`p_i`$ and outcomes $`o_i`$ (1 for agreement, 0 otherwise), also report the Brier score:
+4. **Repeat** each pair once in another order, mixed with the others. This shows how stable one listener is. **Only the first answer to each pair is scored.** The second is reported separately, with the number of pairs in which it differs.
+5. **Count** agreements among the $`n`$ pairs whose first answer named a version, and report how many were “no difference”. The chance level is then $`n/2`$, and the probabilities below must be calculated again for that $`n`$. For probabilities $`p_i`$ and outcomes $`o_i`$ (1 for agreement, 0 otherwise), also report the Brier score:
 
 ```math
 B = \frac{1}{n}\sum_{i=1}^{n}\left(p_i - o_i\right)^2
@@ -44,7 +44,7 @@ B = \frac{1}{n}\sum_{i=1}^{n}\left(p_i - o_i\right)^2
    Always answering 0.5 gives 0.25. A lower value means the stated confidence carried information.
 6. **Sort** the listener's remarks into faults that a measurement had already reported, faults that a new measurement could report, and faults for which we know no measurement.
 
-With 28 pairs and one listener the result is weak evidence. If both answers were equally likely, 19 or more agreements would still happen by chance in 4.4 % of cases and 20 or more in 1.8 %. Several listeners, including players of each instrument, would give a better answer.
+With 28 pairs and one listener the result is weak evidence. With all 28 pairs answered and both answers equally likely, 19 or more agreements would still happen by chance in 4.4 % of cases and 20 or more in 1.8 %. Several listeners, including players of each instrument, would give a better answer.
 
 | Alternative | Why it might be better |
 | --- | --- |
@@ -54,7 +54,7 @@ With 28 pairs and one listener the result is weak evidence. If both answers were
 
 ## Project overview
 
-[README.md](../../../README.md) is now a full English guide: quick start, the 100 instruments by family, the method behind each group, results, limits, repository map and citation. [README.ja.md](../../../README.ja.md) has the same content in Japanese. The Japanese piano notes that used to be there moved unchanged to [docs/PIANO-NOTES.ja.md](../../PIANO-NOTES.ja.md), with their links adjusted.
+[README.md](../../../README.md) is now a full English guide: quick start, the 100 instruments by family, the method behind each group, results, limits, repository map and citation. [README.ja.md](../../../README.ja.md) has the same content in Japanese. The Japanese piano notes that used to be there moved to [docs/PIANO-NOTES.ja.md](../../PIANO-NOTES.ja.md). Their sections are unchanged apart from adjusted links. The introduction was rewritten, and the sections on AI agents and the license stayed out because the overview covers them. The evidence tool now includes the new file.
 
 The commands in the overview for listing, playing and rendering were run on Linux. The plugin build was not repeated. It follows the steps used in [I-080](../I-080/).
 
