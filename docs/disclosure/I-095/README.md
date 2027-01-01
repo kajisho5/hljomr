@@ -69,6 +69,21 @@ The predictions of I-093 were right for 3 of the 7 choices, and 4.1 were expecte
 
 The remark about the saxophones is the most useful one: “there is no breath in it”. The tenor saxophone of I-093 was heard as a string instrument. Oboe, accordion, melodica and reed organ were changed after this round for other reasons, so the answers about them do not describe the final I-093.
 
+## Fourth round: familiar tunes
+
+The listener said that the passages were hard to follow. We replaced them with public-domain tunes that most people know, asked seven questions and received six answers. They are in [round4.csv](round4.csv).
+
+| Question | Answer |
+| --- | --- |
+| Piano, “Für Elise”, four settings | The softer hammer with a shorter ring, with the remark that all four sound wrong on this tune |
+| Classical guitar, “Greensleeves”, four settings | I-077, ahead of three new settings |
+| Trumpet, “When the Saints Go Marching In” | The draft of I-093 |
+| Trombone, “Amazing Grace” | I-077 |
+| Horn, Largo of the “New World” Symphony | The draft of I-093 |
+| Tuba, “Ode to Joy” | No choice: “like an electric bass” |
+
+One of the three wind choices agreed with the predictions of I-093, which makes 4 of 10 for both rounds. A forecast made from the classifier score was no better than a coin here. The tune mattered: the piano was accepted on short passages and rejected on a piece that the listener knows. We take from this that a listening test needs familiar music, and that choosing the best of several settings does not show that any of them is good.
+
 ## Limits
 
 - One listener, who runs this project and is not a player of most of these instruments. For 24 of the 59 pairs the listener said that the instrument was unfamiliar or that they could not tell. Without those, the count is 15 to 10.

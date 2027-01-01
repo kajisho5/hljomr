@@ -1,0 +1,9 @@
+pair,instrument,tune,compared,answer,candidates,remark
+song-piano,piano,Für Elise (Beethoven),four settings,softer hammer with a shorter ring,"I-076 | hard 2.5 | hard 1.2 | hard 2.5, thin 2.0, leak 0.6",all of them sound wrong on this tune
+song-guitar,classical-guitar,Greensleeves (traditional),four settings,I-077,I-077 | softer finger | stronger body | shorter ring,
+song-trumpet,trumpet,When the Saints Go Marching In (traditional),I-077 and a draft of I-093,draft,I-077 | I-093 draft,
+song-trombone,trombone,Amazing Grace (traditional),I-077 and a draft of I-093,I-077,I-077 | I-093 draft,
+song-horn,horn,Largo of the New World Symphony (Dvořák),I-077 and a draft of I-093,draft,I-077 | I-093 draft,
+song-tuba,tuba,Ode to Joy (Beethoven),I-077 and a draft of I-093,none,I-077 | I-093 draft,sounds like an electric bass
+song-recorder,recorder,"Twinkle, Twinkle, Little Star (traditional)",I-077 and a draft of I-093,not answered,I-077 | I-093 draft,
+piano-lab2,piano,passage of round 2,six settings,none,six settings of hammer hardness and ring,cannot tell with this piece
