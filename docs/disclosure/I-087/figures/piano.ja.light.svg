@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 676" width="400" height="676" fill="none" color="#111317" style="--alarm:#ed3b17" font-family="Geist,'Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic UI',sans-serif" role="img">
+<title>ピアノの中を音が流れる順番</title>
+<style>@keyframes go{to{offset-distance:100%}}.go{offset-rotate:0deg;animation:go linear infinite}@media(prefers-reduced-motion:reduce){.go{display:none}}</style>
+<defs>
+</defs>
+<path d="M36 40V620" stroke="currentColor" stroke-width="6.5"/>
+<text x="62" y="45" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">鍵</text>
+<text x="62" y="64" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">打つ速さを決める</text>
+<text x="62" y="153" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">ハンマー</text>
+<text x="62" y="172" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">柄がしなり、</text>
+<text x="62" y="190" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">フェルトがつぶれる</text>
+<text x="62" y="261" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">弦</text>
+<text x="62" y="280" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">張りで高さが動く。</text>
+<text x="62" y="298" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">端は曲がれない</text>
+<text x="62" y="369" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">駒</text>
+<text x="62" y="388" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">全部の弦が</text>
+<text x="62" y="406" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">ここでつながる</text>
+<text x="62" y="477" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">響板</text>
+<text x="62" y="496" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">たくさんの</text>
+<text x="62" y="514" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">共鳴の集まり</text>
+<text x="62" y="585" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">部屋</text>
+<text x="62" y="604" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">小さなホールの</text>
+<text x="62" y="622" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">反射と余韻</text>
+<circle cx="36" cy="40" r="7.5" fill="currentColor"/>
+<circle cx="36" cy="148" r="7.5" fill="currentColor"/>
+<circle cx="36" cy="256" r="7.5" fill="currentColor"/>
+<circle cx="36" cy="364" r="7.5" fill="currentColor"/>
+<circle cx="36" cy="472" r="7.5" fill="currentColor"/>
+<circle cx="36" cy="580" r="7.5" fill="currentColor"/>
+<path d="M36 102H372A14 14 0 0 1 386 116V542A14 14 0 0 1 372 556H36" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
+<text x="222" y="68" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">棚板</text>
+<text x="222" y="87" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">鍵の底が当たる音</text>
+<circle cx="212" cy="102" r="4" fill="currentColor"/>
+<path d="M212 318H36" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
+<circle cx="212" cy="318" r="4" fill="currentColor"/>
+<text x="222" y="284" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">ダンパー</text>
+<text x="222" y="303" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">沈むほど強く止める</text>
+<path d="M36 426H344A11 11 0 0 1 344 448H36" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
+<circle cx="212" cy="426" r="4" fill="currentColor"/>
+<text x="222" y="392" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">ほかの弦と短い弦</text>
+<text x="222" y="411" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">つられて鳴り、戻る</text>
+<path d="M36 522H330A11 11 0 0 1 330 544H36" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
+<circle cx="212" cy="522" r="4" fill="currentColor"/>
+<text x="222" y="488" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">屋根と側板</text>
+<text x="222" y="507" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">木を伝わって鳴る</text>
+<path d="M36 620C36 640 20 640 20 658" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
+<path d="M36 620C36 640 52 640 52 658" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
+<text x="62" y="658" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">左右の耳へ</text>
+<circle class="go" r="5" fill="currentColor" style="offset-path:path('M36 40V620');animation-duration:7s;animation-delay:-0s"/>
+<circle class="go" r="5" fill="currentColor" style="offset-path:path('M36 40V620');animation-duration:7s;animation-delay:-3.5s"/>
+<circle class="go" r="3.5" fill="currentColor" style="offset-path:path('M36 102H372A14 14 0 0 1 386 116V542A14 14 0 0 1 372 556H36');animation-duration:9s;animation-delay:-0s"/>
+<circle class="go" r="3.5" fill="currentColor" style="offset-path:path('M36 426H344A11 11 0 0 1 344 448H36');animation-duration:5s;animation-delay:-1s"/>
+</svg>
