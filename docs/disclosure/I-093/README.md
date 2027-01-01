@@ -4,7 +4,7 @@
 
 [日本語](README.ja.md) · [Program](../../../shared/keisan-wind/) · [Every key](keys.csv) · [Each instrument](instruments.csv) · [Input impedance](tubes.csv) · [Classifier scores](scores.csv) · [Predictions](predictions.csv) · [Manifest](../I-093.sha256) · [Verify the evidence](../#verify-the-publication-history)
 
-**Prototype. Nobody had listened to it when this was written.** A listening round that includes 17 of these instruments is under way; the first results for other instruments are in [I-095](../I-095/). [I-077](../I-077/) plays wind instruments from a repeated waveform with a fixed list of partials. Here the bore, holes and bell give the resonances of the air. A reed, the lips, a metal tongue or a jet of air lets the breath in, and the pressure of the tube acts back on it at every step. The partials are a result, not an input. The instruments on the website and in the plugins have not changed.
+**Prototype. Nobody had listened to it when this was written.** One person has since compared a draft of ten of these instruments with I-077: four of the seven choices went to the new model ([I-095](../I-095/)). [I-077](../I-077/) plays wind instruments from a repeated waveform with a fixed list of partials. Here the bore, holes and bell give the resonances of the air. A reed, the lips, a metal tongue or a jet of air lets the breath in, and the pressure of the tube acts back on it at every step. The partials are a result, not an input. The instruments on the website and in the plugins have not changed.
 
 | Found during the work | Change | Before | This study |
 | --- | --- | --- | --- |
@@ -211,7 +211,7 @@ Any of these parts can be used with the others, in any number of instruments, on
 
 ## Limits
 
-- Nobody has judged these sounds yet. A better number does not mean a better sound.
+- One person has compared ten of these instruments, in a draft. A better number does not mean a better sound.
 - Sizes are design or searched values. We measured no real instrument.
 - @@WEAK
 - There is no tongue stroke, flutter, growl, mute or key noise, and no mouth resonance of the player.

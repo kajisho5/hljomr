@@ -57,6 +57,18 @@ Two things follow for this listener. First, the piano of [I-089](../I-089/) had 
 
 Six settings of one piano, one answer: chance alone gives each setting 1 in 6. Four of four drums has a probability of 0.06 by chance. These are leads, not proof. The changed values are not yet in the source code.
 
+## Third round: wind instruments
+
+The draft of [I-093](../I-093/) was compared with I-077 in the same way. The listener answered for ten of 17 instruments and left out the piano and guitar settings of the same round. The answers are in [round3.csv](round3.csv).
+
+| Later model | Earlier model | No difference | No choice |
+| --- | --- | --- | --- |
+| Clarinet, flute, shakuhachi, pipe organ | Oboe, melodica, reed organ | Accordion | Alto saxophone, tenor saxophone |
+
+The predictions of I-093 were right for 3 of the 7 choices, and 4.1 were expected from their confidence. They were based on the classifier. It had preferred the earlier clarinet, flute and pipe organ, and the listener chose the later ones. The page was made nine minutes before the predictions were stored in the version history, and we wrote them without having seen an answer.
+
+The remark about the saxophones is the most useful one: “there is no breath in it”. The tenor saxophone of I-093 was heard as a string instrument. Oboe, accordion, melodica and reed organ were changed after this round for other reasons, so the answers about them do not describe the final I-093.
+
 ## Limits
 
 - One listener, who runs this project and is not a player of most of these instruments. For 24 of the 59 pairs the listener said that the instrument was unfamiliar or that they could not tell. Without those, the count is 15 to 10.
@@ -66,7 +78,7 @@ Six settings of one piano, one answer: chance alone gives each setting 1 in 6. F
 - The passages are not idiomatic. The listener said so for the harp.
 - We do not know the playback device.
 - The answers could be revealed at any time on the same page. We do not know whether that happened before the end.
-- The wind instruments of [I-093](../I-093/) and the koto of [I-082](../I-082/) were not included.
+- The koto of [I-082](../I-082/) was not included.
 
 ## What another test could do
 

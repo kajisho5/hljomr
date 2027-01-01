@@ -1,0 +1,11 @@
+instrument,earlier,later,answer,prediction_in,predicted,probability,later_changed_afterwards,remark
+clarinet,I-077,I-093 draft,later,I-093,earlier,0.59,no,
+alto-saxophone,I-077,I-093 draft,none,I-093,earlier,0.59,no,cannot tell what instrument either one is; there is no breath in it
+tenor-saxophone,I-077,I-093 draft,none,I-093,later,0.59,no,the later version sounds like a string instrument
+oboe,I-077,I-093 draft,earlier,I-093,earlier,0.57,yes,
+flute,I-077,I-093 draft,later,I-093,earlier,0.52,no,
+shakuhachi,I-077,I-093 draft,later,I-093,later,0.53,no,
+pipe-organ,I-077,I-093 draft,later,I-093,earlier,0.70,no,
+accordion,I-077,I-093 draft,no difference,I-093,earlier,0.51,yes,
+melodica,I-077,I-093 draft,earlier,I-093,earlier,0.56,yes,
+reed-organ,I-077,I-093 draft,earlier,I-093,later,0.63,yes,
