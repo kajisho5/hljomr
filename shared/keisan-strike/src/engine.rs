@@ -74,7 +74,7 @@ struct Body {
     spin: [f32; 3],
     near: Vec<(f32, f32)>,             // ゆるい物の位置と速さ
     hit: Option<(Hit, f32, f32, f32)>, // 頭の位置、速さ、触れてからの時間
-    warp: f32,
+    grip: [[f32; SLOPES]; SLOPES],     // 板の傾きを見る所どうしのつながり 1/(kg m²)
     bend: f32,
     fade: f32,
     held: bool,
@@ -94,6 +94,61 @@ fn lanes(modes: &[Mode], f: impl Fn(&Mode) -> f64) -> Vec<Lane> {
         .chunks(LANES)
         .map(|part| std::array::from_fn(|i| part.get(i).map_or(0.0, &f) as f32))
         .collect()
+}
+/// 板の伸びが、見ている所の傾きを戻す力。エネルギーは ½k Σ|傾き|⁴。
+/// 力 f で dt² だけ戻った後の傾き s での力を使う：s + dt²·grip·f(s) = lean。
+/// これは少し柔らかくしたエネルギーの勾配そのものなので、長く鳴らしてもエネルギーが増えず、硬すぎて発散することもない
+fn stretch(k: f32, dt: f32, grip: &[[f32; SLOPES]; SLOPES], lean: &[f32; SLOPES]) -> [f32; SLOPES] {
+    let force = |s: &[f32; SLOPES]| -> [f32; SLOPES] {
+        std::array::from_fn(|i| {
+            let (a, b) = (s[i & !1], s[i | 1]);
+            2.0 * k * (a * a + b * b) * s[i]
+        })
+    };
+    let mut s = *lean;
+    for _ in 0..4 {
+        let f = force(&s);
+        // (I + dt²·grip·H) 直し = 残り を、掃き出し法で解く
+        let mut a = [[0.0f32; SLOPES + 1]; SLOPES];
+        for (r, row) in a.iter_mut().enumerate() {
+            for p in 0..SLOPES / 2 {
+                let (x, y) = (s[2 * p], s[2 * p + 1]);
+                let (gx, gy) = (dt * dt * grip[r][2 * p], dt * dt * grip[r][2 * p + 1]);
+                let (xx, xy, yy) = (
+                    2.0 * k * (3.0 * x * x + y * y),
+                    4.0 * k * x * y,
+                    2.0 * k * (x * x + 3.0 * y * y),
+                );
+                row[2 * p] = gx * xx + gy * xy;
+                row[2 * p + 1] = gx * xy + gy * yy;
+            }
+            row[r] += 1.0;
+            let moved: f32 = grip[r].iter().zip(&f).map(|(g, f)| g * f).sum();
+            row[SLOPES] = lean[r] - s[r] - dt * dt * moved;
+        }
+        for c in 0..SLOPES {
+            let top = (c..SLOPES)
+                .max_by(|x, y| a[*x][c].abs().total_cmp(&a[*y][c].abs()))
+                .unwrap();
+            a.swap(c, top);
+            let row = a[c];
+            for below in a.iter_mut().skip(c + 1) {
+                let g = below[c] / row[c];
+                (c..=SLOPES).for_each(|i| below[i] -= g * row[i]);
+            }
+        }
+        let mut fix = [0.0f32; SLOPES];
+        for r in (0..SLOPES).rev() {
+            let known: f32 = (r + 1..SLOPES).map(|i| a[r][i] * fix[i]).sum();
+            fix[r] = (a[r][SLOPES] - known) / a[r][r];
+        }
+        let most = fix.iter().fold(0.0f32, |m, x| m.max(x.abs()));
+        s.iter_mut().zip(&fix).for_each(|(s, f)| *s += f);
+        if most < 1.0e-7 {
+            break;
+        }
+    }
+    force(&s)
 }
 fn dot(a: &Lane, b: &Lane) -> f32 {
     a.iter().zip(b).map(|(a, b)| a * b).sum()
@@ -142,7 +197,11 @@ impl Body {
             spin,
             near: vec![(0.0, 0.0); object.loose.len()],
             hit: None,
-            warp: 0.0,
+            grip: std::array::from_fn(|a| {
+                std::array::from_fn(|b| {
+                    m.iter().map(|m| m.slope[a] * m.slope[b]).sum::<f64>() as f32
+                })
+            }),
             bend: 0.0,
             fade: 1.0,
             held: false,
@@ -173,7 +232,7 @@ impl Body {
     }
     fn clear(&mut self) {
         self.now.iter_mut().for_each(|n| *n = Default::default());
-        (self.tube, self.hit, self.warp, self.bend, self.fade) = ([0.0; 2], None, 0.0, 0.0, 1.0);
+        (self.tube, self.hit, self.bend, self.fade) = ([0.0; 2], None, 0.0, 1.0);
         (
             self.on, self.held, self.quiet, self.power, self.tick, self.force,
         ) = (false, false, 0.0, 0.0, 0, 0.0);
@@ -299,7 +358,7 @@ impl Body {
             self.fix[0][0] -= 2.0 * k * a * (a * a + 2.0 * h * b);
             self.fix[0][1] -= 2.0 * k * h * a * a;
         }
-        // 板が大きく曲がると面が伸び、揺れどうしが混ざる。全体のエネルギーが増えない形で解く
+        // 板が大きく曲がると面が伸び、揺れどうしが混ざる
         if self.object.warp > 0.0 {
             let mut lean = [0.0f32; SLOPES];
             for ((now, slope), sink) in self.now.iter().zip(&self.slope).zip(&self.sink) {
@@ -308,35 +367,9 @@ impl Body {
                     *l += dot(s, &q);
                 }
             }
-            let k = self.object.warp as f32;
-            let mut all = 0.0;
-            let mut force = [0.0f32; SLOPES];
-            for p in 0..SLOPES / 2 {
-                let (a, b) = (lean[2 * p], lean[2 * p + 1]);
-                let s = a * a + b * b;
-                all += 0.5 * k * s * s;
-                (force[2 * p], force[2 * p + 1]) = (2.0 * k * s * a, 2.0 * k * s * b);
-            }
-            let root = (2.0 * all + 1.0e-12).sqrt();
-            let (mut size, mut go) = (0.0, 0.0);
-            for (now, slope) in self.now.iter().zip(&self.slope) {
-                let mut pull = [0.0f32; LANES];
-                for (f, s) in force.iter().zip(slope) {
-                    (0..LANES).for_each(|i| pull[i] += f * s[i]);
-                }
-                size += dot(&pull, &pull);
-                go += dot(&pull, &now[0]);
-            }
-            let (size, go) = (size / (root * root), go / root);
-            // 蓄えた値が、いまの形から決まる値より大きいときだけ近づける（エネルギーを足さない）
-            if self.warp.abs() > root {
-                self.warp += 0.02 * (root - self.warp);
-            }
-            let mean = (self.warp + 0.5 * dt * go) / (1.0 + 0.25 * dt * dt * size);
-            self.warp = 2.0 * mean - self.warp;
+            let pull = stretch(self.object.warp as f32, dt, &self.grip, &lean);
             for (fix, slope) in self.fix.iter_mut().zip(&self.slope) {
-                for (f, s) in force.iter().zip(slope) {
-                    let f = f * mean / root;
+                for (f, s) in pull.iter().zip(slope) {
                     (0..LANES).for_each(|i| fix[i] -= f * s[i]);
                 }
             }
@@ -394,6 +427,7 @@ pub struct Player {
     turn: u64,
     pub room: f32,
     pub level: bool,
+    pub range: Option<f32>, // 最も強い速さが、最も弱い速さの何倍か。表を作るときに使う
 }
 impl Player {
     pub fn new(m: Make, rate: f64) -> Player {
@@ -427,6 +461,7 @@ impl Player {
             turn: 0,
             room: 1.0,
             level: true,
+            range: None,
         };
         p.reset();
         p
@@ -460,14 +495,21 @@ impl Player {
             .zip(&b.sink)
             .map(|((n, p), s)| (0..LANES).map(|i| p[i] * n[1][i] * s[i]).sum::<f32>())
             .sum();
-        let speed = hit.speed.0 * (hit.speed.1 / hit.speed.0).powf(u);
-        b.hit = Some((hit, y, speed, 0.0));
-        let (even, reach) = if self.level {
+        // 強さは、叩く速さだけで変える。音の方を大きくすると、まだ鳴っている前の音まで変わってしまう
+        let (even, range) = if self.level {
             level(self.m.name, key)
         } else {
             (0.0, 0.0)
         };
-        b.gain = 10.0f32.powf((even + reach * (u - 0.6)) / 20.0);
+        let range = self.range.unwrap_or(range);
+        let range = if range > 0.0 {
+            range
+        } else {
+            hit.speed.1 / hit.speed.0
+        };
+        let speed = hit.speed.0 * (hit.speed.1 / hit.speed.0).powf(0.6) * range.powf(u - 0.6);
+        b.hit = Some((hit, y, speed, 0.0));
+        b.gain = 10.0f32.powf(even / 20.0);
         (b.on, b.held, b.fade, b.age) = (true, true, 1.0, 0.0);
         b.power = b.power.max(1.0e-9);
     }
@@ -580,7 +622,51 @@ impl Player {
         let see = |i: usize| f64::from(b.now[0][1][i] * b.sink[0][i]);
         let twin =
             0.5 * k * ((see(0).powi(2) + 2.0 * h * see(1)).powi(2) - (2.0 * h * see(1)).powi(2));
-        sum(&b.now) + loose + twin + 0.5 * f64::from(b.warp).powi(2)
+        if b.object.warp == 0.0 {
+            return sum(&b.now) + loose + twin;
+        }
+        // 力は刻みごとにまとめて加えるので、半分だけ戻した速さと、いまの傾きでのエネルギーを足す
+        let dt = 1.0 / (self.rate * if self.m.twice { 2.0 } else { 1.0 });
+        let lean: [f32; SLOPES] = std::array::from_fn(|p| moved(&|k, i| b.slope[k][p][i]) as f32);
+        let pull = stretch(b.object.warp as f32, dt, &b.grip, &lean);
+        let back: [f32; SLOPES] = std::array::from_fn(|a| {
+            dt * dt * b.grip[a].iter().zip(&pull).map(|(g, f)| g * f).sum::<f32>()
+        });
+        let warp: f64 = (0..SLOPES / 2)
+            .map(|p| {
+                let (x, y) = (
+                    f64::from(lean[2 * p] - back[2 * p]),
+                    f64::from(lean[2 * p + 1] - back[2 * p + 1]),
+                );
+                0.5 * b.object.warp * (x * x + y * y).powi(2)
+            })
+            .sum::<f64>()
+            + 0.5
+                * pull
+                    .iter()
+                    .zip(&back)
+                    .map(|(f, b)| f64::from(f * b))
+                    .sum::<f64>();
+        let moving: f64 = b
+            .now
+            .iter()
+            .zip(&b.slope)
+            .map(|(now, slope)| {
+                (0..LANES)
+                    .map(|i| {
+                        let kick: f32 = slope.iter().zip(&pull).map(|(s, f)| s[i] * f).sum();
+                        let v = f64::from(now[0][i] + 0.5 * dt * kick);
+                        0.5 * (v * v + f64::from(now[1][i]).powi(2))
+                    })
+                    .sum::<f64>()
+            })
+            .sum();
+        moving + loose + twin + warp
+    }
+    /// ばちを、触れないまま取り去る
+    #[cfg(test)]
+    pub fn lift(&mut self, key: u8) {
+        self.bodies[usize::from(key - self.low)].hit = None;
     }
     #[cfg(test)]
     pub fn touching(&self, key: u8) -> bool {

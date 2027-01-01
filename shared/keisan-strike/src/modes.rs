@@ -252,6 +252,8 @@ pub struct Beam {
     pub shape: Vec<Vec<f64>>,
     /// f = scale・√(E/ρ)・厚さ/長さ²
     pub scale: f64,
+    /// ずれ変形と回転の慣性で下がる割合。(厚さ/長さ)² を掛けて r とすると、高さは 1/√(1+r) 倍
+    pub shear: Vec<f64>,
 }
 const CUTS: usize = 28;
 impl Beam {
@@ -305,6 +307,28 @@ impl Beam {
                 })
                 .collect(),
             scale: w0 / TAU,
+            shear: pick
+                .iter()
+                .map(|p| {
+                    // 曲がりのエネルギー（λ/2）に対する、ずれのエネルギーと、回転の運動の大きさ
+                    let v: Vec<f64> = if fixed {
+                        [0.0, 0.0].into_iter().chain(p.1.iter().copied()).collect()
+                    } else {
+                        p.1.clone()
+                    };
+                    (0..CUTS)
+                        .map(|i| {
+                            let h = thick((i as f64 + 0.5) * l - 0.5);
+                            let (a, b) = (&v[2 * i..2 * i + 2], &v[2 * i + 2..2 * i + 4]);
+                            let third =
+                                (12.0 * (a[0] - b[0]) + 6.0 * l * (a[1] + b[1])) / (l * l * l);
+                            let bend = h * h * h / 12.0;
+                            let turn = (a[1] * a[1] + a[1] * b[1] + b[1] * b[1]) / 3.0;
+                            l * (3.2 * (bend * third).powi(2) / h / p.0 + bend * turn)
+                        })
+                        .sum()
+                })
+                .collect(),
         }
     }
     pub fn at(&self, n: usize, x: f64) -> f64 {
@@ -312,25 +336,13 @@ impl Beam {
         let i = u as usize;
         self.shape[n][i] + (self.shape[n][i + 1] - self.shape[n][i]) * (u - i as f64)
     }
-    /// 裏をえぐった棒。2 番目の揺れが最も低い揺れの goal 倍になる深さを探す
-    pub fn carved(goal: f64, wide: f64, count: usize) -> Beam {
-        let make = |deep: f64| {
-            Beam::new(
-                &move |x: f64| 1.0 - deep * (-(x.abs() / wide).powi(4)).exp(),
-                count,
-                false,
-            )
-        };
-        let (mut a, mut b) = (0.0, 0.93);
-        for _ in 0..22 {
-            let c = 0.5 * (a + b);
-            if make(c).ratio[1] < goal {
-                a = c
-            } else {
-                b = c
-            }
-        }
-        make(0.5 * (a + b))
+    /// 裏を深さ deep だけえぐった棒。wide はえぐる幅
+    pub fn carved(deep: f64, wide: f64, count: usize) -> Beam {
+        Beam::new(
+            &move |x: f64| 1.0 - deep * (-(x.abs() / wide).powi(4)).exp(),
+            count,
+            false,
+        )
     }
 }
 /// K v = λ M v を、ヤコビ法で解く。v は v・M・v = 1。小さい順
@@ -467,6 +479,10 @@ mod tests {
             assert!((r / j - 1.0).abs() < 2.0e-3, "{r} {j}");
         }
         assert!((bar.scale - 1.0279).abs() < 2.0e-3, "{}", bar.scale);
+        // 一様な棒の細かい揺れでは、(k・厚さ)²/12・(1 + 3.2) に近づく
+        let k = 5.5 * PI;
+        let fine = Beam::new(&|_| 1.0, 5, false).shear[4];
+        assert!((fine / (k * k / 12.0 * 4.2) - 1.0).abs() < 0.15, "{fine}");
         let fork = Beam::new(&|_| 1.0, 3, true);
         assert!((fork.ratio[1] - 6.267).abs() < 0.02 && (fork.scale - 0.1615).abs() < 1.0e-3);
     }

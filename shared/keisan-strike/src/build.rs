@@ -374,32 +374,41 @@ fn drum(d: &Drum, make: &Make, key: u8, hz: f64, top: f64) -> Object {
 }
 
 fn bar(d: &Bar, make: &Make, key: u8, hz: f64, top: f64) -> Object {
-    static FORMS: OnceLock<std::sync::Mutex<Vec<(u64, std::sync::Arc<Beam>)>>> = OnceLock::new();
-    let form = {
-        let mut all = FORMS.get_or_init(Default::default).lock().unwrap();
-        let id = d.goal.to_bits();
-        if let Some(f) = all.iter().find(|f| f.0 == id) {
-            f.1.clone()
-        } else {
-            let f = std::sync::Arc::new(if d.goal > 0.0 {
-                Beam::carved(d.goal, 0.3, 7)
-            } else {
-                Beam::new(&|_| 1.0, 7, false)
-            });
-            all.push((id, f.clone()));
-            f
-        }
-    };
+    // えぐる深さごとの棒
+    static DEPTHS: OnceLock<Vec<(f64, Beam)>> = OnceLock::new();
     let octave = (f64::from(key) - f64::from(d.base)) / 12.0;
     let long = d.long.0 * d.long.1.powf(octave);
-    let thick = hz * long * long / (form.scale * d.speed);
+    let height = |form: &Beam| hz * long * long / (form.scale * d.speed);
+    // 短く厚い棒は、ずれとねじれの慣性で高い揺れが下がる
+    let ratio = |form: &Beam, n: usize| {
+        let r = |n: usize| 1.0 + form.shear[n] * (height(form) / long).powi(2);
+        form.ratio[n] * (r(0) / r(n)).sqrt()
+    };
+    let form = if d.goal > 0.0 {
+        let all = DEPTHS.get_or_init(|| {
+            (0..=46)
+                .map(|i| 0.02 * f64::from(i))
+                .map(|x| (x, Beam::carved(x, 0.3, 2)))
+                .collect()
+        });
+        // その鍵の棒で、下がった後の 2 番目の揺れが goal 倍になる深さ
+        let deep = all.windows(2).find(|p| ratio(&p[1].1, 1) >= d.goal).map_or(
+            all[all.len() - 1].0,
+            |p| {
+                let (a, b) = (ratio(&p[0].1, 1), ratio(&p[1].1, 1));
+                p[0].0 + (p[1].0 - p[0].0) * ((d.goal - a) / (b - a)).clamp(0.0, 1.0)
+            },
+        );
+        Beam::carved(deep, 0.3, 7)
+    } else {
+        Beam::new(&|_| 1.0, 7, false)
+    };
+    let thick = height(&form);
     let mass = d.heavy * long * d.wide * thick; // 削る前の重さ（形はこれで割ってある）
     let mut modes = Vec::new();
-    for (n, ratio) in form.ratio.iter().enumerate() {
-        // 短く厚い棒は、ずれとねじれの慣性で高い揺れが下がる
-        let k = (n as f64 + 1.5) * PI / long;
-        let soft = |k: f64| 1.0 / (1.0 + (k * thick).powi(2) / 12.0 * (1.0 + 3.2)).sqrt();
-        let w = TAU * hz * ratio * soft(k) / soft(1.5 * PI / long);
+    for n in 0..form.ratio.len() {
+        let k = (n as f64 + 1.5) * PI / long; // 波の細かさ
+        let w = TAU * hz * ratio(&form, n);
         if w > top * TAU {
             break;
         }
@@ -644,7 +653,7 @@ fn cymbal(d: &Cymbal, make: &Make, key: u8, top: f64) -> Object {
                 } else {
                     0.0
                 },
-                out: out.map(|x| x * thin * if face == 0 { 1.0 } else { 0.5 }),
+                out: out.map(|x| x * if face == 0 { 1.0 } else { 0.5 }),
                 touch,
                 slope: if face == 0 { slope } else { [0.0; SLOPES] },
                 ..Mode::default()

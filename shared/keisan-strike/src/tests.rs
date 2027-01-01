@@ -255,3 +255,71 @@ fn release() {
         }
     });
 }
+/// 鳴っている途中で叩き直しても、ばちが触れるまでは、前の音が変わらない
+#[test]
+fn a_new_blow_leaves_the_old_sound_alone() {
+    each(|m| {
+        let (mut p, mut q) = (Player::new(m, 48_000.0), Player::new(m, 48_000.0));
+        let keys = p.keys();
+        let key = keys[keys.len() / 2];
+        for (first, next) in [(0.95, 0.05), (0.3, 1.0)] {
+            let (mut y, mut z) = ([[0.0; 32]; 2], [[0.0; 32]; 2]);
+            for p in [&mut p, &mut q] {
+                p.reset();
+                p.on(key, first);
+                (0..90).for_each(|_| p.next(32, &mut y));
+                p.lift(key);
+            }
+            p.on(key, next);
+            p.lift(key);
+            for _ in 0..20 {
+                p.next(32, &mut y);
+                q.next(32, &mut z);
+                assert!(y == z, "{} {first} {next}", m.name);
+            }
+        }
+    });
+}
+/// えぐった棒の 2 番目の揺れは、どの鍵でも決めた比になる
+#[test]
+fn bars_reach_their_ratio() {
+    each(|m| {
+        let Kind::Bar(b) = m.kind else { return };
+        if b.goal == 0.0 {
+            return;
+        }
+        for key in m.keys.0..=m.keys.1 {
+            let all = crate::build::build(&m, key, 21_000.0).modes;
+            let ratio = all[1].w / all[0].w;
+            assert!(
+                (ratio / b.goal - 1.0).abs() < 0.005,
+                "{} {key} {ratio}",
+                m.name
+            );
+        }
+    });
+}
+/// シンバルの揺れを間引いても、高い音の強さの合計は変わらない
+#[test]
+fn thinning_keeps_the_treble() {
+    each(|m| {
+        let Kind::Cymbal(c) = m.kind else { return };
+        let treble = |count: usize| {
+            let mut c = c;
+            c.count = count;
+            let make = Make {
+                kind: Kind::Cymbal(c),
+                ..m
+            };
+            let all = crate::build::build(&make, m.keys.0, 18_000.0).modes;
+            let high = all.iter().filter(|m| m.w > std::f64::consts::TAU * 3000.0);
+            10.0 * high
+                .map(|m| (m.push * m.out[0]).powi(2))
+                .sum::<f64>()
+                .log10()
+        };
+        let (few, all) = (treble(c.count), treble(20_000));
+        println!("{:20} {few:.1} dB  全部 {all:.1} dB", m.name);
+        assert!((few - all).abs() < 2.5, "{} {few} {all}", m.name);
+    });
+}

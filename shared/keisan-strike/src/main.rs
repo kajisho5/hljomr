@@ -78,7 +78,8 @@ fn main() {
         // 出だし 0.4 秒の大きさ。低すぎる音は耳に届きにくいので、150 Hz より下を弱めて測る
         p.level = false;
         p.room = 0.0;
-        let mut loud = |key: u8, force: f32| {
+        let mut loud = |key: u8, force: f32, range: Option<f32>| {
+            p.range = range;
             p.reset();
             p.on(key, force);
             let (mut sum, mut low) = (0.0f64, [0.0f32; 2]);
@@ -95,28 +96,38 @@ fn main() {
             10.0 * (sum / 19200.0 + 1.0e-20).log10()
         };
         let keys: Vec<u8> = (m.keys.0..=m.keys.1).collect();
-        let all: Vec<[f64; 3]> = keys
-            .iter()
-            .map(|&k| [0.24, 0.6, 0.94].map(|v| loud(k, v)))
-            .collect();
-        let range = all.iter().map(|l| l[2] - l[0]).sum::<f64>() / all.len() as f64;
-        let reach = (22.0 - range) / 0.7;
+        // 弱く（0.24）と強く（0.94）の差が 22 dB になる速さの幅を、5 つの鍵の平均で探す
+        let (mut a, mut b) = (1.2f32.ln(), 2000.0f32.ln());
+        for _ in 0..11 {
+            let c = 0.5 * (a + b);
+            let wide = (0..5)
+                .map(|i| keys[i * (keys.len() - 1) / 4])
+                .map(|k| loud(k, 0.94, Some(c.exp())) - loud(k, 0.24, Some(c.exp())))
+                .sum::<f64>()
+                / 5.0;
+            if wide < 22.0 { a = c } else { b = c }
+        }
+        let range = (0.5 * (a + b)).exp();
+        let all: Vec<f64> = keys.iter().map(|&k| loud(k, 0.6, None)).collect();
         let row: Vec<String> = all
             .iter()
-            .map(|l| format!("{:.0}", 10.0 * (-22.0 - l[1])))
+            .map(|l| format!("{:.0}", 10.0 * (-22.0 - l)))
             .collect();
         println!(
-            "    (\"{}\", {}, {:.1}, &[{}]),",
+            "    (\"{}\", {}, {range:.1}, &[{}]),",
             m.name,
             m.keys.0,
-            reach,
             row.join(", ")
         );
-        let wide = all.iter().map(|l| l[1]).fold(f64::MIN, f64::max)
-            - all.iter().map(|l| l[1]).fold(f64::MAX, f64::min);
+        let wide = all.iter().copied().fold(f64::MIN, f64::max)
+            - all.iter().copied().fold(f64::MAX, f64::min);
+        let (low, high) = (m.hit.speed.0, m.hit.speed.1);
+        let middle = low * (high / low).powf(0.6);
         eprintln!(
-            "{:22} 強さの幅 {range:5.1} dB  鍵の幅 {wide:5.1} dB",
-            m.name
+            "{:22} 速さ {:.2}〜{:.1} m/s  鍵の幅 {wide:5.1} dB",
+            m.name,
+            middle * range.powf(-0.6),
+            middle * range.powf(0.4)
         );
         return;
     }

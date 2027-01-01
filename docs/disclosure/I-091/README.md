@@ -12,7 +12,11 @@
 | The same drum sounded up to 6.7 dB louder or softer at another sample rate | Same | −6.7 dB (rototom) | within 2 dB, all 33, mean of six keys at 44.1, 48 and 96 kHz |
 | A pitch that bends added energy to the vibration | The extra rotation keeps the length of the vector exactly | Output became invalid (talking drum) | No growth |
 | Splitting the audio into blocks of another length changed the snare drum by 12 % | Tiny values are cleared at fixed times, not at the end of a block | 12 % | identical |
-| Keys of one instrument differed by up to 24 dB | One correction per key, and one slope for the strength | 24.4 dB (electric piano) | 0.15 dB |
+| Keys of one instrument differed by up to 24 dB | One correction per key | 24.4 dB (electric piano) | 0.15 dB |
+| A soft blow on an instrument that still rang changed the level of the old sound at once, by up to 13 dB | The strength now changes only the speed of the stick, never the gain | 13 dB (steelpan) | no change |
+| The stretching force of a loud gong faded to a fraction and sometimes changed its sign | The force is solved from the energy of the present shape at every step | 17 % of the right value 0.2 s after the blow (tam-tam) | follows the shape |
+| The second partial of carved bars was up to 17 % flat on high keys | The arch is searched for each key, shear included | 3.28 instead of 3.94 (marimba) | 3.94 on every key |
+| Gongs and large cymbals had up to 10 dB too much treble, and the excess changed with the key | Vibrations that stand for several are driven harder, but not also heard louder | +10 dB (tam-tam) | within 2 dB of the full set |
 
 Words used here: **Built** means that the code exists and its tests pass. **Run** means that we tried it and give the result. **Described** means that we did not build it.
 
@@ -122,11 +126,20 @@ The radius belongs to the middle key and changes with the pitch. The place is a 
 
 ## Bars, tubes and plates
 
-**S9. Carved bars.** The bar is divided into beam elements. The arch below it is deepened until the second vibration is 4 times (marimba, vibraphone) or 3 times (xylophone) as high as the first. Uniform bars, tubes and the bent rod of a triangle use the same solver without the arch. The chime is set so that its fourth vibration lies an octave above the key.
+**S9. Carved bars.** The bar is divided into beam elements. The arch below it is deepened until the second vibration is 3.94 times (marimba), 3.98 times (vibraphone) or 3 times (xylophone) as high as the first. Uniform bars, tubes and the bent rod of a triangle use the same solver without the arch. The chime is set so that its fourth vibration lies an octave above the key.
 
 ```math
 \big(E I(x)\,w''\big)'' = \omega^2 \rho_s A(x)\,w, \qquad w''=w'''=0 \text{ at both ends}
 ```
+
+Short, thick bars also shear, and their sections turn. Both lower the upper vibrations. For each vibration the energy of shear and rotation is compared with that of bending, with $`H`$ the thickness and $`L`$ the length of the bar, $`\hat I,\hat A`$ the shapes of $`I,A`$ scaled by $`H`$, and $`\lambda_n`$ the eigenvalue:
+
+```math
+f_n \leftarrow \frac{f_n}{\sqrt{1+r_n}}, \qquad
+r_n = \Big(\frac HL\Big)^2 \left[\frac{3.2}{\lambda_n}\int \frac{\big((\hat I w_n'')'\big)^2}{\hat A}\,dx + \int \hat I\, w_n'^2\, dx\right]
+```
+
+The depth of the arch is found for each key with this term included. The factor 3.2 stands for metal. Wood shears more easily.
 
 **S10. Cymbals and gongs.** A shallow dome of thickness $`h`$ with a free edge has very many vibrations. We use a rule for their fineness $`k_{mn}`$, not a full solution.
 
@@ -134,15 +147,20 @@ The radius belongs to the middle key and changes with the pitch. The place is a 
 \omega_{mn}^2 = \frac{h^2 c_L^2}{12(1-\nu^2)}\,k_{mn}^4 + \Big(\frac{c_L}{R}\Big)^2, \qquad k_{mn}\,a \approx \pi n + \gamma_n m
 ```
 
-The second term is left out for vibrations without a nodal circle. Up to 320 are kept. Where the plate has more, some are left out at random and the rest are made stronger.
+The second term is left out for vibrations without a nodal circle. Up to 320 are kept. Where the plate has more, the lowest stay, and higher up only one in $`\nu_s`$ is kept. The stick drives each of these $`\sqrt{\nu_s}`$ times harder. Each then carries the energy of $`\nu_s`$ vibrations, and the way to the ear stays as it is.
 
-**S11. Crash.** A plate that bends far must stretch. Its energy is taken at a few points $`x_j`$ of the surface. With $`\psi=\sqrt{2V}`$ the force needs no iteration and never adds energy.
+**S11. Crash.** A plate that bends far must stretch. Its energy is taken at six points $`x_j`$ of the surface. The slopes there form the vector $`\mathbf s`$ with twelve numbers, $`g_{n,a}`$ is the slope of vibration $`n`$ there, and $`B`$ says how strongly a force at one of them moves another.
 
 ```math
-V = \tfrac{\kappa}{2}\sum_j |\nabla w(x_j)|^4, \qquad F_n = -\psi\,g_n, \quad g_n = \frac{1}{\psi}\frac{\partial V}{\partial q_n}, \qquad \dot\psi = \sum_n g_n \dot q_n
+V = \tfrac{\kappa}{2}\sum_j |\nabla w(x_j)|^4, \qquad \mathbf f(\mathbf s) = \frac{\partial V}{\partial \mathbf s}, \qquad
+\mathbf s^* + \Delta^2 B\,\mathbf f(\mathbf s^*) = \mathbf s, \quad B_{ab} = \sum_n g_{n,a}\,g_{n,b}
 ```
 
-Energy moves from low to high vibrations after a strong blow, as in a real crash. The soft-to-loud brightness of the crash cymbal goes from 2.4 to 7.3 kHz.
+The force $`\mathbf f(\mathbf s^*)`$ acts on the vibrations. At most four steps of Newton's method with a 12 by 12 system solve the equation. This force is the slope of a slightly softened energy. The energy can therefore wander by a small amount but does not pile up, and a very stiff plate does not blow up.
+
+The first version stored $`\sqrt{2V}`$ as a separate variable and updated it with the speeds. It never added energy, but the stored value drifted away from the shape. On a loud tam-tam it stood at 17 % of the right value after 0.2 s and was negative in 29 % of the steps.
+
+Energy moves from low to high vibrations after a strong blow, as in a real crash. The soft-to-loud brightness of the crash cymbal goes from 2.0 to 4.0 kHz.
 
 **S12. Steelpan and handpan.** A curved note area stretches when it bends. The square of the first vibration $`a`$ then pushes the second one $`b`$, which is tuned an octave higher.
 
@@ -162,7 +180,9 @@ e = \frac{d}{dt}\,\frac{1}{1+\left((y-o)/g\right)^2}
 
 ## Level of each key
 
-Every key was struck at three strengths with no correction. The level is the energy of both channels in the first 0.4 s, in which sound below about 150 Hz counts less. One number per key evens out the instrument, and one slope per instrument makes soft to loud about 22 dB. Without it the slope ranged from 11.3 dB (tambourine) to 32.9 dB (steelpan). All 1,009 keys at all three strengths are in [keys.csv](keys.csv). The table in the program was made with the same rule, so the small remainder of 0.15 dB shows that it is applied correctly. It is not independent evidence of a good balance.
+The strength of a note sets only the speed of the stick, $`v = v_0\,R^{\,g-0.6}`$ for a strength $`g`$ from 0 to 1. $`v_0`$ is a design value. $`R`$ is found by playing five keys soft (0.24) and loud (0.94) until they differ by 22 dB on average. It lies between 4.2 (steelpan) and 70 (rototom). Then every key is played at 0.6, and one constant gain per key evens out the instrument. Because this gain never changes, a new blow does not touch the sound that is still ringing.
+
+The level is the energy of both channels in the first 0.4 s, in which sound below about 150 Hz counts less. All 1,009 keys at three strengths are in [keys.csv](keys.csv). The columns without correction use the design speeds. The table in the program was made with the same rule, so the small remainder shows that it is applied correctly. It is not independent evidence of a good balance.
 
 ## Spectrograms
 
@@ -178,18 +198,18 @@ The I-077 passage, same notes and equal loudness. Left: I-077. Right: this study
 | Marimba | <img src="spectrograms/marimba-old.webp" width="380" alt="Marimba, I-077."> | <img src="spectrograms/marimba-new.webp" width="380" alt="Marimba, this study."> |
 | Vibraphone | <img src="spectrograms/vibraphone-old.webp" width="380" alt="Vibraphone, I-077: partials up to about 2.5 kHz."> | <img src="spectrograms/vibraphone-new.webp" width="380" alt="Vibraphone, this study: partials up to 12 kHz."> |
 | Crash cymbal | <img src="spectrograms/crash-cymbal-old.webp" width="380" alt="Crash cymbal, I-077: dense sound that lasts several seconds."> | <img src="spectrograms/crash-cymbal-new.webp" width="380" alt="Crash cymbal, this study: separate lines, shorter."> |
-| Tam-tam | <img src="spectrograms/tam-tam-old.webp" width="380" alt="Tam-tam, I-077: full range at each blow."> | <img src="spectrograms/tam-tam-new.webp" width="380" alt="Tam-tam, this study: high partials build up after the blow, only when it is strong."> |
+| Tam-tam | <img src="spectrograms/tam-tam-old.webp" width="380" alt="Tam-tam, I-077: full range at each blow."> | <img src="spectrograms/tam-tam-new.webp" width="380" alt="Tam-tam, this study: high partials build up during the first second after a blow, and reach higher after the strongest one."> |
 | Electric piano | <img src="spectrograms/electric-piano-old.webp" width="380" alt="Electric piano, I-077."> | <img src="spectrograms/electric-piano-new.webp" width="380" alt="Electric piano, this study."> |
 
 **How to read it.** Time runs to the right and pitch goes up. Brighter means louder. The crash cymbal of this study shows separate lines where the earlier one is filled. It has too few vibrations, which may sound like a bell.
 
 ## An automatic listener
 
-<img src="figures/scores.en.png" width="760" alt="Classifier score of 33 instruments in I-077 and in this study. Timpani, tam-tam, marimba, djembe and electric piano rise most. Vibraphone, glockenspiel and rototom fall.">
+<img src="figures/scores.en.png" width="760" alt="Classifier score of 33 instruments in I-077 and in this study. Tam-tam, timpani, marimba, djembe and castanets rise most. Vibraphone, glockenspiel and rototom fall.">
 
 **How to read it.** Each row is one instrument. Blue to the right of grey means that the classifier finds the instrument easier to recognise now.
 
-The mean score went from 0.13 to 0.21. It rose by 0.05 or more for 12 instruments and fell by as much for vibraphone, glockenspiel and rototom. The model is the [AST model](https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593) used in I-086. We looked at its scores while choosing values, so they are not independent evidence. It lists no taiko, tsuzumi, djembe, conga or celesta, for which we used the nearest class given in [scores.csv](scores.csv).
+The mean score went from 0.13 to 0.24. It rose by 0.05 or more for 15 instruments and fell by as much for vibraphone, glockenspiel and rototom. The model is the [AST model](https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593) used in I-086. We looked at its scores while choosing values, so they are not independent evidence. It lists no taiko, tsuzumi, djembe, conga or celesta, for which we used the nearest class given in [scores.csv](scores.csv).
 
 [predictions.csv](predictions.csv) states which version we expect a listener to prefer, for all 33, written before anyone listened. The test is described in [I-090](../I-090/).
 
@@ -204,8 +224,9 @@ The mean score went from 0.13 to 0.21. It rose by 0.05 or more for 12 instrument
 | Air inside | One volume, round vibrations | – | Pipe or grid of air, ports, openings in the shell | 0.1 to 500 l |
 | Several skins | Joined before playing | – | Joined during playing, by pressure; three or more skins; shell vibrations | – |
 | Plate | Rule for the fineness | – | Finite elements, von Kármán plate on a grid or in vibrations, measured list | 20 to 5,000 vibrations |
-| Stretch of the plate | Few points, auxiliary variable | – | All combinations of vibrations, one global tension, energy transfer by rule | 1 to 1,000 points |
+| Stretch of the plate | Six points, softened energy, Newton | Auxiliary variable without drift control (force too weak) | Auxiliary variable with drift control, all combinations of vibrations, one global tension, energy transfer by rule, sub-steps | 1 to 1,000 points |
 | Snare wires | 8 masses on springs | – | Strings along the skin, one plane with friction, filtered noise driven by the skin | 1 to 42 |
+| Strength | Speed of the stick | Gain that follows the strength (old sound jumps) | Mass or hardness of the stick, place of the blow | 0.1 to 15 m/s |
 | Correction per key | Table made by playing every key | – | Correct speed or mass of the stick, correct while playing, fit a curve | ±40 dB |
 
 Any of these parts can be used with the others, in any number of instruments, on a processor, graphics chip or dedicated circuit, and with keys, pads, sensors, a score or a program as input. Parameters may be set by hand, by a search or by a learned model.
@@ -217,8 +238,9 @@ Any of these parts can be used with the others, in any number of instruments, on
 - The plate rule S10 is an approximation, and the correct list of vibrations of a hammered cymbal is unknown to us.
 - Drum shells, rims, stands and the room near the instrument do not vibrate.
 - There is one place to strike on each instrument. Rim shots, open and closed hi-hat, rolls with two hands and brushes are missing.
-- The classifier hardly recognises bass drum, taiko, tsuzumi, tabla, steelpan, handpan, triangle and tubular bells, before or after.
-- The program is heavy. For the passages above, one core spent between 4 % (castanets) and 108 % (taiko) of the playing time. Other programs ran at the same time, so this is an upper estimate. Taiko, talking drum, hi-hat and tom-tom are probably too slow for a plugin in this form.
+- The classifier hardly recognises bass drum, concert bass drum, taiko, tsuzumi, tabla, hi-hat, ride cymbal, steelpan, handpan, triangle and tubular bells, before or after.
+- The program is heavy. For the passages above, one core spent between 3 % (castanets) and 112 % (taiko) of the playing time. Other programs ran at the same time, so this is an upper estimate. Taiko, talking drum, hi-hat and tom-tom are probably too slow for a plugin in this form.
+- The stretching force S11 is softened, so a very loud gong or cymbal is a little less bright than the equation without softening. We did not measure by how much.
 - The energy test looks at three keys of each instrument at full strength. Between two blocks of 32 samples it allows a rise of 2 % plus one millionth of the maximum.
 - Pitch is tested on every fifth key at a soft stroke, for bars, steelpan, handpan, electric piano and timpani. It lies within 12 cents.
 
@@ -251,6 +273,6 @@ shared/keisan-strike/target/release/keisan-strike rototom force 64 0.5984   # "f
 
 The "first" rows of contact.csv come from an earlier, unpublished state of the same program, in which S3 used the speed before the step. To repeat it, replace the fraction in S3 by $`1+\mu(v-u)`$. `levels` prints a new row for the correction table.
 
-The tests check the textbook ratios of a plain skin and bar, the kettledrum, and for every instrument: pitch, level, block length, sample rate, energy, silence after release and reset. To undo this study, revert its commit. No released instrument uses this program.
+The 12 tests check the textbook ratios of a plain skin and bar, the kettledrum, the second vibration of every carved bar, the treble of thinned cymbals, and for every instrument: pitch, level, a second blow, block length, sample rate, energy, silence after release and reset. To undo this study, revert its commit. No released instrument uses this program.
 
 Code: Apache-2.0. No recordings, samples or trained models were used to make the sound.
