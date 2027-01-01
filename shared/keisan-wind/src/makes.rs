@@ -263,10 +263,10 @@ pub const ALL: [Make; 41] = [
     },
     Make {
         mouth: Mouth::Reed {
-            gap: (0.2357, 0.1785),
-            hz: 2043.0,
+            gap: (0.2922, 0.1315),
+            hz: 1508.0,
             q: 0.2272,
-            blow: (0.9614, 0.6122),
+            blow: (1.062, 0.6904),
         },
         ..clarinet(
             "eb-clarinet",
@@ -281,17 +281,17 @@ pub const ALL: [Make; 41] = [
     },
     Make {
         mouth: Mouth::Reed {
-            gap: (0.2307, 0.1909),
-            hz: 788.6,
-            q: 0.1289,
-            blow: (0.6227, 0.5741),
+            gap: (0.286, 0.1406),
+            hz: 582.2,
+            q: 0.09005,
+            blow: (0.6478, 0.6474),
         },
         ..clarinet(
             "bass-clarinet",
             (34, 77),
             1400.0,
             11.7,
-            438.1,
+            451.5,
             (70.0, 0.2),
             1.5,
             &[(34, 1, 0), (53, 2, 19), (68, 3, 28)],
@@ -317,10 +317,10 @@ pub const ALL: [Make; 41] = [
     },
     Make {
         mouth: Mouth::Reed {
-            gap: (0.2572, 0.2223),
-            hz: 2340.0,
+            gap: (0.2712, 0.2496),
+            hz: 2895.0,
             q: 0.2663,
-            blow: (0.5064, 0.4953),
+            blow: (0.5236, 0.6126),
         },
         ..sax(
             "soprano-saxophone",
@@ -336,10 +336,10 @@ pub const ALL: [Make; 41] = [
     },
     Make {
         mouth: Mouth::Reed {
-            gap: (0.2229, 0.2941),
-            hz: 2771.0,
-            q: 0.2706,
-            blow: (0.5418, 0.4631),
+            gap: (0.2409, 0.2656),
+            hz: 13640.0,
+            q: 0.2869,
+            blow: (0.5901, 0.6044),
         },
         ..sax(
             "alto-saxophone",
@@ -347,7 +347,7 @@ pub const ALL: [Make; 41] = [
             2031.0,
             6.0,
             31.0,
-            666.8,
+            521.4,
             (60.0, 0.15),
             2.5,
             &[(49, 1, 0), (65, 2, 12)],
@@ -355,10 +355,10 @@ pub const ALL: [Make; 41] = [
     },
     Make {
         mouth: Mouth::Reed {
-            gap: (0.2114, 0.3546),
-            hz: 656.8,
-            q: 0.285,
-            blow: (0.5406, 0.5433),
+            gap: (0.2337, 0.5266),
+            hz: 1142.0,
+            q: 0.2634,
+            blow: (0.5406, 0.737),
         },
         ..sax(
             "tenor-saxophone",
@@ -374,10 +374,10 @@ pub const ALL: [Make; 41] = [
     },
     Make {
         mouth: Mouth::Reed {
-            gap: (0.301, 0.4248),
+            gap: (0.2935, 0.4132),
             hz: 1224.0,
-            q: 0.2292,
-            blow: (0.5611, 0.6292),
+            q: 0.2849,
+            blow: (0.4851, 0.3834),
         },
         ..sax(
             "baritone-saxophone",
@@ -385,7 +385,7 @@ pub const ALL: [Make; 41] = [
             1150.0,
             8.0,
             20.0,
-            623.3,
+            603.2,
             (90.0, 0.25),
             1.5,
             &[(36, 1, 0), (53, 2, 12)],
@@ -393,10 +393,10 @@ pub const ALL: [Make; 41] = [
     },
     Make {
         mouth: Mouth::Reed {
-            gap: (0.3504, 0.6162),
+            gap: (0.3621, 0.4551),
             hz: 2899.0,
-            q: 0.4259,
-            blow: (0.5075, 0.4203),
+            q: 0.3869,
+            blow: (0.3563, 0.4125),
         },
         ..double(
             "oboe",
@@ -404,7 +404,7 @@ pub const ALL: [Make; 41] = [
             3800.0,
             2.2,
             13.5,
-            1173.0,
+            1116.0,
             (19.0, 0.06),
             1.5,
             &[(58, 1, 0), (74, 2, 12), (86, 3, 19)],
@@ -412,10 +412,10 @@ pub const ALL: [Make; 41] = [
     },
     Make {
         mouth: Mouth::Reed {
-            gap: (0.7002, 0.9115),
-            hz: 809.5,
-            q: 0.2206,
-            blow: (0.2877, 0.2886),
+            gap: (1.034, 0.6713),
+            hz: 529.5,
+            q: 0.3992,
+            blow: (0.3265, 0.3255),
         },
         ..double(
             "oboe-damore",
@@ -423,7 +423,7 @@ pub const ALL: [Make; 41] = [
             3400.0,
             2.3,
             12.5,
-            639.2,
+            706.9,
             (20.0, 0.06),
             2.2,
             &[(56, 1, 0), (72, 2, 12), (84, 3, 19)],
@@ -431,10 +431,10 @@ pub const ALL: [Make; 41] = [
     },
     Make {
         mouth: Mouth::Reed {
-            gap: (0.2992, 0.478),
-            hz: 1372.0,
-            q: 0.4798,
-            blow: (0.6419, 0.4691),
+            gap: (0.2858, 0.4898),
+            hz: 1174.0,
+            q: 0.4818,
+            blow: (0.541, 0.4904),
         },
         ..double(
             "english-horn",
@@ -450,10 +450,10 @@ pub const ALL: [Make; 41] = [
     },
     Make {
         mouth: Mouth::Reed {
-            gap: (1.123, 0.9248),
-            hz: 940.2,
+            gap: (1.392, 0.6811),
+            hz: 694.1,
             q: 0.3945,
-            blow: (0.8742, 0.8284),
+            blow: (0.9658, 0.9342),
         },
         ..double(
             "bassoon",
@@ -526,10 +526,10 @@ pub const ALL: [Make; 41] = [
     },
     Make {
         mouth: Mouth::Jet {
-            far: 2.086,
-            thick: 0.6105,
-            speed: (6.259, 6.123),
-            skew: 0.2981,
+            far: 1.934,
+            thick: 0.5736,
+            speed: (6.353, 6.658),
+            skew: 0.2813,
         },
         ..flute(
             "piccolo",
@@ -563,9 +563,9 @@ pub const ALL: [Make; 41] = [
     Make {
         mouth: Mouth::Jet {
             far: 3.535,
-            thick: 0.4916,
-            speed: (2.317, 2.51),
-            skew: 0.164,
+            thick: 0.4185,
+            speed: (2.783, 2.524),
+            skew: 0.171,
         },
         ..flute(
             "bass-flute",
@@ -573,7 +573,7 @@ pub const ALL: [Make; 41] = [
             9.5,
             0.95,
             16.0,
-            527.1,
+            492.0,
             0.07,
             &[(48, 1, 0), (62, 2, 12), (74, 3, 19), (79, 4, 24)],
         )
@@ -635,9 +635,9 @@ pub const ALL: [Make; 41] = [
     },
     Make {
         mouth: Mouth::Jet {
-            far: 4.991,
+            far: 4.713,
             thick: 0.4499,
-            speed: (3.636, 3.355),
+            speed: (2.65, 3.355),
             skew: 0.2061,
         },
         shape: Shape::Pipe {
@@ -951,13 +951,13 @@ pub const ALL: [Make; 41] = [
     },
     Make {
         mouth: Mouth::Tongue {
-            blow: (618.5, 592.8),
-            rest: 0.08231,
-            thick: 0.5518,
-            deep: 3.479,
-            q: 88.1,
-            cell: 11.42,
-            neck: 46.76,
+            blow: (526.8, 443.5),
+            rest: 0.08247,
+            thick: 0.348,
+            deep: 6.443,
+            q: 76.89,
+            cell: 8.213,
+            neck: 41.33,
         },
         ..tongue(
             "accordion",
@@ -974,13 +974,13 @@ pub const ALL: [Make; 41] = [
     },
     Make {
         mouth: Mouth::Tongue {
-            blow: (712.4, 339.8),
-            rest: 0.09698,
-            thick: 0.4276,
-            deep: 3.209,
-            q: 37.29,
-            cell: 8.112,
-            neck: 195.1,
+            blow: (497.6, 284.2),
+            rest: 0.1018,
+            thick: 0.2796,
+            deep: 1.818,
+            q: 43.0,
+            cell: 5.071,
+            neck: 127.4,
         },
         ..tongue(
             "bandoneon",
@@ -997,13 +997,13 @@ pub const ALL: [Make; 41] = [
     },
     Make {
         mouth: Mouth::Tongue {
-            blow: (826.8, 3658.0),
-            rest: 0.3572,
-            thick: 0.24,
-            deep: 1.895,
-            q: 13.59,
-            cell: 1.885,
-            neck: 188.5,
+            blow: (1511.0, 1428.0),
+            rest: 0.2594,
+            thick: 0.6248,
+            deep: 0.4474,
+            q: 70.95,
+            cell: 1.152,
+            neck: 131.2,
         },
         ..tongue(
             "harmonica",
@@ -1020,13 +1020,13 @@ pub const ALL: [Make; 41] = [
     },
     Make {
         mouth: Mouth::Tongue {
-            blow: (309.6, 963.3),
-            rest: 0.2328,
-            thick: 0.09328,
-            deep: 1.419,
-            q: 63.82,
-            cell: 3.658,
-            neck: 159.2,
+            blow: (338.8, 374.6),
+            rest: 0.1113,
+            thick: 0.1542,
+            deep: 1.848,
+            q: 71.28,
+            cell: 5.63,
+            neck: 67.76,
         },
         ..tongue(
             "melodica",
@@ -1043,13 +1043,13 @@ pub const ALL: [Make; 41] = [
     },
     Make {
         mouth: Mouth::Tongue {
-            blow: (272.8, 773.3),
-            rest: 0.1171,
-            thick: 0.4682,
-            deep: 2.136,
-            q: 42.31,
-            cell: 14.26,
-            neck: 96.23,
+            blow: (517.3, 512.9),
+            rest: 0.09033,
+            thick: 0.4076,
+            deep: 2.965,
+            q: 75.43,
+            cell: 10.53,
+            neck: 65.26,
         },
         ..tongue(
             "reed-organ",
