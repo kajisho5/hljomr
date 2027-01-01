@@ -19,6 +19,7 @@ Base URL: https://raw.githubusercontent.com/kajisho5/hljomr/main/
 ## How the models work
 
 - [Koto calculated from its dimensions](docs/disclosure/I-083/README.md): strings, movable bridges, wooden body and pressing hand, with measurements and limits
+- [Checks of the contact models against published measurements](docs/disclosure/I-089/README.md): level of every key, piano decay and brightness, regular bowing, with the corrections and what did not improve
 - [Paper on contact models for struck, plucked and bowed strings](docs/disclosure/I-088/README.md): formulation, parameter sensitivity, limitations and references in article form
 - [Equations for struck, plucked and bowed strings](docs/disclosure/I-087/README.md): hammer, pluck, bow, body and damper with symbols, working ranges, alternatives, sources and spectrograms
 - [99 instruments without recordings](docs/disclosure/I-077/README.md): plucked, struck, bowed and blown models, equations, measurements and weak instruments

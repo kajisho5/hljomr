@@ -1,5 +1,8 @@
 //! 全部の楽器で、同じことを確かめる
-use crate::{engine::Player, makes::ALL};
+use crate::{
+    engine::{Player, Watch},
+    makes::ALL,
+};
 // 弓は立ち上がりが遅く、手のゆらぎもあるので、1 音を長めに取る
 const CALLS: [(f64, u8, f32); 6] = [
     (0.0, 0, 0.9),
@@ -241,5 +244,74 @@ fn returns_to_the_held_key() {
         p.off(low);
         let end = level(&mut p, 6000);
         assert!(end < 0.05 * first, "{} {end} {first}", ALL[m].name);
+    });
+}
+/// どの鍵も、まわりの 7 鍵の中央値から大きく外れない。左右の音は足さず、強さどうしを足す（足すと、逆向きの波が消し合って見誤る）
+#[test]
+fn keys_are_even() {
+    each(|m| {
+        let rate = 48_000.0;
+        let keys = Player::new(ALL[m], rate).keys();
+        let level: Vec<f32> = keys
+            .iter()
+            .map(|&key| {
+                // 2 本組の弦は、弾くたびにうなり方が変わる。3 回の平均で比べる
+                let once = |force: f32| {
+                    let mut p = Player::new(ALL[m], rate);
+                    p.room = 0.0;
+                    p.on(key, force);
+                    let (mut y, mut sum) = ([[0.0; 32]; 2], 0.0);
+                    for _ in 0..500 {
+                        p.next(32, &mut y);
+                        sum += y.iter().flatten().map(|x| x * x).sum::<f32>();
+                    }
+                    10.0 * sum.log10()
+                };
+                [0.4, 0.6, 0.8].map(once).iter().sum::<f32>() / 3.0
+            })
+            .collect();
+        let most = (0..level.len())
+            .map(|i| {
+                let mut near = level[i.saturating_sub(3)..(i + 4).min(level.len())].to_vec();
+                near.sort_by(f32::total_cmp);
+                (level[i] - near[near.len() / 2]).abs()
+            })
+            .fold(0.0, f32::max);
+        println!("{:18} {most:.1} dB", ALL[m].name);
+        assert!(most < 4.0, "{} {most}", ALL[m].name);
+    });
+}
+/// 強く弾いても、すぐに規則正しく滑り始める。力をかけすぎると、弦が弓から離れられず、0.1〜0.3 秒のあいだ荒れる
+#[test]
+fn starts_clean() {
+    each(|m| {
+        let rate = 48_000.0;
+        let keys = Player::new(ALL[m], rate).keys();
+        let mut waits: Vec<f32> = keys
+            .iter()
+            .step_by(3)
+            .map(|&key| {
+                let mut p = Player::new(ALL[m], rate);
+                (p.room, p.watch) = (0.0, Some(Watch::default()));
+                p.on(key, 0.95);
+                let mut y = [[0.0; 32]; 2];
+                (0..900).for_each(|_| p.next(32, &mut y));
+                let w = p.watch.unwrap();
+                let tick = w.tick as f32 / 0.6;
+                let period = tick / (440.0 * ((f32::from(key) - 69.0) / 12.0).exp2());
+                let gaps: Vec<f32> = w
+                    .caught
+                    .windows(2)
+                    .map(|w| (w[1] - w[0]) as f32 / period)
+                    .collect();
+                gaps.windows(6)
+                    .position(|g| g.iter().all(|g| (g - 1.0).abs() < 0.1))
+                    .map_or(600.0, |i| w.caught[i] as f32 / tick * 1000.0)
+            })
+            .collect();
+        waits.sort_by(f32::total_cmp);
+        let wait = waits[waits.len() / 2];
+        println!("{:18} {wait:.0} ms", ALL[m].name);
+        assert!(wait < 125.0, "{} {waits:?}", ALL[m].name);
     });
 }

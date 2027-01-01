@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 516" width="400" height="516" fill="none" color="#111317" style="--alarm:#ed3b17" font-family="Geist,'Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic UI',sans-serif" role="img">
+<title>両耳の音で、鍵ごとの大きさをそろえる</title>
+<style>@keyframes go{to{offset-distance:100%}}.go{offset-rotate:0deg;animation:go linear infinite}@media(prefers-reduced-motion:reduce){.go{display:none}}</style>
+<defs>
+<path id="n44" d="m87 0l0-710l104 0l0 670l-54-55l401 0l0 95l-451 0"/>
+<path id="n50" d="m87 0l0-710l280 0q76 0 131 26q55 26 85 74q30 49 30 115q0 48-22 85q-22 38-57 60q-35 22-76 26l-5-9q67 0 104 30q38 30 43 96l20 207l-105 0l-17-195q-4-43-30-63q-25-21-86-21l-191 0l0 279l-104 0m104-375l180 0q63 0 98-31q36-30 36-88q0-58-36-89q-37-32-108-32l-170 0l0 240"/>
+<path id="n8" d="m182 110q-137-210-137-430q0-221 137-430l91 0q-125 216-125 430q0 107 31 214q32 108 94 216l-91 0"/>
+<path id="n84" d="m278 0q-76 0-111-35q-36-34-36-108l0-513l102 0l0 507q0 37 16 51q16 14 49 14l76 0l0 84l-96 0m-226-448l0-84l322 0l0 84l-322 0"/>
+<path id="n9" d="m105 110l-90 0q62-108 93-216q32-107 32-214q0-214-125-430l90 0q138 209 138 430q0 220-138 430"/>
+</defs>
+<path d="M36 44V196V462" stroke="currentColor" stroke-width="6.5"/>
+<path d="M36 196H200A14 14 0 0 1 214 210V286A14 14 0 0 1 200 300H36" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
+<path d="M36 462H372A14 14 0 0 0 386 448V58A14 14 0 0 0 372 44H36" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
+<circle cx="36" cy="70" r="7.5" fill="currentColor"/>
+<text x="62" y="75" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">鍵</text>
+<text x="62" y="94" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">自分の補正を掛けて鳴らす</text>
+<circle cx="36" cy="140" r="7.5" fill="currentColor"/>
+<text x="62" y="145" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">弦と胴</text>
+<text x="62" y="164" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">振動ごとに、左右への届き方が違う</text>
+<circle cx="36" cy="248" r="7.5" fill="currentColor"/>
+<text x="62" y="253" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">左</text>
+<g transform="translate(62 272)scale(0.013)" fill="currentColor" fill-opacity="0.6"><use href="#n44" x="0"/><use href="#n8" x="582"/><use href="#n84" x="869"/><use href="#n9" x="1275"/></g>
+<circle cx="214" cy="248" r="7.5" fill="currentColor"/>
+<text x="240" y="253" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">右</text>
+<g transform="translate(240 272)scale(0.013)" fill="currentColor" fill-opacity="0.6"><use href="#n50" x="0"/><use href="#n8" x="679"/><use href="#n84" x="966"/><use href="#n9" x="1372"/></g>
+<circle cx="36" cy="344" r="7.5" fill="currentColor"/>
+<text x="62" y="349" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">両方の強さの和</text>
+<text x="62" y="368" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">L² + R²。L + R だと逆向きの波が消し合う</text>
+<circle cx="36" cy="430" r="7.5" fill="currentColor"/>
+<text x="62" y="435" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">鍵の並びのなめらかな曲線</text>
+<text x="62" y="454" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">この鍵は、曲線よりどれだけ大きいか</text>
+<text x="372" y="492" font-size="13" font-weight="400" text-anchor="end" fill="currentColor" fill-opacity="0.6">補正を鍵に戻す</text>
+<circle class="go" r="5" fill="currentColor" style="offset-path:path('M36 44V196V462');animation-duration:6s;animation-delay:-0s"/>
+<circle class="go" r="3.5" fill="currentColor" style="offset-path:path('M36 196H200A14 14 0 0 1 214 210V286A14 14 0 0 1 200 300H36');animation-duration:4s;animation-delay:-1s"/>
+<circle class="go" r="3.5" fill="currentColor" style="offset-path:path('M36 462H372A14 14 0 0 0 386 448V58A14 14 0 0 0 372 44H36');animation-duration:8s;animation-delay:-0s"/>
+</svg>

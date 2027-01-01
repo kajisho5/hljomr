@@ -5,4 +5,4 @@ pub mod design;
 mod grand;
 mod hammer;
 pub mod keys;
-pub use grand::Grand;
+pub use grand::{Build, Grand};
