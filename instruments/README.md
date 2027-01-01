@@ -2,7 +2,7 @@
 
 [HLJOMR](../README.md) · [日本語](README.ja.md) · [Ensembles](../ensembles/) · [How to play a note](../shared/voices/)
 
-Use the [individual DOI](../docs/disclosure/I-073/) for one instrument or the [collection DOI](https://doi.org/10.5281/zenodo.25823373) for the full set. See the [source paths and measurements](../docs/disclosure/I-067/instruments.md).
+Use the [I-084 archive DOI](https://doi.org/10.5281/zenodo.25855448) for the playable models and the full set. The [individual DOIs](../docs/disclosure/I-073/) belong to the earlier models. See the [source paths and measurements](../docs/disclosure/I-067/instruments.md).
 
 The piano and violin have their own engines. For the other 98 instruments, use the three-letter ID below to play a two-second note. For example, from the repository root, run this command to hear the cello.
 

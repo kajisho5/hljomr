@@ -41,7 +41,7 @@ Download [Nocturne Response 0.1.0](https://github.com/kajisho5/hljomr/releases/t
 
 ## Cite the research
 
-Each instrument has its own DOI. Find the [100 model citations](docs/disclosure/I-073/), download [BibTeX](docs/disclosure/I-073/instruments.bib) or browse the [source files and measurements](docs/disclosure/I-067/instruments.md). Cite the [I-067 collection](https://doi.org/10.5281/zenodo.25823373) when your work uses the full set.
+To cite the playable models or the full set, use the [I-084 archive](https://doi.org/10.5281/zenodo.25855448). Each instrument also has its own DOI for its earlier model. Find the [100 model citations](docs/disclosure/I-073/), download [BibTeX](docs/disclosure/I-073/instruments.bib) or browse the [source files and measurements](docs/disclosure/I-067/instruments.md). Those earlier models are also archived together as the [I-067 collection](https://doi.org/10.5281/zenodo.25823373).
 
 For piano, cite the [physical model](https://doi.org/10.5281/zenodo.25824796) for the research code or [Nocturne Response 0.1.0](https://doi.org/10.5281/zenodo.25822864) for the released plugin. [Experiments 1762–1891](docs/disclosure/I-067/) describe how the two relate.
 
