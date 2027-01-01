@@ -56,8 +56,8 @@ ${LANGS.map(o=>`<link rel="alternate" hreflang="${o.lang}" href="${SITE}${o.at}"
 <meta property="og:url" content="${SITE}${l.at}">
 <meta property="og:locale" content="${l.locale}">
 <meta property="og:image" content="${SITE}/card-${l.lang}.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="${text(l.title)}">
 <meta name="twitter:card" content="summary_large_image">`;
   s=s.replace(/\{(\w+)\}/g,(all,k)=>k=='head'?head:k=='kb'?kb:k in l?text(l[k]):all);
