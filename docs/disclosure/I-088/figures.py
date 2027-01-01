@@ -1,4 +1,4 @@
-"""Draw the charts of this paper from the measurements published in I-087.
+"""Draw the charts of this paper from contacts.csv and the measurements published in I-087.
 
 usage: figures.py OUT
 Needs NumPy, Matplotlib and the fonts Liberation Serif and Noto Serif CJK JP.
@@ -13,7 +13,8 @@ import numpy as np
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-DATA = Path(__file__).resolve().parent.parent / "I-087"
+HERE = Path(__file__).resolve().parent
+DATA = HERE.parent / "I-087"
 BLUE, ORANGE, GREEN, BLACK, GREY = "#1f5fae", "#d9601f", "#00a884", "#111", "#777"
 STYLE = {"mathtext.fontset": "stix", "font.size": 8.5, "axes.labelsize": 8.5, "xtick.labelsize": 7.5, "ytick.labelsize": 7.5,
          "legend.fontsize": 7.5, "axes.linewidth": .6, "xtick.direction": "in", "ytick.direction": "in", "xtick.major.width": .5,
@@ -21,7 +22,7 @@ STYLE = {"mathtext.fontset": "stix", "font.size": 8.5, "axes.labelsize": 8.5, "x
 
 
 def read(name):
-    with (DATA / name).open() as f:
+    with ((HERE if name == "contacts.csv" else DATA) / name).open() as f:
         return list(csv.DictReader(f))
 
 
@@ -49,7 +50,7 @@ def hammer(say):
     wave.set(xlim=(0, 3), ylim=(0, 65), xlabel=say("Time (ms)", "時間 (ms)"), ylabel=say("Contact force (N)", "接触力 (N)"))
     wave.legend(frameon=False, title=say("Impact velocity", "打弦速度"), title_fontsize=8)
     tag(wave, "(a)")
-    rows = [r for r in read("hammer_sweep.csv") if (r["key"], r["speed_m_s"]) == ("60", "2")]
+    rows = [r for r in read("contacts.csv") if (r["key"], r["speed_m_s"]) == ("60", "2")]
     series = (("felt stiffness", "o", BLUE, say("Felt stiffness $K$", "フェルト剛性 $K$")),
               ("felt loss", "s", GREY, say("Felt loss $\\tau_f$", "フェルト損失 $\\tau_f$")),
               ("shank compliance", "^", ORANGE, say("Shank compliance", "シャンクのコンプライアンス")),
