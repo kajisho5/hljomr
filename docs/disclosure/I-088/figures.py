@@ -124,7 +124,7 @@ def bow_map(say):
     regimes = {"single": (say("Single slip (one regular slip per period)", "単一滑り（1周期に1回の規則的な滑り）"), "s", 9, BLUE),
                "more": (say("Multiple or irregular slips", "多重または不規則な滑り"), "+", 11, ORANGE),
                "fewer": (say("Fewer than one slip per period", "1周期あたり1回未満"), "_", 11, BLACK),
-               "none": (say("No slip", "滑りなし"), ".", 3, BLACK)}
+               "none": (say("No stick–slip cycle (stuck or sliding throughout)", "固着と滑りの周期なし（固着または滑りが継続）"), ".", 3, BLACK)}
     strings = (("violin D4", say("Violin, D4", "バイオリン D4")), ("violin E5", say("Violin, E5", "バイオリン E5")),
                ("cello C2", say("Cello, C2", "チェロ C2")))
     # speed and relative force from soft to loud in I-086, whose force never uses a speed below 0.05 m/s

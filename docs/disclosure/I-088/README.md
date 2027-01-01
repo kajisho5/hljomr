@@ -155,7 +155,7 @@ The study is descriptive and exploratory. No hypotheses or acceptance criteria w
 
 **Pluck.** The open G string of the classical guitar was plucked with 2 N on a rigid bridge, with 11 release times from 0.02 to 2 ms and five plucking positions (55 simulations). The outcome was the power above 2 kHz relative to the total. The stability of Equation (8) was examined in 63 further simulations at sampling rates from 16 to 192 kHz, clearances from 4 µm to 0.3 mm and forces from 0.5 to 10 N.
 
-**Bow.** Open strings (violin D4 and E5, cello C2) were bowed at constant speed and force on a rigid bridge, without the player model and without the random factor in the friction limit. Two maps were calculated for each string, one of force against speed at $`\beta=0.12`$ and one of force against position at $`v_b=0.15`$ m/s. Each map contains 16 × 20 conditions, giving 1,920 simulations. After 1.0 s of settling, slips were counted for 0.5 s. Releases shorter than 5% of the period were ignored. A condition was classified as *single slip* when the mean number of slips per period was within 10% of one and at least 90% of the intervals between slips were within 10% of the period.
+**Bow.** Open strings (violin D4 and E5, cello C2) were bowed at constant speed and force on a rigid bridge, without the player model and without the random factor in the friction limit. Two maps were calculated for each string, one of force against speed at $`\beta=0.12`$ and one of force against position at $`v_b=0.15`$ m/s. Each map contains 16 × 20 conditions, giving 1,920 simulations. After 1.0 s of settling, slips were counted for 0.5 s. A slip was counted when the string was captured again, so that permanent sticking and permanent sliding both gave a count of zero. Releases shorter than 5% of the period were ignored. A condition was classified as *single slip* when the mean number of slips per period was within 10% of one and at least 90% of the intervals between slips were within 10% of the period.
 
 **Complete instruments.** Every key of the 20 plucked and bowed instruments was synthesized at two dynamic levels, and its deviation from equal temperament was measured. In addition, 24 short pieces were rendered with these models and with the previous versions of the same instruments. Both sets were scored with a pretrained audio classifier, the Audio Spectrogram Transformer [22]. Because the scores were also consulted while parameter values were being chosen, they are not independent evidence of quality.
 
@@ -240,7 +240,7 @@ The narrowing of the single-slip region near the bridge agrees qualitatively wit
 
 ### Limitations
 
-First, no result was compared with measurements on real instruments, and no listening test was conducted. Agreement with physical instruments and perceived quality are therefore unknown. Second, most dimensions, resonances and friction coefficients are design values. Exceptions are the string data and body characteristics of the banjo [23], three resonances of the shamisen [24] and the string tensions of the classical guitar. Third, parameters were varied one at a time, so interactions were not examined. Fourth, the bow maps apply to open strings on a rigid bridge with a uniform friction limit. Near the boundaries, the classification can change with floating-point rounding on another processor. Fifth, the force of the pluck does not respond to the string, so that plucking a string that is already vibrating is represented only by superposition. Sixth, the classifier scores are not independent of parameter selection.
+First, no result was compared with measurements on real instruments, and no listening test was conducted. Agreement with physical instruments and perceived quality are therefore unknown. Second, most dimensions, resonances and friction coefficients are design values. Exceptions are the string data and body characteristics of the banjo [23], three resonances of the shamisen [24] and the string tensions of the classical guitar. Third, parameters were varied one at a time, so interactions were not examined. Fourth, the bow maps apply to open strings on a rigid bridge with a uniform friction limit. Near the boundaries, the classification can change with floating-point rounding on another processor. Fifth, the force of the pluck does not respond to the string, and the contact of the finger with a string that is already vibrating is approximated by a fixed damping during the first 4 ms of the new pluck. Sixth, the classifier scores are not independent of parameter selection.
 
 ## 6. Conclusion
 
@@ -288,10 +288,11 @@ Bibliographic data were checked against Crossref and OpenAlex. Of the journal an
 
 ## About this record
 
-This paper restates [I-086](../I-086/) and [I-087](../I-087/) in the form of a scientific article. The sound has not changed. Review against the source code led to one new calculation and five corrections to I-087.
+This paper restates [I-086](../I-086/) and [I-087](../I-087/) in the form of a scientific article. The sound has not changed. Review against the source code led to one new calculation and six corrections to I-087.
 
 - **Hammer mass.** In I-087 the shank mass changed together with the hammer mass. Here the two are separated. [contacts.csv](contacts.csv) holds 315 blows, of which 180 reproduce I-087. It also shows whether the felt left the string and what the starting bend of the shank contributes.
 - **Bow map.** I-087 did not say that its map leaves out the random unevenness of the grip.
+- **No slip.** The dots marked “No slip” in the I-087 map also include strings that slide all the time, which happens with a fast and very light bow.
 - **Uneven grip.** I-087 called it slow and up to about 30%. It is noise up to about 4 kHz, and its typical size is 3 to 5%.
 - **Cello setting.** The green line in the I-087 map leaves out a lower limit of 0.05 m/s on the bow speed used to set the force. The softest cello notes are played at 0.46 of the limit, not 0.36.
 - **Body.** I-087 said that one number sets how strongly a wooden or skin body takes energy. The listed modes, spacing, losses and bridge-foot mass differ as well.
