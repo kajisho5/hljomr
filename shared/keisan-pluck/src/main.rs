@@ -1,4 +1,4 @@
-//! keisan-pluck 楽器 演奏データ 出力.wav [--room 0〜2] / 楽器 scan 出力.f32 低い鍵 高い鍵 強さ / list
+//! keisan-pluck 楽器 演奏データ 出力.wav [--room 0〜2] [--hands 0] / 楽器 scan 出力.f32 低い鍵 高い鍵 強さ / list
 //! 出力の最大値は 0.5 にそろえる
 mod body;
 mod engine;
@@ -19,6 +19,7 @@ fn main() {
         .expect("その楽器はありません");
     let rate = 48_000.0;
     let mut p = engine::Player::new(m, rate);
+    p.hands = !a.windows(2).any(|w| w == ["--hands", "0"]);
     if a[2] == "scan" {
         // 鍵を 1 つずつ。1 秒ぶんを続けて書く
         let (low, high, force): (u8, u8, f32) = (

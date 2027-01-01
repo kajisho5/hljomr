@@ -51,8 +51,27 @@ struct Course {
     out: [f32; 32],
 }
 
+/// 測って決めた作り方。I-086 の音は board 0、leak 1、hard 1（VOICING も別の表だった）
+#[derive(Clone, Copy)]
+pub struct Build {
+    pub board: u64,    // 響板の振動の並び
+    pub leak: f64,     // 弦から響板へ逃げる速さの倍率
+    pub hard: f64,     // フェルトの硬さの倍率
+    pub voicing: bool, // 鍵ごとの大きさのむらをならすか
+}
+impl Default for Build {
+    fn default() -> Build {
+        Build {
+            board: 3,
+            leak: 0.4,
+            hard: 8.0,
+            voicing: true,
+        }
+    }
+}
 #[derive(Default)]
 pub struct Grand {
+    pub build: Build, // prepare の前に決める
     rate: f32,
     courses: Vec<Course>,
     body: Option<Conv>,
@@ -217,12 +236,13 @@ impl Grand {
     }
     pub fn prepare(&mut self, rate: f64) {
         self.rate = rate as f32;
-        let board = Board::new();
+        let build = self.build;
+        let board = Board::new(build.board);
         self.body = Some(Conv::new(&board.sounds(rate)));
         self.hall = Some(Conv::new(&room(rate)));
         let make = |i: usize| {
             let key = Key::new(LOW + i);
-            let (struck, moved) = strings(LOW + i, &key, &board, rate);
+            let (struck, moved) = strings(LOW + i, &key, &board, build.leak, rate);
             let spot = key.place * (ZONES - 1) as f64;
             let zone = (spot as usize).min(ZONES - 2);
             // 縦の振動は、横の基音のおよそ 15 倍の高さにある。横の部分音の和と重なると、その鍵だけ吠えるので避ける
@@ -242,7 +262,7 @@ impl Grand {
                     &key,
                     rate,
                     &Tune {
-                        hard: 0.85,
+                        hard: 0.85 * build.hard,
                         shank: 1.0,
                         loss: 1.0,
                         mass: 1.0,
@@ -259,7 +279,11 @@ impl Grand {
                 moved,
                 zone,
                 share: (spot - zone as f64) as f32,
-                level: 10.0_f32.powf(VOICING[i] / 20.0),
+                level: if build.voicing {
+                    10.0_f32.powf(VOICING[i] / 20.0)
+                } else {
+                    1.0
+                },
                 damped: key.damped,
                 knock: along(
                     &[(21.0, 0.05), (60.0, 0.06), (84.0, 0.08), (108.0, 0.09)],
@@ -762,6 +786,55 @@ mod tests {
         grand.resonance = 1.0;
         let left = rms(&take(&mut grand, 9_600));
         assert!(left < 1.0e-5, "{left}");
+    }
+    /// どの鍵も、まわりの 7 鍵の中央値から大きく外れない。左右の音は足さず、強さどうしを足す
+    /// 真ん中の音は、20 dB 小さくなるまでに 1 秒はかかる
+    #[test]
+    fn even_and_long() {
+        let mut grand = piano(48_000.0, 0.0, 0.0);
+        let mut level = Vec::new();
+        for key in 21..109u8 {
+            grand.reset();
+            grand.note_on(key, 0.6, 1.0);
+            let (mut y, mut sum) = ([[0.0; 32]; 2], 0.0);
+            for i in 0..780 {
+                grand.next(32, &mut y);
+                if i >= 30 {
+                    sum += y.iter().flatten().map(|x| x * x).sum::<f32>();
+                }
+            }
+            level.push(10.0 * sum.log10());
+        }
+        for (i, x) in level.iter().enumerate() {
+            let mut near = level[i.saturating_sub(3)..(i + 4).min(88)].to_vec();
+            near.sort_by(f32::total_cmp);
+            let off = x - near[near.len() / 2];
+            assert!(off.abs() < 2.5, "{} {off}", i + 21);
+        }
+        let falls: Vec<f32> = [48u8, 50, 60, 62, 66, 67, 69]
+            .iter()
+            .map(|&key| {
+                grand.reset();
+                grand.note_on(key, 0.6, 1.0);
+                let power: Vec<f32> = (0..160)
+                    .map(|_| {
+                        let mut y = [[0.0; 32]; 2];
+                        (0..75)
+                            .map(|_| {
+                                grand.next(32, &mut y);
+                                y.iter().flatten().map(|x| x * x).sum::<f32>()
+                            })
+                            .sum()
+                    })
+                    .collect();
+                let top = power.iter().fold(0.0f32, |m, x| m.max(*x));
+                let last = power.iter().rposition(|x| *x > top * 0.01).unwrap();
+                (last + 1) as f32 * 0.05
+            })
+            .collect();
+        let mean = (falls.iter().map(|x| x.ln()).sum::<f32>() / 7.0).exp();
+        println!("20 dB 小さくなるまで {mean:.2} 秒 {falls:?}");
+        assert!(mean > 1.0, "{falls:?}");
     }
     /// どのサンプルレートでも壊れず、部屋と鍵の底の音量が変わらない
     #[test]

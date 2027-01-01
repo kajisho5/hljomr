@@ -95,6 +95,7 @@ struct Open {
 }
 const NONE: u16 = u16::MAX;
 pub struct Player {
+    pub hands: bool, // 鍵ごとの手加減を使うか
     m: Make,
     rate: f32,
     shape: Shape,
@@ -122,6 +123,7 @@ impl Player {
     pub fn new(m: Make, rate: f64) -> Player {
         let shape = Shape::new(&m.wood, rate);
         let mut p = Player {
+            hands: true,
             near: Body::new(&shape, rate),
             after: Body::new(&shape, rate),
             hall: Conv::new(&room(rate)),
@@ -363,7 +365,7 @@ impl Player {
         }
         let (m, rate) = (self.m, self.rate);
         let u = force.clamp(0.02, 1.0);
-        let hand = even(m.name, key);
+        let hand = if self.hands { even(m.name, key) } else { 1.0 };
         let n = self.map[usize::from(key)][i];
         let v = &mut self.voices[usize::from(n)];
         let again = v.on;

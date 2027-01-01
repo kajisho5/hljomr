@@ -1,6 +1,6 @@
 //! 演奏の一覧（テキスト）を鳴らして、32 ビットの WAV に書く
 //! 1 行：秒 on 鍵 強さ(1-127) / 秒 off 鍵 / 秒 pedal 深さ(0-127) / 秒 end
-use grand_strike_engine::Grand;
+use grand_strike_engine::{Build, Grand};
 use std::time::Instant;
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -25,6 +25,13 @@ fn main() {
     };
     let mut grand = Grand::default();
     (grand.room, grand.resonance) = (get("--room", 1.0), get("--resonance", 1.0));
+    let usual = Build::default();
+    grand.build = Build {
+        board: get("--board", usual.board as f32) as u64,
+        leak: f64::from(get("--leak", usual.leak as f32)),
+        hard: f64::from(get("--hard", usual.hard as f32)),
+        voicing: get("--voicing", 1.0) > 0.0,
+    };
     let start = Instant::now();
     grand.prepare(rate);
     eprintln!("prepare {:?}", start.elapsed());

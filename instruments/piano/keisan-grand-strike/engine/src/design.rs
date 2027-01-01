@@ -27,10 +27,11 @@ pub struct Board(Vec<Mode>);
 const DENSITY: f64 = 0.05; // 1 Hz あたりのモードの数
 
 impl Board {
-    pub fn new() -> Board {
+    /// seed で、振動の高さと形の並びが変わる
+    pub fn new(seed: u64) -> Board {
         let (mut modes, mut hz, mut i) = (Vec::new(), 48.0_f64, 0);
         while hz < 17_000.0 {
-            let r = |j: u64| chance(0x50_0000 + i * 16 + j);
+            let r = |j: u64| chance(0x50_0000 + seed * 0x100_0000 + i * 16 + j);
             let bend = TAU / (0.25 * (1000.0 / hz).sqrt()); // 響板を曲がって進む波
             let turn = TAU * r(2);
             // 低い音は左右の耳で同じ、高い音ほど別々に聞こえる
@@ -479,7 +480,14 @@ pub fn bed(rate: f64) -> Vec<Group> {
 }
 
 /// 1 つの鍵の弦：打たれて鳴る振動と、ほかの弦につられて鳴る振動
-pub fn strings(number: usize, key: &Key, board: &Board, rate: f64) -> (Vec<Group>, Vec<Group>) {
+/// leak は、弦から響板へ逃げる速さの倍率
+pub fn strings(
+    number: usize,
+    key: &Key,
+    board: &Board,
+    leak: f64,
+    rate: f64,
+) -> (Vec<Group>, Vec<Group>) {
     let step = 1.0 / rate;
     let (mut struck, mut moved) = (Vec::new(), Vec::new());
     // 調律のわずかなずれ（セント）
@@ -511,8 +519,9 @@ pub fn strings(number: usize, key: &Key, board: &Board, rate: f64) -> (Vec<Group
         let give = board.give(key.place, hz);
         let slope = (1200.0 / hz).min(1.0).powf(0.6);
         // 山と谷を少しならす。そのままだと、特定の音だけがすぐ消える
-        let real = 1.2 * key.fall * slope * (0.45 + 0.55 * give[0].max(0.0).powf(0.7)).min(1.6);
-        let pull = [real, key.fall * slope * give[1].clamp(-1.5, 1.5) * 0.6];
+        let fall = leak * key.fall * slope;
+        let real = 1.2 * fall * (0.45 + 0.55 * give[0].max(0.0).powf(0.7)).min(1.6);
+        let pull = [real, fall * give[1].clamp(-1.5, 1.5) * 0.6];
         let alone: Vec<C> = tune
             .iter()
             .map(|c| [-inside, TAU * hz * ((c / 1200.0).exp2() - 1.0)])

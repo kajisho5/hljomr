@@ -1,6 +1,7 @@
 //! 弓で弾く楽器。全部の弦がいつも駒でつながり、弾いていない弦も鳴る
 
 use crate::body::{Body, Lane, Shape, Wood};
+use crate::even::even;
 use crate::string::{Hand, Line2};
 use grand_engine::{conv::Conv, design::room};
 use std::f32::consts::TAU;
@@ -53,7 +54,16 @@ struct Course {
     ease: f32,
     bite: f32,
 }
+/// 弦が滑り終えた時刻の記録。測るときだけ使う（演奏中はメモリを確保しない）
+#[derive(Default)]
+pub struct Watch {
+    pub tick: u64, // 弦の計算の刻みの数
+    loose: u64,
+    pub caught: Vec<u64>,
+}
 pub struct Player {
+    pub watch: Option<Watch>,
+    pub hands: bool,       // 鍵ごとの手加減を使うか
     down: [(u8, f32); 16], // 押している鍵と強さ。古い順
     downs: usize,
     m: Make,
@@ -117,6 +127,8 @@ impl Player {
             })
             .collect();
         Player {
+            watch: None,
+            hands: true,
             body: Body::new(&shape, rate),
             hall: Conv::new(&room(rate)),
             m,
@@ -225,7 +237,9 @@ impl Player {
         let speed = m.speed.0 + (m.speed.1 - m.speed.0) * u;
         c.beta = m.beta.0 + (m.beta.1 - m.beta.0) * u;
         c.level = m.press.0 + (m.press.1 - m.press.0) * u;
-        c.aim = way * speed;
+        // 力の上限は速さに比例するので、力も同じだけ加減される。0.05 m/s より遅い弓では、力は 0.05 m/s のときから下がらない
+        let hand = if self.hands { even(m.name, key) } else { 1.0 };
+        c.aim = way * speed * hand;
         let ms = if stay {
             60.0
         } else if slur {
@@ -361,7 +375,19 @@ impl Player {
                 let (mut f, step) = (0.0, (moved - c.bridge) / over as f32);
                 for _ in 0..over {
                     c.bridge += step;
+                    let stuck = c.line.stuck;
                     f += c.line.next(&h, c.bridge, m.grit);
+                    if let (Some(w), true) = (&mut self.watch, i == self.last) {
+                        w.tick += 1;
+                        if stuck && !c.line.stuck {
+                            w.loose = w.tick;
+                        }
+                        // 1 周期の 5 % より短い離れは、滑りに数えない
+                        let least = 0.05 * rate * over as f32 / h.hz;
+                        if !stuck && c.line.stuck && (w.tick - w.loose) as f32 > least {
+                            w.caught.push(w.tick);
+                        }
+                    }
                 }
                 c.bridge = moved;
                 self.body.push(&c.weights, f / over as f32);

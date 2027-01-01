@@ -179,7 +179,7 @@ mod tests {
                 &key,
                 48_000.0,
                 &Tune {
-                    hard: 0.85,
+                    hard: 0.85 * crate::grand::Build::default().hard,
                     shank: 1.0,
                     loss: 1.0,
                     mass: 1.0,

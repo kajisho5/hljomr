@@ -225,3 +225,38 @@ fn buzz_is_stable_at_low_rates() {
         }
     });
 }
+/// どの鍵も、まわりの 7 鍵の中央値から大きく外れない。左右の音は足さず、強さどうしを足す（足すと、逆向きの波が消し合って見誤る）
+#[test]
+fn keys_are_even() {
+    each(|m| {
+        let rate = 48_000.0;
+        let keys = Player::new(ALL[m], rate).keys();
+        let level: Vec<f32> = keys
+            .iter()
+            .map(|&key| {
+                // 2 本組の弦は、弾くたびにうなり方が変わる。3 回の平均で比べる
+                let once = |force: f32| {
+                    let mut p = Player::new(ALL[m], rate);
+                    p.room = 0.0;
+                    p.on(key, force);
+                    let (mut y, mut sum) = ([[0.0; 32]; 2], 0.0);
+                    for _ in 0..600 {
+                        p.next(32, &mut y);
+                        sum += y.iter().flatten().map(|x| x * x).sum::<f32>();
+                    }
+                    10.0 * sum.log10()
+                };
+                [0.4, 0.6, 0.8].map(once).iter().sum::<f32>() / 3.0
+            })
+            .collect();
+        let most = (0..level.len())
+            .map(|i| {
+                let mut near = level[i.saturating_sub(3)..(i + 4).min(level.len())].to_vec();
+                near.sort_by(f32::total_cmp);
+                (level[i] - near[near.len() / 2]).abs()
+            })
+            .fold(0.0, f32::max);
+        println!("{:18} {most:.1} dB", ALL[m].name);
+        assert!(most < 6.0, "{} {most}", ALL[m].name);
+    });
+}
