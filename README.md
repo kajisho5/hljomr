@@ -1,4 +1,4 @@
-# HLJOMR
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="site/files/logo-dark.svg"><img src="site/files/logo.svg" alt="HLJOMR" height="72"></picture></h1>
 
 **[Play all 100 instruments in your browser](https://hljomr.seventh-well.com/)**
 
