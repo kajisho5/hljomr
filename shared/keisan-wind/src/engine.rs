@@ -758,11 +758,13 @@ impl Player {
     /// 全部の鍵（または every 鍵おき）を練習し、吹き方と、強さごとの結果を返す
     pub fn practice(&mut self, every: usize, tries: usize) -> Vec<(u8, Skill, [Heard; 4], f32)> {
         let (m, rate, low) = (&self.m, self.rate, self.low);
+        // 倍の速さで計算しても同じ音で鳴るかを、いっしょに確かめる
+        let mut twin = Player::new(*m, 2.0 * f64::from(rate));
         // 真ん中の鍵から、上と下へ順に覚える
         let mid = self.tubes.len() / 2 / every * every;
         let mut found = Vec::new();
         let mut one = |t: &mut Tube, i: usize, near: Option<Skill>| {
-            let heard = practice(m, t, rate, tries, near);
+            let heard = practice(m, t, &mut twin.tubes[i], rate, tries, near);
             found.push((low + i as u8, t.skill, heard, t.grade));
             // うまく鳴らない吹き方を、次の鍵の出発点にしない
             match near {
@@ -1162,7 +1164,14 @@ pub static LIKE: std::sync::OnceLock<Vec<(usize, f32, [f32; 12], [f32; 2])>> =
 pub const FORCES: [f32; 4] = [0.2, 0.45, 0.7, 0.95];
 /// 鍵 1 つを、いろいろな吹き方で鳴らし、いちばんよく鳴る吹き方を選ぶ
 /// 隣の鍵の吹き方 near から始め、なるべく離れない。うまく鳴らないときだけ、広く探す
-fn practice(m: &Make, t: &mut Tube, rate: f32, tries: usize, near: Option<Skill>) -> [Heard; 4] {
+fn practice(
+    m: &Make,
+    t: &mut Tube,
+    twin: &mut Tube,
+    rate: f32,
+    tries: usize,
+    near: Option<Skill>,
+) -> [Heard; 4] {
     let home = near.map_or(Skill::default(), |s| Skill {
         tune: 1.0,
         level: 1.0,
@@ -1241,9 +1250,14 @@ fn practice(m: &Make, t: &mut Tube, rate: f32, tries: usize, near: Option<Skill>
         let all = listen(t);
         let side = near_by(t);
         // 息を変えると高さも少し動く。別の音に飛んでいないかだけを見る
-        let steady = side
-            .iter()
-            .all(|h| h.cents.abs() < 60.0 && h.sub < -20.0 && h.first > -22.0);
+        twin.skill = t.skill;
+        let fast = try_note(m, twin, 2.0 * rate, 0.6, 79);
+        let same_size = (fast.level / side[2].level.max(1.0e-9)).log2().abs() < 0.4;
+        let steady = same_size
+            && side
+                .iter()
+                .chain([&fast])
+                .all(|h| h.cents.abs() < 60.0 && h.sub < -20.0 && h.first > -22.0);
         let far = ((t.skill.grip / home.grip).log2().abs() + (t.skill.air / home.air).log2().abs())
             * if near.is_some() { 0.2 } else { 0.05 };
         let worst = all
@@ -1316,7 +1330,8 @@ fn practice(m: &Make, t: &mut Tube, rate: f32, tries: usize, near: Option<Skill>
     // すぐに消える音を、大きくして補わない
     t.skill.level = match near {
         Some(last) if best.2[2].sway > 0.5 => last.level,
-        _ => 0.1 / best.2[2].level.max(1.0e-9),
+        // 強く吹いたときだけ鳴る鍵が、急に大きくならないようにする
+        _ => 0.1 / best.2[2].level.max(0.4 * best.2[3].level).max(1.0e-9),
     };
     best.2
 }

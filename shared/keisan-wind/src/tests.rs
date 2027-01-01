@@ -289,23 +289,41 @@ fn held_notes_repeat() {
     let all = std::sync::Mutex::new((0, Vec::new()));
     each(|m| {
         let mut p = Player::new(m, 48_000.0);
+        // わざと混ぜた息の雑音は、音を出す助けになる分だけ残す。雑音が響いているだけの音なら、これでほとんど消える
+        let mut still = Player::new(
+            Make {
+                noise: 0.1 * m.noise,
+                ..m
+            },
+            48_000.0,
+        );
         for key in p.keys().into_iter().step_by(4) {
-            p.reset();
-            p.room = 0.0;
-            p.on(key, 0.6);
-            let x = sound(&mut p, 1.5, 48_000.0, &[32]);
+            let [loud, x] = [&mut p, &mut still].map(|p| {
+                p.reset();
+                p.room = 0.0;
+                p.on(key, 0.6);
+                sound(p, 1.5, 48_000.0, &[32])
+            });
             let x = &x[33_600..];
             let period = 48_000.0 / (440.0 * ((f32::from(key) - 69.0) / 12.0).exp2());
             let lag = period * (400.0 / period).ceil();
-            let best = ((lag * 0.97) as usize..(lag * 1.03) as usize + 1)
-                .map(|lag| {
-                    let both: f32 = x[lag..].iter().zip(x).map(|(a, b)| a * b).sum();
-                    both / (size(&x[lag..]) * size(&x[..x.len() - lag])) / (x.len() - lag) as f32
+            // ビブラートで高さが動くので、50 ミリ秒ごとに、いちばん合うずらし方で重ねる
+            let parts: Vec<f32> = x
+                .chunks_exact(2400)
+                .map(|x| {
+                    ((lag * 0.97) as usize..(lag * 1.03) as usize + 1)
+                        .map(|lag| {
+                            let both: f32 = x[lag..].iter().zip(x).map(|(a, b)| a * b).sum();
+                            both / (size(&x[lag..]) * size(&x[..x.len() - lag]))
+                                / (x.len() - lag) as f32
+                        })
+                        .fold(0.0, f32::max)
                 })
-                .fold(0.0, f32::max);
+                .collect();
+            let best = parts.iter().sum::<f32>() / parts.len() as f32;
             let mut all = all.lock().unwrap();
             all.0 += 1;
-            if best < 0.85 {
+            if best < 0.85 || size(x) < 0.5 * size(&loud[33_600..]) {
                 all.1.push(format!("{} {key} {best:.2}", m.name));
             }
         }

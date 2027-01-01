@@ -22,6 +22,8 @@ fn change(m: &mut engine::Make, word: &str) {
     let y = f64::from(x);
     match (name, &mut m.mouth, &mut m.shape) {
         ("noise", ..) => m.noise = x,
+        ("start0", ..) => m.start.0 = x,
+        ("start1", ..) => m.start.1 = x,
         ("ranks", ..) => m.ranks = &m.ranks[..x as usize],
         ("steep", ..) => m.steep = x,
         ("edge", ..) => m.edge = x,
