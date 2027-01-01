@@ -1,226 +1,316 @@
-value,factor,key,speed_m_s,peak_n,contact_ms,span_ms,contacts
-felt stiffness,0.25,36,0.8,5.97,4.573,4.573,1
-felt stiffness,0.25,36,2,18.60,3.562,3.562,1
-felt stiffness,0.25,36,5,57.69,3.021,3.021,1
-felt stiffness,0.25,60,0.8,7.25,2.807,2.807,1
-felt stiffness,0.25,60,2,19.70,2.396,2.396,1
-felt stiffness,0.25,60,5,54.72,2.154,2.154,1
-felt stiffness,0.25,84,0.8,11.47,1.555,1.555,1
-felt stiffness,0.25,84,2,35.22,1.151,1.151,1
-felt stiffness,0.25,84,5,102.47,0.742,0.742,1
-felt stiffness,0.5,36,0.8,6.56,4.076,4.076,1
-felt stiffness,0.5,36,2,20.30,3.299,3.299,1
-felt stiffness,0.5,36,5,62.73,2.857,2.857,1
-felt stiffness,0.5,60,0.8,7.49,2.628,2.628,1
-felt stiffness,0.5,60,2,20.44,2.286,2.286,1
-felt stiffness,0.5,60,5,56.77,2.091,2.091,1
-felt stiffness,0.5,84,0.8,12.46,1.375,1.375,1
-felt stiffness,0.5,84,2,37.26,1.060,1.060,1
-felt stiffness,0.5,84,5,106.07,0.677,0.677,1
-felt stiffness,1,36,0.8,7.19,3.685,3.685,1
-felt stiffness,1,36,2,22.11,3.094,3.094,1
-felt stiffness,1,36,5,67.82,2.716,2.716,1
-felt stiffness,1,60,0.8,7.73,2.477,2.477,1
-felt stiffness,1,60,2,21.25,2.198,2.198,1
-felt stiffness,1,60,5,58.99,2.042,2.042,1
-felt stiffness,1,84,0.8,13.40,1.234,1.234,1
-felt stiffness,1,84,2,39.10,0.792,0.792,1
-felt stiffness,1,84,5,109.13,0.643,0.643,1
-felt stiffness,2,36,0.8,7.87,3.393,3.393,1
-felt stiffness,2,36,2,24.01,2.917,2.917,1
-felt stiffness,2,36,5,72.91,2.591,2.591,1
-felt stiffness,2,60,0.8,8.00,2.352,2.352,1
-felt stiffness,2,60,2,22.06,2.128,2.128,1
-felt stiffness,2,60,5,61.11,2.005,2.005,1
-felt stiffness,2,84,0.8,14.29,1.128,1.128,1
-felt stiffness,2,84,2,40.71,0.745,0.745,1
-felt stiffness,2,84,5,111.70,0.602,0.602,1
-felt stiffness,4,36,0.8,8.60,3.169,3.169,1
-felt stiffness,4,36,2,25.96,2.766,2.766,1
-felt stiffness,4,36,5,77.99,2.487,2.487,1
-felt stiffness,4,60,0.8,8.32,2.253,2.253,1
-felt stiffness,4,60,2,22.85,2.073,2.073,1
-felt stiffness,4,60,5,62.70,1.971,1.971,1
-felt stiffness,4,84,0.8,15.10,1.036,1.036,1
-felt stiffness,4,84,2,42.09,0.677,0.677,1
-felt stiffness,4,84,5,113.80,0.581,0.581,1
-felt loss,0,36,0.8,7.60,3.638,3.638,1
-felt loss,0,36,2,24.03,3.083,3.083,1
-felt loss,0,36,5,76.64,2.706,2.706,1
-felt loss,0,60,0.8,8.01,2.466,2.466,1
-felt loss,0,60,2,22.90,2.188,2.188,1
-felt loss,0,60,5,67.39,2.052,2.052,1
-felt loss,0,84,0.8,14.58,1.133,1.133,1
-felt loss,0,84,2,41.89,0.786,0.786,1
-felt loss,0,84,5,114.66,0.646,0.646,1
-felt loss,0.5,36,0.8,7.38,3.664,3.664,1
-felt loss,0.5,36,2,22.98,3.091,3.091,1
-felt loss,0.5,36,5,71.56,2.716,2.716,1
-felt loss,0.5,60,0.8,7.85,2.477,2.477,1
-felt loss,0.5,60,2,21.81,2.203,2.203,1
-felt loss,0.5,60,5,61.46,2.055,2.055,1
-felt loss,0.5,84,0.8,13.92,1.190,1.190,1
-felt loss,0.5,84,2,40.29,0.797,0.797,1
-felt loss,0.5,84,5,111.39,0.648,0.648,1
-felt loss,1,36,0.8,7.19,3.685,3.685,1
-felt loss,1,36,2,22.11,3.094,3.094,1
-felt loss,1,36,5,67.82,2.716,2.716,1
-felt loss,1,60,0.8,7.73,2.477,2.477,1
-felt loss,1,60,2,21.25,2.198,2.198,1
-felt loss,1,60,5,58.99,2.042,2.042,1
-felt loss,1,84,0.8,13.40,1.234,1.234,1
-felt loss,1,84,2,39.10,0.792,0.792,1
-felt loss,1,84,5,109.13,0.643,0.643,1
-felt loss,2,36,0.8,6.87,3.721,3.721,1
-felt loss,2,36,2,20.77,3.081,3.081,1
-felt loss,2,36,5,62.84,2.690,2.690,1
-felt loss,2,60,0.8,7.53,2.464,2.464,1
-felt loss,2,60,2,20.71,2.177,2.177,1
-felt loss,2,60,5,57.44,2.008,2.008,1
-felt loss,2,84,0.8,12.71,1.305,1.305,1
-felt loss,2,84,2,37.64,1.005,1.099,2
-felt loss,2,84,5,106.57,0.617,0.617,1
-felt loss,4,36,0.8,6.40,3.768,3.768,1
-felt loss,4,36,2,19.11,3.036,3.036,1
-felt loss,4,36,5,58.09,2.620,2.620,1
-felt loss,4,60,0.8,7.22,2.411,2.411,1
-felt loss,4,60,2,20.24,2.128,2.128,1
-felt loss,4,60,5,57.07,1.956,1.956,1
-felt loss,4,84,0.8,12.13,1.602,1.602,1
-felt loss,4,84,2,36.66,1.133,1.643,4
-felt loss,4,84,5,105.16,0.820,1.646,4
-shank compliance,0,36,0.8,7.91,3.784,3.784,1
-shank compliance,0,36,2,24.77,3.404,3.404,1
-shank compliance,0,36,5,74.34,2.940,3.052,2
-shank compliance,0,60,0.8,8.67,2.260,2.260,1
-shank compliance,0,60,2,24.04,1.940,1.940,1
-shank compliance,0,60,5,65.90,1.729,1.729,1
-shank compliance,0,84,0.8,16.26,1.034,1.034,1
-shank compliance,0,84,2,47.48,0.786,0.786,1
-shank compliance,0,84,5,130.22,0.669,0.669,1
-shank compliance,0.5,36,0.8,7.54,3.727,3.727,1
-shank compliance,0.5,36,2,23.36,3.219,3.219,1
-shank compliance,0.5,36,5,70.86,2.844,2.844,1
-shank compliance,0.5,60,0.8,8.18,2.383,2.383,1
-shank compliance,0.5,60,2,22.57,2.086,2.086,1
-shank compliance,0.5,60,5,62.27,1.896,1.896,1
-shank compliance,0.5,84,0.8,14.68,1.094,1.094,1
-shank compliance,0.5,84,2,42.83,0.786,0.786,1
-shank compliance,0.5,84,5,118.48,0.659,0.659,1
-shank compliance,1,36,0.8,7.19,3.685,3.685,1
-shank compliance,1,36,2,22.11,3.094,3.094,1
-shank compliance,1,36,5,67.82,2.716,2.716,1
-shank compliance,1,60,0.8,7.73,2.477,2.477,1
-shank compliance,1,60,2,21.25,2.198,2.198,1
-shank compliance,1,60,5,58.99,2.042,2.042,1
-shank compliance,1,84,0.8,13.40,1.234,1.234,1
-shank compliance,1,84,2,39.10,0.792,0.792,1
-shank compliance,1,84,5,109.13,0.643,0.643,1
-shank compliance,2,36,0.8,6.58,3.661,3.661,1
-shank compliance,2,36,2,19.97,2.982,2.982,1
-shank compliance,2,36,5,62.76,2.607,2.607,1
-shank compliance,2,60,0.8,6.96,2.602,2.602,1
-shank compliance,2,60,2,18.96,2.339,2.339,1
-shank compliance,2,60,5,53.32,2.167,2.167,1
-shank compliance,2,84,0.8,11.46,1.922,1.922,1
-shank compliance,2,84,2,33.47,1.714,1.714,1
-shank compliance,2,84,5,95.08,1.388,1.646,2
-shank compliance,4,36,0.8,5.62,3.849,3.849,1
-shank compliance,4,36,2,16.77,3.021,3.021,1
-shank compliance,4,36,5,55.40,2.612,2.612,1
-shank compliance,4,60,0.8,6.30,2.763,2.763,1
-shank compliance,4,60,2,16.29,2.510,2.510,1
-shank compliance,4,60,5,44.68,2.359,2.359,1
-shank compliance,4,84,0.8,9.00,1.961,1.961,1
-shank compliance,4,84,2,26.33,1.893,1.893,1
-shank compliance,4,84,5,81.55,1.797,1.833,2
-hammer mass,0.5,36,0.8,5.22,2.745,2.745,1
-hammer mass,0.5,36,2,16.92,2.016,2.016,1
-hammer mass,0.5,36,5,53.85,2.151,2.466,2
-hammer mass,0.5,60,0.8,5.04,1.906,1.906,1
-hammer mass,0.5,60,2,14.27,1.638,1.638,1
-hammer mass,0.5,60,5,40.73,1.438,1.438,1
-hammer mass,0.5,84,0.8,9.12,0.805,0.805,1
-hammer mass,0.5,84,2,27.28,0.591,0.591,1
-hammer mass,0.5,84,5,76.84,0.474,0.474,1
-hammer mass,0.7,36,0.8,6.14,3.206,3.206,1
-hammer mass,0.7,36,2,19.45,2.812,2.812,1
-hammer mass,0.7,36,5,60.77,2.599,2.599,1
-hammer mass,0.7,60,0.8,6.29,2.177,2.177,1
-hammer mass,0.7,60,2,17.20,1.906,1.906,1
-hammer mass,0.7,60,5,48.53,1.716,1.716,1
-hammer mass,0.7,84,0.8,11.07,0.979,0.979,1
-hammer mass,0.7,84,2,32.72,0.677,0.677,1
-hammer mass,0.7,84,5,91.66,0.544,0.544,1
-hammer mass,1,36,0.8,7.19,3.685,3.685,1
-hammer mass,1,36,2,22.11,3.094,3.094,1
-hammer mass,1,36,5,67.82,2.716,2.716,1
-hammer mass,1,60,0.8,7.73,2.477,2.477,1
-hammer mass,1,60,2,21.25,2.198,2.198,1
-hammer mass,1,60,5,58.99,2.042,2.042,1
-hammer mass,1,84,0.8,13.40,1.234,1.234,1
-hammer mass,1,84,2,39.10,0.792,0.792,1
-hammer mass,1,84,5,109.13,0.643,0.643,1
-hammer mass,1.4,36,0.8,8.22,4.383,4.383,1
-hammer mass,1.4,36,2,24.52,3.453,3.453,1
-hammer mass,1.4,36,5,73.99,2.885,2.885,1
-hammer mass,1.4,60,0.8,9.31,2.784,2.784,1
-hammer mass,1.4,60,2,24.74,2.490,2.490,1
-hammer mass,1.4,60,5,67.85,2.310,2.310,1
-hammer mass,1.4,84,0.8,15.82,1.779,1.779,1
-hammer mass,1.4,84,2,45.54,1.773,1.773,1
-hammer mass,1.4,84,5,126.81,1.607,1.841,4
-hammer mass,2,36,0.8,9.35,5.190,5.190,1
-hammer mass,2,36,2,26.88,4.682,4.682,1
-hammer mass,2,36,5,79.89,4.414,4.414,1
-hammer mass,2,60,0.8,11.81,3.172,3.172,1
-hammer mass,2,60,2,31.18,2.841,2.841,1
-hammer mass,2,60,5,82.44,2.635,2.635,1
-hammer mass,2,84,0.8,18.54,2.062,2.062,1
-hammer mass,2,84,2,52.60,1.953,1.953,1
-hammer mass,2,84,5,146.41,1.896,1.896,1
-hammer and shank mass,0.5,36,0.8,4.90,2.896,2.896,1
-hammer and shank mass,0.5,36,2,15.77,2.552,2.552,1
-hammer and shank mass,0.5,36,5,50.80,2.372,2.372,1
-hammer and shank mass,0.5,60,0.8,4.67,2.086,2.086,1
-hammer and shank mass,0.5,60,2,13.58,1.852,1.852,1
-hammer and shank mass,0.5,60,5,39.40,1.698,1.698,1
-hammer and shank mass,0.5,84,0.8,8.27,0.841,0.841,1
-hammer and shank mass,0.5,84,2,24.77,0.583,0.583,1
-hammer and shank mass,0.5,84,5,70.38,0.458,0.458,1
-hammer and shank mass,0.7,36,0.8,5.95,3.221,3.221,1
-hammer and shank mass,0.7,36,2,18.73,2.786,2.786,1
-hammer and shank mass,0.7,36,5,58.97,2.534,2.534,1
-hammer and shank mass,0.7,60,0.8,6.03,2.253,2.253,1
-hammer and shank mass,0.7,60,2,16.45,1.995,1.995,1
-hammer and shank mass,0.7,60,5,46.63,1.805,1.805,1
-hammer and shank mass,0.7,84,0.8,10.47,1.107,1.107,1
-hammer and shank mass,0.7,84,2,30.97,0.674,0.674,1
-hammer and shank mass,0.7,84,5,87.25,0.534,0.534,1
-hammer and shank mass,1,36,0.8,7.19,3.685,3.685,1
-hammer and shank mass,1,36,2,22.11,3.094,3.094,1
-hammer and shank mass,1,36,5,67.82,2.716,2.716,1
-hammer and shank mass,1,60,0.8,7.73,2.477,2.477,1
-hammer and shank mass,1,60,2,21.25,2.198,2.198,1
-hammer and shank mass,1,60,5,58.99,2.042,2.042,1
-hammer and shank mass,1,84,0.8,13.40,1.234,1.234,1
-hammer and shank mass,1,84,2,39.10,0.792,0.792,1
-hammer and shank mass,1,84,5,109.13,0.643,0.643,1
-hammer and shank mass,1.4,36,0.8,8.47,4.344,4.344,1
-hammer and shank mass,1.4,36,2,25.43,3.505,3.505,1
-hammer and shank mass,1.4,36,5,76.07,2.948,2.948,1
-hammer and shank mass,1.4,60,0.8,9.60,2.742,2.742,1
-hammer and shank mass,1.4,60,2,25.69,2.438,2.438,1
-hammer and shank mass,1.4,60,5,70.12,2.240,2.240,1
-hammer and shank mass,1.4,84,0.8,16.86,1.352,1.352,1
-hammer and shank mass,1.4,84,2,48.55,1.104,1.104,1
-hammer and shank mass,1.4,84,5,134.31,0.766,0.766,1
-hammer and shank mass,2,36,0.8,9.90,5.117,5.117,1
-hammer and shank mass,2,36,2,28.97,4.542,4.542,1
-hammer and shank mass,2,36,5,84.42,4.003,4.378,2
-hammer and shank mass,2,60,0.8,12.37,3.094,3.094,1
-hammer and shank mass,2,60,2,33.00,2.758,2.758,1
-hammer and shank mass,2,60,5,87.76,2.557,2.557,1
-hammer and shank mass,2,84,0.8,21.43,1.492,1.492,1
-hammer and shank mass,2,84,2,60.90,1.214,1.214,1
-hammer and shank mass,2,84,5,166.81,1.073,1.073,1
+value,factor,key,speed_m_s,peak_n,contact_ms,low_force_gaps,separations
+felt stiffness,0.25,36,0.8,5.97,4.573,0,0
+felt stiffness,0.25,36,2,18.60,3.562,0,0
+felt stiffness,0.25,36,5,57.69,3.021,0,0
+felt stiffness,0.25,60,0.8,7.25,2.807,0,0
+felt stiffness,0.25,60,2,19.70,2.396,0,0
+felt stiffness,0.25,60,5,54.72,2.154,0,0
+felt stiffness,0.25,84,0.8,11.47,1.555,0,0
+felt stiffness,0.25,84,2,35.22,1.151,0,0
+felt stiffness,0.25,84,5,102.47,0.742,0,0
+felt stiffness,0.5,36,0.8,6.56,4.076,0,0
+felt stiffness,0.5,36,2,20.30,3.299,0,0
+felt stiffness,0.5,36,5,62.73,2.857,0,0
+felt stiffness,0.5,60,0.8,7.49,2.628,0,0
+felt stiffness,0.5,60,2,20.44,2.286,0,0
+felt stiffness,0.5,60,5,56.77,2.091,0,0
+felt stiffness,0.5,84,0.8,12.46,1.375,0,0
+felt stiffness,0.5,84,2,37.26,1.060,0,0
+felt stiffness,0.5,84,5,106.07,0.677,0,0
+felt stiffness,1,36,0.8,7.19,3.685,0,0
+felt stiffness,1,36,2,22.11,3.094,0,0
+felt stiffness,1,36,5,67.82,2.716,0,0
+felt stiffness,1,60,0.8,7.73,2.477,0,0
+felt stiffness,1,60,2,21.25,2.198,0,0
+felt stiffness,1,60,5,58.99,2.042,0,0
+felt stiffness,1,84,0.8,13.40,1.234,0,0
+felt stiffness,1,84,2,39.10,0.792,0,0
+felt stiffness,1,84,5,109.13,0.643,0,0
+felt stiffness,2,36,0.8,7.87,3.393,0,0
+felt stiffness,2,36,2,24.01,2.917,0,0
+felt stiffness,2,36,5,72.91,2.591,0,0
+felt stiffness,2,60,0.8,8.00,2.352,0,0
+felt stiffness,2,60,2,22.06,2.128,0,0
+felt stiffness,2,60,5,61.11,2.005,0,0
+felt stiffness,2,84,0.8,14.29,1.128,0,0
+felt stiffness,2,84,2,40.71,0.745,0,0
+felt stiffness,2,84,5,111.70,0.602,0,0
+felt stiffness,4,36,0.8,8.60,3.169,0,0
+felt stiffness,4,36,2,25.96,2.766,0,0
+felt stiffness,4,36,5,77.99,2.487,0,0
+felt stiffness,4,60,0.8,8.32,2.253,0,0
+felt stiffness,4,60,2,22.85,2.073,0,0
+felt stiffness,4,60,5,62.70,1.971,0,0
+felt stiffness,4,84,0.8,15.10,1.036,0,0
+felt stiffness,4,84,2,42.09,0.677,0,0
+felt stiffness,4,84,5,113.80,0.581,0,0
+felt loss,0,36,0.8,7.60,3.638,0,0
+felt loss,0,36,2,24.03,3.083,0,0
+felt loss,0,36,5,76.64,2.706,0,0
+felt loss,0,60,0.8,8.01,2.466,0,0
+felt loss,0,60,2,22.90,2.188,0,0
+felt loss,0,60,5,67.39,2.052,0,0
+felt loss,0,84,0.8,14.58,1.133,0,0
+felt loss,0,84,2,41.89,0.786,0,0
+felt loss,0,84,5,114.66,0.646,0,0
+felt loss,0.5,36,0.8,7.38,3.664,0,0
+felt loss,0.5,36,2,22.98,3.091,0,0
+felt loss,0.5,36,5,71.56,2.716,0,0
+felt loss,0.5,60,0.8,7.85,2.477,0,0
+felt loss,0.5,60,2,21.81,2.203,0,0
+felt loss,0.5,60,5,61.46,2.055,0,0
+felt loss,0.5,84,0.8,13.92,1.190,0,0
+felt loss,0.5,84,2,40.29,0.797,0,0
+felt loss,0.5,84,5,111.39,0.648,0,0
+felt loss,1,36,0.8,7.19,3.685,0,0
+felt loss,1,36,2,22.11,3.094,0,0
+felt loss,1,36,5,67.82,2.716,0,0
+felt loss,1,60,0.8,7.73,2.477,0,0
+felt loss,1,60,2,21.25,2.198,0,0
+felt loss,1,60,5,58.99,2.042,0,0
+felt loss,1,84,0.8,13.40,1.234,0,0
+felt loss,1,84,2,39.10,0.792,0,0
+felt loss,1,84,5,109.13,0.643,0,0
+felt loss,2,36,0.8,6.87,3.721,0,0
+felt loss,2,36,2,20.77,3.081,0,0
+felt loss,2,36,5,62.84,2.690,0,0
+felt loss,2,60,0.8,7.53,2.464,0,0
+felt loss,2,60,2,20.71,2.177,0,0
+felt loss,2,60,5,57.44,2.008,0,0
+felt loss,2,84,0.8,12.71,1.305,0,0
+felt loss,2,84,2,37.64,1.099,1,0
+felt loss,2,84,5,106.57,0.617,0,0
+felt loss,4,36,0.8,6.40,3.768,0,0
+felt loss,4,36,2,19.11,3.036,0,0
+felt loss,4,36,5,58.09,2.620,0,0
+felt loss,4,60,0.8,7.22,2.411,0,0
+felt loss,4,60,2,20.24,2.128,0,0
+felt loss,4,60,5,57.07,1.956,0,0
+felt loss,4,84,0.8,12.13,1.602,0,0
+felt loss,4,84,2,36.66,1.643,3,0
+felt loss,4,84,5,105.16,1.646,3,2
+shank compliance,0,36,0.8,7.91,3.784,0,0
+shank compliance,0,36,2,24.77,3.404,0,0
+shank compliance,0,36,5,74.34,3.052,1,0
+shank compliance,0,60,0.8,8.67,2.260,0,0
+shank compliance,0,60,2,24.04,1.940,0,0
+shank compliance,0,60,5,65.90,1.729,0,0
+shank compliance,0,84,0.8,16.26,1.034,0,0
+shank compliance,0,84,2,47.48,0.786,0,0
+shank compliance,0,84,5,130.22,0.669,0,0
+shank compliance,0.5,36,0.8,7.54,3.727,0,0
+shank compliance,0.5,36,2,23.36,3.219,0,0
+shank compliance,0.5,36,5,70.86,2.844,0,0
+shank compliance,0.5,60,0.8,8.18,2.383,0,0
+shank compliance,0.5,60,2,22.57,2.086,0,0
+shank compliance,0.5,60,5,62.27,1.896,0,0
+shank compliance,0.5,84,0.8,14.68,1.094,0,0
+shank compliance,0.5,84,2,42.83,0.786,0,0
+shank compliance,0.5,84,5,118.48,0.659,0,0
+shank compliance,1,36,0.8,7.19,3.685,0,0
+shank compliance,1,36,2,22.11,3.094,0,0
+shank compliance,1,36,5,67.82,2.716,0,0
+shank compliance,1,60,0.8,7.73,2.477,0,0
+shank compliance,1,60,2,21.25,2.198,0,0
+shank compliance,1,60,5,58.99,2.042,0,0
+shank compliance,1,84,0.8,13.40,1.234,0,0
+shank compliance,1,84,2,39.10,0.792,0,0
+shank compliance,1,84,5,109.13,0.643,0,0
+shank compliance,2,36,0.8,6.58,3.661,0,0
+shank compliance,2,36,2,19.97,2.982,0,0
+shank compliance,2,36,5,62.76,2.607,0,0
+shank compliance,2,60,0.8,6.96,2.602,0,0
+shank compliance,2,60,2,18.96,2.339,0,0
+shank compliance,2,60,5,53.32,2.167,0,0
+shank compliance,2,84,0.8,11.46,1.922,0,0
+shank compliance,2,84,2,33.47,1.714,0,0
+shank compliance,2,84,5,95.08,1.646,1,0
+shank compliance,4,36,0.8,5.62,3.849,0,0
+shank compliance,4,36,2,16.77,3.021,0,0
+shank compliance,4,36,5,55.40,2.612,0,0
+shank compliance,4,60,0.8,6.30,2.763,0,0
+shank compliance,4,60,2,16.29,2.510,0,0
+shank compliance,4,60,5,44.68,2.359,0,0
+shank compliance,4,84,0.8,9.00,1.961,0,0
+shank compliance,4,84,2,26.33,1.893,0,0
+shank compliance,4,84,5,81.55,1.833,1,0
+hammer mass,0.5,36,0.8,5.22,2.745,0,0
+hammer mass,0.5,36,2,16.92,2.016,0,0
+hammer mass,0.5,36,5,53.85,2.466,1,0
+hammer mass,0.5,60,0.8,5.04,1.906,0,0
+hammer mass,0.5,60,2,14.27,1.638,0,0
+hammer mass,0.5,60,5,40.73,1.438,0,0
+hammer mass,0.5,84,0.8,9.12,0.805,0,0
+hammer mass,0.5,84,2,27.28,0.591,0,0
+hammer mass,0.5,84,5,76.84,0.474,0,0
+hammer mass,0.7,36,0.8,6.14,3.206,0,0
+hammer mass,0.7,36,2,19.45,2.812,0,0
+hammer mass,0.7,36,5,60.77,2.599,0,0
+hammer mass,0.7,60,0.8,6.29,2.177,0,0
+hammer mass,0.7,60,2,17.20,1.906,0,0
+hammer mass,0.7,60,5,48.53,1.716,0,0
+hammer mass,0.7,84,0.8,11.07,0.979,0,0
+hammer mass,0.7,84,2,32.72,0.677,0,0
+hammer mass,0.7,84,5,91.66,0.544,0,0
+hammer mass,1,36,0.8,7.19,3.685,0,0
+hammer mass,1,36,2,22.11,3.094,0,0
+hammer mass,1,36,5,67.82,2.716,0,0
+hammer mass,1,60,0.8,7.73,2.477,0,0
+hammer mass,1,60,2,21.25,2.198,0,0
+hammer mass,1,60,5,58.99,2.042,0,0
+hammer mass,1,84,0.8,13.40,1.234,0,0
+hammer mass,1,84,2,39.10,0.792,0,0
+hammer mass,1,84,5,109.13,0.643,0,0
+hammer mass,1.4,36,0.8,8.22,4.383,0,0
+hammer mass,1.4,36,2,24.52,3.453,0,0
+hammer mass,1.4,36,5,73.99,2.885,0,0
+hammer mass,1.4,60,0.8,9.31,2.784,0,0
+hammer mass,1.4,60,2,24.74,2.490,0,0
+hammer mass,1.4,60,5,67.85,2.310,0,0
+hammer mass,1.4,84,0.8,15.82,1.779,0,0
+hammer mass,1.4,84,2,45.54,1.773,0,0
+hammer mass,1.4,84,5,126.81,1.841,3,0
+hammer mass,2,36,0.8,9.35,5.190,0,0
+hammer mass,2,36,2,26.88,4.682,0,0
+hammer mass,2,36,5,79.89,4.414,0,0
+hammer mass,2,60,0.8,11.81,3.172,0,0
+hammer mass,2,60,2,31.18,2.841,0,0
+hammer mass,2,60,5,82.44,2.635,0,0
+hammer mass,2,84,0.8,18.54,2.062,0,0
+hammer mass,2,84,2,52.60,1.953,0,0
+hammer mass,2,84,5,146.41,1.896,0,0
+hammer and shank mass,0.5,36,0.8,4.90,2.896,0,0
+hammer and shank mass,0.5,36,2,15.77,2.552,0,0
+hammer and shank mass,0.5,36,5,50.80,2.372,0,0
+hammer and shank mass,0.5,60,0.8,4.67,2.086,0,0
+hammer and shank mass,0.5,60,2,13.58,1.852,0,0
+hammer and shank mass,0.5,60,5,39.40,1.698,0,0
+hammer and shank mass,0.5,84,0.8,8.27,0.841,0,0
+hammer and shank mass,0.5,84,2,24.77,0.583,0,0
+hammer and shank mass,0.5,84,5,70.38,0.458,0,0
+hammer and shank mass,0.7,36,0.8,5.95,3.221,0,0
+hammer and shank mass,0.7,36,2,18.73,2.786,0,0
+hammer and shank mass,0.7,36,5,58.97,2.534,0,0
+hammer and shank mass,0.7,60,0.8,6.03,2.253,0,0
+hammer and shank mass,0.7,60,2,16.45,1.995,0,0
+hammer and shank mass,0.7,60,5,46.63,1.805,0,0
+hammer and shank mass,0.7,84,0.8,10.47,1.107,0,0
+hammer and shank mass,0.7,84,2,30.97,0.674,0,0
+hammer and shank mass,0.7,84,5,87.25,0.534,0,0
+hammer and shank mass,1,36,0.8,7.19,3.685,0,0
+hammer and shank mass,1,36,2,22.11,3.094,0,0
+hammer and shank mass,1,36,5,67.82,2.716,0,0
+hammer and shank mass,1,60,0.8,7.73,2.477,0,0
+hammer and shank mass,1,60,2,21.25,2.198,0,0
+hammer and shank mass,1,60,5,58.99,2.042,0,0
+hammer and shank mass,1,84,0.8,13.40,1.234,0,0
+hammer and shank mass,1,84,2,39.10,0.792,0,0
+hammer and shank mass,1,84,5,109.13,0.643,0,0
+hammer and shank mass,1.4,36,0.8,8.47,4.344,0,0
+hammer and shank mass,1.4,36,2,25.43,3.505,0,0
+hammer and shank mass,1.4,36,5,76.07,2.948,0,0
+hammer and shank mass,1.4,60,0.8,9.60,2.742,0,0
+hammer and shank mass,1.4,60,2,25.69,2.438,0,0
+hammer and shank mass,1.4,60,5,70.12,2.240,0,0
+hammer and shank mass,1.4,84,0.8,16.86,1.352,0,0
+hammer and shank mass,1.4,84,2,48.55,1.104,0,0
+hammer and shank mass,1.4,84,5,134.31,0.766,0,0
+hammer and shank mass,2,36,0.8,9.90,5.117,0,0
+hammer and shank mass,2,36,2,28.97,4.542,0,0
+hammer and shank mass,2,36,5,84.42,4.378,1,0
+hammer and shank mass,2,60,0.8,12.37,3.094,0,0
+hammer and shank mass,2,60,2,33.00,2.758,0,0
+hammer and shank mass,2,60,5,87.76,2.557,0,0
+hammer and shank mass,2,84,0.8,21.43,1.492,0,0
+hammer and shank mass,2,84,2,60.90,1.214,0,0
+hammer and shank mass,2,84,5,166.81,1.073,0,0
+shank compliance at fixed deflection,0,36,0.8,7.91,3.784,0,0
+shank compliance at fixed deflection,0,36,2,24.65,3.398,0,0
+shank compliance at fixed deflection,0,36,5,75.06,3.044,1,0
+shank compliance at fixed deflection,0,60,0.8,8.66,2.260,0,0
+shank compliance at fixed deflection,0,60,2,23.96,1.945,0,0
+shank compliance at fixed deflection,0,60,5,66.19,1.724,0,0
+shank compliance at fixed deflection,0,84,0.8,16.26,1.034,0,0
+shank compliance at fixed deflection,0,84,2,47.30,0.786,0,0
+shank compliance at fixed deflection,0,84,5,131.44,0.667,0,0
+shank compliance at fixed deflection,0.5,36,0.8,7.53,3.727,0,0
+shank compliance at fixed deflection,0.5,36,2,23.31,3.216,0,0
+shank compliance at fixed deflection,0.5,36,5,71.22,2.844,0,0
+shank compliance at fixed deflection,0.5,60,0.8,8.18,2.383,0,0
+shank compliance at fixed deflection,0.5,60,2,22.53,2.086,0,0
+shank compliance at fixed deflection,0.5,60,5,62.40,1.896,0,0
+shank compliance at fixed deflection,0.5,84,0.8,14.68,1.094,0,0
+shank compliance at fixed deflection,0.5,84,2,42.76,0.786,0,0
+shank compliance at fixed deflection,0.5,84,5,119.05,0.656,0,0
+shank compliance at fixed deflection,1,36,0.8,7.19,3.685,0,0
+shank compliance at fixed deflection,1,36,2,22.11,3.094,0,0
+shank compliance at fixed deflection,1,36,5,67.82,2.716,0,0
+shank compliance at fixed deflection,1,60,0.8,7.73,2.477,0,0
+shank compliance at fixed deflection,1,60,2,21.25,2.198,0,0
+shank compliance at fixed deflection,1,60,5,58.99,2.042,0,0
+shank compliance at fixed deflection,1,84,0.8,13.40,1.234,0,0
+shank compliance at fixed deflection,1,84,2,39.10,0.792,0,0
+shank compliance at fixed deflection,1,84,5,109.13,0.643,0,0
+shank compliance at fixed deflection,2,36,0.8,6.59,3.664,0,0
+shank compliance at fixed deflection,2,36,2,20.07,2.982,0,0
+shank compliance at fixed deflection,2,36,5,62.07,2.607,0,0
+shank compliance at fixed deflection,2,60,0.8,6.96,2.602,0,0
+shank compliance at fixed deflection,2,60,2,19.03,2.339,0,0
+shank compliance at fixed deflection,2,60,5,53.09,2.164,0,0
+shank compliance at fixed deflection,2,84,0.8,11.46,1.922,0,0
+shank compliance at fixed deflection,2,84,2,33.58,1.714,0,0
+shank compliance at fixed deflection,2,84,5,94.12,1.643,1,0
+shank compliance at fixed deflection,4,36,0.8,5.63,3.852,0,0
+shank compliance at fixed deflection,4,36,2,17.02,3.016,0,0
+shank compliance at fixed deflection,4,36,5,53.48,2.622,0,0
+shank compliance at fixed deflection,4,60,0.8,6.31,2.763,0,0
+shank compliance at fixed deflection,4,60,2,16.25,2.508,0,0
+shank compliance at fixed deflection,4,60,5,44.14,2.359,0,0
+shank compliance at fixed deflection,4,84,0.8,8.98,1.961,0,0
+shank compliance at fixed deflection,4,84,2,26.58,1.891,0,0
+shank compliance at fixed deflection,4,84,5,81.22,1.833,0,0
+hammer mass at fixed deflection,0.5,36,0.8,5.22,2.745,0,0
+hammer mass at fixed deflection,0.5,36,2,16.88,2.036,0,0
+hammer mass at fixed deflection,0.5,36,5,54.18,2.477,1,0
+hammer mass at fixed deflection,0.5,60,0.8,5.04,1.906,0,0
+hammer mass at fixed deflection,0.5,60,2,14.25,1.641,0,0
+hammer mass at fixed deflection,0.5,60,5,40.97,1.422,0,0
+hammer mass at fixed deflection,0.5,84,0.8,9.12,0.805,0,0
+hammer mass at fixed deflection,0.5,84,2,27.24,0.591,0,0
+hammer mass at fixed deflection,0.5,84,5,77.24,0.471,0,0
+hammer mass at fixed deflection,0.7,36,0.8,6.14,3.211,0,0
+hammer mass at fixed deflection,0.7,36,2,19.42,2.812,0,0
+hammer mass at fixed deflection,0.7,36,5,60.98,2.602,0,0
+hammer mass at fixed deflection,0.7,60,0.8,6.28,2.177,0,0
+hammer mass at fixed deflection,0.7,60,2,17.18,1.909,0,0
+hammer mass at fixed deflection,0.7,60,5,48.58,1.714,0,0
+hammer mass at fixed deflection,0.7,84,0.8,11.07,0.977,0,0
+hammer mass at fixed deflection,0.7,84,2,32.69,0.677,0,0
+hammer mass at fixed deflection,0.7,84,5,91.94,0.544,0,0
+hammer mass at fixed deflection,1,36,0.8,7.19,3.685,0,0
+hammer mass at fixed deflection,1,36,2,22.11,3.094,0,0
+hammer mass at fixed deflection,1,36,5,67.82,2.716,0,0
+hammer mass at fixed deflection,1,60,0.8,7.73,2.477,0,0
+hammer mass at fixed deflection,1,60,2,21.25,2.198,0,0
+hammer mass at fixed deflection,1,60,5,58.99,2.042,0,0
+hammer mass at fixed deflection,1,84,0.8,13.40,1.234,0,0
+hammer mass at fixed deflection,1,84,2,39.10,0.792,0,0
+hammer mass at fixed deflection,1,84,5,109.13,0.643,0,0
+hammer mass at fixed deflection,1.4,36,0.8,8.23,4.383,0,0
+hammer mass at fixed deflection,1.4,36,2,24.56,3.453,0,0
+hammer mass at fixed deflection,1.4,36,5,73.71,2.888,0,0
+hammer mass at fixed deflection,1.4,60,0.8,9.31,2.784,0,0
+hammer mass at fixed deflection,1.4,60,2,24.78,2.490,0,0
+hammer mass at fixed deflection,1.4,60,5,67.73,2.310,0,0
+hammer mass at fixed deflection,1.4,84,0.8,15.81,1.776,0,0
+hammer mass at fixed deflection,1.4,84,2,45.61,1.760,0,0
+hammer mass at fixed deflection,1.4,84,5,126.34,1.833,3,0
+hammer mass at fixed deflection,2,36,0.8,9.36,5.188,0,0
+hammer mass at fixed deflection,2,36,2,27.00,4.682,0,0
+hammer mass at fixed deflection,2,36,5,79.20,4.414,0,0
+hammer mass at fixed deflection,2,60,0.8,11.82,3.172,0,0
+hammer mass at fixed deflection,2,60,2,31.19,2.841,0,0
+hammer mass at fixed deflection,2,60,5,82.76,2.635,0,0
+hammer mass at fixed deflection,2,84,0.8,18.54,2.062,0,0
+hammer mass at fixed deflection,2,84,2,52.80,1.953,0,0
+hammer mass at fixed deflection,2,84,5,145.16,1.893,0,0

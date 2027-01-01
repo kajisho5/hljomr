@@ -1,85 +1,98 @@
-//! Hammer blows with one value changed at a time. Counts every contact when the hammer bounces.
+//! Hammer blows with one value changed at a time.
 //! usage: contacts > contacts.csv
 //!
-//! The model is the published I-086 source, included without changes.
+//! The model is the published I-086 source. build.rs adds a reader for the felt compression.
 use grand_strike_engine::keys;
-#[path = "../../../../../instruments/piano/keisan-grand-strike/engine/src/hammer.rs"]
 #[allow(dead_code)]
-mod hammer;
-use hammer::{Feel, Tune};
+mod hammer {
+    include!(concat!(env!("OUT_DIR"), "/hammer.rs"));
+}
+use hammer::{Feel, Tune, compression};
 
 const RATE: f64 = 384_000.0;
 
-fn blow(key: usize, speed: f64, tune: &Tune) -> Vec<f32> {
-    let feel = Feel::new(&keys::Key::new(key), RATE, tune);
+/// Force (N) and whether the felt is compressed, at each step
+fn blow(feel: &Feel, start: &Feel, speed: f64) -> Vec<(f32, bool)> {
     let mut blow = feel.blow();
-    feel.launch(&mut blow, speed, 0.0);
-    let mut force = Vec::new();
-    while blow.on && force.len() < 20_000 {
-        force.push(feel.next(&mut blow, 0.0));
+    start.launch(&mut blow, speed, 0.0);
+    let mut out = Vec::new();
+    while blow.on && out.len() < 20_000 {
+        let force = feel.next(&mut blow, 0.0);
+        out.push((force, compression(&blow) > 0.0));
     }
     assert!(!blow.on, "the hammer did not leave the string");
-    force
+    out
+}
+
+/// How often `on` turns false and then true again
+fn gaps(on: impl Iterator<Item = bool>) -> usize {
+    let on: Vec<bool> = on.collect();
+    on.windows(2).filter(|w| !w[0] && w[1]).count()
 }
 
 fn main() {
-    println!("value,factor,key,speed_m_s,peak_n,contact_ms,span_ms,contacts");
+    println!("value,factor,key,speed_m_s,peak_n,contact_ms,low_force_gaps,separations");
     // The program sets the shank mass to 2.6 x hammer mass / compliance.
-    // Scaling both by the same factor therefore changes the hammer mass alone.
+    // Scaling both by the same factor therefore keeps the shank mass constant.
     let same = |_: f64| 1.0;
     let full = |f: f64| f;
     type Scale = fn(f64) -> f64;
-    let rows: [(&str, [f64; 5], [Scale; 4]); 5] = [
-        (
-            "felt stiffness",
-            [0.25, 0.5, 1.0, 2.0, 4.0],
-            [full, same, same, same],
-        ),
-        (
-            "felt loss",
-            [0.0, 0.5, 1.0, 2.0, 4.0],
-            [same, full, same, same],
-        ),
+    // The last value tells whether the shank starts with the deflection of the nominal hammer.
+    let felt = [0.25, 0.5, 1.0, 2.0, 4.0];
+    let from_zero = [0.0, 0.5, 1.0, 2.0, 4.0];
+    let weight = [0.5, 0.7, 1.0, 1.4, 2.0];
+    let rows: [(&str, [f64; 5], [Scale; 4], bool); 7] = [
+        ("felt stiffness", felt, [full, same, same, same], false),
+        ("felt loss", from_zero, [same, full, same, same], false),
         (
             "shank compliance",
-            [0.0, 0.5, 1.0, 2.0, 4.0],
+            from_zero,
             [same, same, full, same],
+            false,
         ),
-        (
-            "hammer mass",
-            [0.5, 0.7, 1.0, 1.4, 2.0],
-            [same, same, full, full],
-        ),
+        ("hammer mass", weight, [same, same, full, full], false),
         (
             "hammer and shank mass",
-            [0.5, 0.7, 1.0, 1.4, 2.0],
+            weight,
             [same, same, same, full],
+            false,
+        ),
+        (
+            "shank compliance at fixed deflection",
+            from_zero,
+            [same, same, full, same],
+            true,
+        ),
+        (
+            "hammer mass at fixed deflection",
+            weight,
+            [same, same, full, full],
+            true,
         ),
     ];
-    for (name, factors, [hard, loss, shank, mass]) in rows {
+    for (name, factors, [hard, loss, shank, mass], fixed) in rows {
         for f in factors {
-            let tune = Tune {
+            let tune = |f: f64| Tune {
                 hard: 0.85 * hard(f),
                 loss: loss(f),
                 shank: shank(f),
                 mass: mass(f),
             };
             for key in [36, 60, 84] {
+                let feel = |f: f64| Feel::new(&keys::Key::new(key), RATE, &tune(f));
+                let (now, start) = (feel(f), feel(if fixed { 1.0 } else { f }));
                 for speed in [0.8, 2.0, 5.0] {
-                    let force = blow(key, speed, &tune);
-                    let peak = force.iter().fold(0.0f32, |a, &x| a.max(x));
-                    let on: Vec<bool> = force.iter().map(|&x| x > 0.02 * peak).collect();
-                    let ms = |n: usize| n as f64 / RATE * 1e3;
-                    let first = on.iter().position(|&x| x).unwrap_or(0);
-                    let last = on.iter().rposition(|&x| x).unwrap_or(0);
-                    let contacts = 1 + on[first..=last]
-                        .windows(2)
-                        .filter(|w| !w[0] && w[1])
-                        .count();
+                    let steps = blow(&now, &start, speed);
+                    let peak = steps.iter().fold(0.0f32, |a, x| a.max(x.0));
+                    let over = |x: &(f32, bool)| x.0 > 0.02 * peak;
+                    let first = steps.iter().position(over).unwrap_or(0);
+                    let last = steps.iter().rposition(over).unwrap_or(0);
+                    let touch = &steps[first..=last];
                     println!(
-                        "{name},{f},{key},{speed},{peak:.2},{:.3},{:.3},{contacts}",
-                        ms(on.iter().filter(|&&x| x).count()),
-                        ms(last + 1 - first)
+                        "{name},{f},{key},{speed},{peak:.2},{:.3},{},{}",
+                        touch.len() as f64 / RATE * 1e3,
+                        gaps(touch.iter().map(over)),
+                        gaps(touch.iter().map(|x| x.1))
                     );
                 }
             }

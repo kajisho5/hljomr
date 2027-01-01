@@ -8,7 +8,7 @@ HLJOMR research record I-088, 1 January 2027. Not peer reviewed.
 
 ## Abstract
 
-Physical modelling of string instruments depends on how the excitation is represented. This paper describes three contact models that run during performance and couple a string to a piano hammer, a finger or plectrum, and a bow. The hammer model combines a power-law felt with rate-dependent loss, one bending mode of the shank and the residual motion of the string, and is solved implicitly at 384 kHz. The plucked-string model combines a force of finite release time, a modal string, a body described by low-frequency modes and a mean mobility, and an optional unilateral contact. The bowed-string model combines a digital waveguide at approximately 192 kHz, torsional waves and a friction law governed by a thermal state variable. The models were implemented for a grand piano, 14 plucked and 6 bowed instruments. Parameter sensitivity was examined in 2,263 simulations. At C4 and an impact velocity of 2 m/s, varying the shank compliance from zero to four times its nominal value changed the peak force from 24.0 to 16.3 N, whereas a sixteenfold variation in felt stiffness changed it from 19.7 to 22.9 N. In the bowed-string simulations, regular single-slip motion occurred in 57 of 63 cases when the bow force was 0.3 to 0.5 times a nominal upper limit and the bow speed was 0.06 to 0.24 m/s. The results characterize the models only. They have not been validated against measured instruments or by listening tests.
+Physical modelling of string instruments depends on how the excitation is represented. This paper describes three contact models that run during performance and couple a string to a piano hammer, a finger or plectrum, and a bow. The hammer model combines a power-law felt with rate-dependent loss, one bending mode of the shank and the residual motion of the string, and is solved implicitly at 384 kHz. The plucked-string model combines a force of finite release time, a modal string, a body described by low-frequency modes and a mean mobility, and an optional unilateral contact. The bowed-string model combines a digital waveguide at approximately 192 kHz, torsional waves and a friction law governed by a thermal state variable. The models were implemented for a grand piano, 14 plucked and 6 bowed instruments. Parameter sensitivity was examined in 2,353 simulations. At C4 and an impact velocity of 2 m/s, varying the shank compliance from zero to four times its nominal value changed the peak force from 24.0 to 16.3 N, whereas a sixteenfold variation in felt stiffness changed it from 19.7 to 22.9 N. In the bowed-string simulations, regular single-slip motion occurred in 57 of 63 cases when the bow force was 0.3 to 0.5 times a nominal upper limit and the bow speed was 0.06 to 0.24 m/s. The results characterize the models only. They have not been validated against measured instruments or by listening tests.
 
 **Keywords:** physical modelling, sound synthesis, piano hammer, plucked string, bowed string, friction, modal synthesis, digital waveguide
 
@@ -131,7 +131,7 @@ The friction coefficient depends on a state variable $`u`$ that represents the t
 \mu_f(u)=0.35+0.45\,e^{-u/0.1}+0.40\,e^{-u/0.01},\qquad \dot u=2\pi f_c\max\left(1,\frac f{f_p}\right)\left(|v|-u\right), \qquad \text{(10)}
 ```
 
-where $`v`$ is the sliding velocity, $`f`$ the fundamental frequency and $`f_p`$ an instrument-dependent reference of 200 to 480 Hz. The rate $`f_c`$ is 2600 Hz during heating and 1100 Hz during cooling. The coefficients are design values. They were not fitted to measurements of rosin. In the complete instruments, the friction limit is also multiplied by a slowly varying random factor with a coefficient of 0.22 to 0.32, which represents irregularity of the bow hair.
+where $`v`$ is the sliding velocity, $`f`$ the fundamental frequency and $`f_p`$ an instrument-dependent reference of 200 to 480 Hz. The rate $`f_c`$ is 2600 Hz during heating and 1100 Hz during cooling. The coefficients are design values. They were not fitted to measurements of rosin. In the complete instruments, the friction limit is also multiplied by $`1+gr`$, where $`r`$ is uniform white noise passed through a first-order low-pass filter at approximately 4 kHz and $`g`$ is 0.22 to 0.32. The resulting fluctuation of 3 to 5% root mean square represents irregularity of the bow hair.
 
 The bow force is specified relative to a nominal upper limit of the form discussed by Schelleng [10]:
 
@@ -149,7 +149,7 @@ Two feedback rules act on the bowed string. The first estimates the sounding pit
 
 The study is descriptive and exploratory. No hypotheses or acceptance criteria were registered in advance. All simulations used the source code of the synthesizer without modification.
 
-**Hammer.** Felt stiffness, felt loss, shank compliance and hammer mass were varied one at a time over five factors, at three keys (C2, C4 and C6) and three impact velocities (0.8, 2 and 5 m/s). Shank compliance was varied by dividing $`M_s`$ at constant frequency, and hammer mass was varied with $`M_s`$ held constant. In a fifth series both masses were scaled together, which corresponds to a heavier hammer assembly. This gave 225 simulations, in which the nominal condition was repeated for each series. The string was initially at rest. Contact duration was defined as the total time during which the force exceeded 2% of its peak. Separate contacts were counted when the hammer rebounded and struck again.
+**Hammer.** Felt stiffness, felt loss, shank compliance and hammer mass were varied one at a time over five factors, at three keys (C2, C4 and C6) and three impact velocities (0.8, 2 and 5 m/s). Shank compliance was varied by dividing $`M_s`$ at constant frequency, and hammer mass was varied with $`M_s`$ held constant. In a fifth series both masses were scaled together, which corresponds to a heavier hammer assembly. The initial deflection of the shank follows from both masses and therefore changed with them. To separate this effect, the shank compliance and hammer mass series were repeated with the initial deflection of the nominal condition. In total, 315 simulations were performed, in which the nominal condition was repeated for each series. The string was initially at rest. Contact duration was defined as the time between the first and last instants at which the force exceeded 2% of its peak. Within this interval, the felt compression was examined to determine whether the hammer had separated from the string.
 
 **Pluck.** The open G string of the classical guitar was plucked with 2 N on a rigid bridge, with 11 release times from 0.02 to 2 ms and five plucking positions (55 simulations). The outcome was the power above 2 kHz relative to the total. The stability of Equation (8) was examined in 63 further simulations at sampling rates from 16 to 192 kHz, clearances from 4 µm to 0.3 mm and forces from 0.5 to 10 N.
 
@@ -167,16 +167,16 @@ Figure 2 shows the contact force at C4. Increasing the impact velocity from 0.8 
 
 **Figure 2.** Hammer–string contact at C4. (a) Contact force at three impact velocities. (b) Peak force and (c) contact duration at 2 m/s when one parameter is scaled. Open symbols denote a factor of zero.
 
-Table 2 gives the relative changes at 2 m/s. Hammer mass had the largest effect on peak force at all three keys. Shank compliance had a larger effect than felt stiffness at C4 and C6, and a comparable effect at C2. At C6, the highest shank compliance and the highest hammer mass each more than doubled the contact duration. Repeated contact occurred in 9 of the 225 simulations. At C6, for example, the highest felt loss produced four separate contacts. The hammer finally separated from the string in every simulation, with contact durations from 0.46 to 5.19 ms.
+Table 2 gives the relative changes at 2 m/s. Hammer mass had the largest effect on peak force at all three keys. Shank compliance had a larger effect than felt stiffness at C4 and C6, and a comparable effect at C2. At C6, the highest felt loss, shank compliance and hammer mass each more than doubled the contact duration. With the initial deflection fixed, the changes in peak force and contact duration differed from those in Table 2 by at most 2 percentage points. In 13 of the 315 simulations the force fell below 2% of its peak and rose again during contact. In 12 of these the felt remained compressed. In the remaining one, with the highest felt loss at C6 and 5 m/s, the hammer separated and struck again twice. The hammer finally left the string in every simulation, with contact durations from 0.46 to 5.19 ms.
 
-**Table 2.** Change in peak force and contact duration relative to the nominal condition at 2 m/s, for the lowest and highest factor of each parameter. Hammer mass was varied at constant shank mass. The dagger marks four separate contacts.
+**Table 2.** Change in peak force and contact duration relative to the nominal condition at 2 m/s, for the lowest and highest factor of each parameter. Hammer mass was varied at constant shank mass. The initial deflection of the shank follows from the two masses.
 
 | Parameter | Factor | C2: force | C2: duration | C4: force | C4: duration | C6: force | C6: duration |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Felt stiffness | 0.25 | −16% | +15% | −7% | +9% | −10% | +45% |
 |  | 4 | +17% | −11% | +8% | −6% | +8% | −15% |
 | Felt loss | 0 | +9% | 0% | +8% | 0% | +7% | −1% |
-|  | 4 | −14% | −2% | −5% | −3% | −6% | +43%† |
+|  | 4 | −14% | −2% | −5% | −3% | −6% | +107% |
 | Shank compliance | 0 | +12% | +10% | +13% | −12% | +21% | −1% |
 |  | 4 | −24% | −2% | −23% | +14% | −33% | +139% |
 | Hammer mass | 0.5 | −23% | −35% | −33% | −25% | −30% | −25% |
@@ -224,7 +224,7 @@ The force used by the synthesizer for the violin lies between $`\ell=0.53`$ and 
 
 ### 4.4 Complete instruments
 
-At the lower dynamic level, at most one key per instrument deviated by more than 10 cents from equal temperament. At the higher level, up to 11 of 39 keys did so on the sitar and up to 2 of 40 on the double bass. Part of this deviation is expected from tension modulation. The two contributions were not separated. The computational load was 7–12% of one processor core for the piano, 4–18% for plucked and 4–10% for bowed instruments. The processor model was not recorded.
+At the lower dynamic level, at most one key per instrument deviated by more than 10 cents from equal temperament. At the higher level, up to 11 of 39 keys did so on the sitar and up to 2 of 40 on the double bass. For the plucked instruments, part of this deviation is expected from tension modulation, and it was not separated from tuning error. The bowed-string model contains no tension modulation, and the cause of the deviation on the double bass was not identified. The computational load was 7–12% of one processor core for the piano, 4–18% for plucked and 4–10% for bowed instruments. The processor model was not recorded.
 
 The mean classifier score changed from 0.52 to 0.55 for the piano pieces, from 0.11 to 0.29 for the plucked instruments and from 0.37 to 0.45 for the bowed instruments. The score decreased in 7 of the 24 pieces: two piano pieces, the oud, shamisen, zither, violin and viola.
 
@@ -288,9 +288,9 @@ Bibliographic data were checked against Crossref and OpenAlex. Of the journal an
 
 This paper restates [I-086](../I-086/) and [I-087](../I-087/) in the form of a scientific article. The sound has not changed. Review against the source code led to one new calculation and five corrections to I-087.
 
-- **Hammer mass.** In I-087 the shank mass changed together with the hammer mass. Here the two are separated. [contacts.csv](contacts.csv) holds 225 blows, of which 180 reproduce I-087.
-- **Contact time.** I-087 gave the time from the first to the last contact. When the hammer bounces, that includes gaps. At C6 and 2 m/s with four times the felt loss, the span is 107% longer than nominal, but the time in contact only 43% longer.
+- **Hammer mass.** In I-087 the shank mass changed together with the hammer mass. Here the two are separated. [contacts.csv](contacts.csv) holds 315 blows, of which 180 reproduce I-087. It also shows whether the felt left the string and what the starting bend of the shank contributes.
 - **Bow map.** I-087 did not say that its map leaves out the random unevenness of the grip.
+- **Uneven grip.** I-087 called it slow and up to about 30%. It is noise up to about 4 kHz, and its typical size is 3 to 5%.
 - **Cello setting.** The green line in the I-087 map leaves out a lower limit of 0.05 m/s on the bow speed used to set the force. The softest cello notes are played at 0.46 of the limit, not 0.36.
 - **Body.** I-087 said that one number sets how strongly a wooden or skin body takes energy. The listed modes, spacing, losses and bridge-foot mass differ as well.
 
