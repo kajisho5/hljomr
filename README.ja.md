@@ -26,24 +26,19 @@ HLJOMRは、弾いている間に楽器の音を計算します。フェルト�
 
 ### WAVファイルに書き出す
 
-Python 3、Git、[Rust](https://rustup.rs/)が必要です。最初はスピーカーの音量を下げてください。
+必要なのは[Rust](https://rustup.rs/)だけです。最初はスピーカーの音量を下げてください。
 
 ```sh
-git clone https://github.com/kajisho5/hljomr.git
-cd hljomr
-play=agent/skills/physical-modeling/scripts/hljomr.py
+cargo install --git https://github.com/kajisho5/hljomr hljomr
 
 # 100種類の楽器と音域
-python3 $play list
+hljomr list
 
 # 1音ずつ順に
-python3 $play play koto koto.wav --notes "62 67 69"
+hljomr play koto koto.wav --notes "62 67 69"
 
 # 和音
-python3 $play play piano chord.wav --notes "48+60+64+67"
-
-# その音を作っているファイル
-python3 $play source cello
+hljomr play piano chord.wav --notes "48+60+64+67"
 ```
 
 音の高さはMIDI番号で、60が中央のドです。タイミングを細かく決めるときは、演奏データを書いて `--score` で渡します。1行に、秒・動作・音の高さ・強さ（1〜127）を並べます。
@@ -59,11 +54,21 @@ python3 $play source cello
 同じ中央のドを、フルートとクラリネットで鳴らしてみてください。
 
 ```sh
-python3 $play play flute flute.wav --notes 60
-python3 $play play clarinet clarinet.wav --notes 60
+hljomr play flute flute.wav --notes 60
+hljomr play clarinet clarinet.wav --notes 60
 ```
 
 フルートは、音の始まりに息の音が聞こえます。クラリネットは、奇数番目の倍音が偶数番目より強いので、中がうつろな響きになります。以前の[単音モデル](shared/voices/README.ja.md)でも、空気の流れとリードを計算した音で同じ比較ができます。
+
+### 音を変える
+
+`hljomr source cello` で、その音を作っているファイルが分かります。変えるときは、リポジトリのコピーを使います。次のコマンドは、変更を入れてビルドし直してから鳴らします。
+
+```sh
+git clone https://github.com/kajisho5/hljomr.git
+cd hljomr
+cargo run --release --manifest-path shared/keisan/cli/Cargo.toml -- play cello cello.wav --notes 48
+```
 
 ### プラグインをビルドする
 
@@ -72,10 +77,11 @@ python3 $play play clarinet clarinet.wav --notes 60
 ```sh
 cargo install --git https://github.com/kajisho5/volund
 
-# 楽器ごとのプロジェクトを plugins/keisan に書き出す
-python3 shared/keisan/plugins.py
+# リポジトリのコピーの中で、チェロのプロジェクトを書き出す
+# 名前を付けなければ99種類すべて
+hljomr plugins cello
 
-# チェロをビルドして、DAWが読み込む場所に置く
+# ビルドして、DAWが読み込む場所に置く
 cd plugins/keisan/cello
 volund forge --install
 ```

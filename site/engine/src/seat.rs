@@ -1,4 +1,4 @@
-//! ブラウザ用の窓。つまみは、shared/keisan/plugins.py が書く volund.toml と同じにする
+//! ブラウザ用の窓。つまみは、shared/keisan/cli/src/plugins.rs が書く volund.toml と同じにする
 use grand_engine::Grand;
 use keisan_engine::{BANK, Player, set::Sound};
 use std::ffi::CString;

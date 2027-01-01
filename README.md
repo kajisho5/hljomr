@@ -26,24 +26,19 @@ Open [hljomr.seventh-well.com](https://hljomr.seventh-well.com/), choose an inst
 
 ### Render a WAV file
 
-You need Python 3, Git and [Rust](https://rustup.rs/). Start with your speakers turned down.
+You need [Rust](https://rustup.rs/) and nothing else. Start with your speakers turned down.
 
 ```sh
-git clone https://github.com/kajisho5/hljomr.git
-cd hljomr
-play=agent/skills/physical-modeling/scripts/hljomr.py
+cargo install --git https://github.com/kajisho5/hljomr hljomr
 
 # List all 100 instruments and their keys
-python3 $play list
+hljomr list
 
 # One note after another
-python3 $play play koto koto.wav --notes "62 67 69"
+hljomr play koto koto.wav --notes "62 67 69"
 
 # A chord
-python3 $play play piano chord.wav --notes "48+60+64+67"
-
-# Show the files behind a sound
-python3 $play source cello
+hljomr play piano chord.wav --notes "48+60+64+67"
 ```
 
 Notes are MIDI numbers. 60 is middle C. For exact timing, write a score and pass it with `--score`. Each line has a time in seconds, an event, a key and a strength from 1 to 127.
@@ -59,11 +54,21 @@ Notes are MIDI numbers. 60 is middle C. For exact timing, write a score and pass
 Play the same middle C on a flute and on a clarinet.
 
 ```sh
-python3 $play play flute flute.wav --notes 60
-python3 $play play clarinet clarinet.wav --notes 60
+hljomr play flute flute.wav --notes 60
+hljomr play clarinet clarinet.wav --notes 60
 ```
 
 Listen for the breath at the start of the flute note. The clarinet sounds hollow, because its odd harmonics are stronger than the even ones. The earlier [single-note models](shared/voices/) let you make the same comparison with a simulated air jet and reed.
+
+### Change a sound
+
+`hljomr source cello` links to the files behind a sound. To change one, use a copy of the repository. This builds the command again with your change:
+
+```sh
+git clone https://github.com/kajisho5/hljomr.git
+cd hljomr
+cargo run --release --manifest-path shared/keisan/cli/Cargo.toml -- play cello cello.wav --notes 48
+```
 
 ### Build a plugin
 
@@ -72,10 +77,11 @@ Plugins are built with [VOLUND](https://github.com/kajisho5/volund), a plugin fr
 ```sh
 cargo install --git https://github.com/kajisho5/volund
 
-# Write one project per instrument to plugins/keisan
-python3 shared/keisan/plugins.py
+# In your copy of the repository, write a project for the cello
+# Without a name it writes all 99
+hljomr plugins cello
 
-# Build the cello and put it where your DAW looks
+# Build it and put it where your DAW looks
 cd plugins/keisan/cello
 volund forge --install
 ```

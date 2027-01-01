@@ -12,7 +12,7 @@ Base URL: https://raw.githubusercontent.com/kajisho5/hljomr/main/
 ## Start here
 
 - [Agent skill: physical modeling](agent/skills/physical-modeling/SKILL.md): choose a method, hear the nearest instrument, change it and check it
-- [Script](agent/skills/physical-modeling/scripts/hljomr.py): list, play and locate the models. Python standard library only
+- [Command `hljomr`](shared/keisan/cli/src/main.rs): list, play and locate the models and write plugin projects. Install it with `cargo install --git https://github.com/kajisho5/hljomr hljomr`. Needs only Rust
 - [Instrument catalog](instruments/README.md): all 100 instruments and their folders
 - [Play them in a browser](https://hljomr.seventh-well.com/): the same sound code compiled to WebAssembly
 
@@ -40,6 +40,5 @@ Base URL: https://raw.githubusercontent.com/kajisho5/hljomr/main/
 
 ## Optional
 
-- [Plugin projects](shared/keisan/plugins.py): writes one plugin project per instrument
 - [Piano research notes](README.en.md): how earlier piano models changed
 - [Overview in Japanese](README.ja.md): the same text as the English README

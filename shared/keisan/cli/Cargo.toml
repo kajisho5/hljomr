@@ -1,0 +1,13 @@
+[package]
+name = "hljomr"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+description = "Play the HLJOMR instruments to WAV files, find their source and write plugin projects"
+
+[dependencies]
+keisan-engine = { path = ".." }
+grand-engine = { path = "../../../instruments/piano/keisan-grand/engine" }
+
+[workspace]
