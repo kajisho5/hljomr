@@ -127,7 +127,8 @@ def bow_map(say):
                "none": (say("No slip", "滑りなし"), ".", 3, BLACK)}
     strings = (("violin D4", say("Violin, D4", "バイオリン D4")), ("violin E5", say("Violin, E5", "バイオリン E5")),
                ("cello C2", say("Cello, C2", "チェロ C2")))
-    settings = {"violin": ((.069, .239), (.53, .78)), "cello": ((.039, .135), (.36, .552))}  # from soft to loud in I-086
+    # speed and relative force from soft to loud in I-086, whose force never uses a speed below 0.05 m/s
+    settings = {"violin": ((.069, .239), (.53, .78)), "cello": ((.039, .135), (.36, .552))}
     figure, grid = plt.subplots(2, 3, figsize=(7.1, 5.2), sharey=True)
     for i, (string, name) in enumerate(strings):
         for j, (kind, field) in enumerate((("speed", "speed_m_s"), ("position", "bow_position"))):
@@ -144,9 +145,10 @@ def bow_map(say):
             ticks(axes.yaxis, [.05, .1, .2, .5, 1, 2])
             tag(axes, f"({'abcdef'[3 * j + i]}) {name}")
             if kind == "speed":
-                x, y = settings[string.split()[0]]
-                axes.plot(x, y, "o-", color="white", lw=4, ms=6)
-                axes.plot(x, y, "o-", color=GREEN, lw=1.8, ms=4)
+                x, y = (np.linspace(*ends, 200) for ends in settings[string.split()[0]])
+                y = y * np.maximum(x, .05) / x
+                axes.plot(x, y, "o-", color="white", lw=4, ms=6, markevery=[0, -1])
+                axes.plot(x, y, "o-", color=GREEN, lw=1.8, ms=4, markevery=[0, -1])
     for axes in grid[:, 0]:
         axes.set_ylabel(say("Relative bow force $\\ell=N/N_{\\mathrm{max}}$", "相対弓圧 $\\ell=N/N_{\\mathrm{max}}$"))
     marks = [plt.Line2D([], [], ls="", marker=m, ms=3 if m == "." else 5, color=c, label=text) for text, m, _, c in regimes.values()]

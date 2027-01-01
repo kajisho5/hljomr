@@ -139,7 +139,7 @@ The bow force is specified relative to a nominal upper limit of the form discuss
 N=\ell N_\mathrm{max},\qquad N_\mathrm{max}=\frac{2Zv_b}{0.8\,\beta}. \qquad \text{(11)}
 ```
 
-At the start of a stroke, $`\ell`$ is increased by up to 35%, and this increase decays with a time constant of 50 ms.
+In the synthesizer, $`v_b`$ is not taken below 0.05 m/s in this equation, so that soft notes retain sufficient force. At the start of a stroke, $`\ell`$ is increased by up to 35%, and this increase decays with a time constant of 50 ms.
 
 ### 2.5 Player model
 
@@ -220,7 +220,7 @@ The single-slip region narrowed as the bow approached the bridge and, in these s
 | 0.5–0.8 | 1/14 | 2/14 | 6/14 |
 | > 0.8 | 0/42 | 0/42 | 1/42 |
 
-The force used by the synthesizer for the violin lies between $`\ell=0.53`$ and 0.78, above the most reliable range. For the cello it lies between 0.36 and 0.55, within or close to it.
+The force used by the synthesizer for the violin lies between $`\ell=0.53`$ and 0.78, above the most reliable range. For the cello it lies between 0.38 and 0.55, within or close to it. This range includes the lower limit of 0.05 m/s described in Section 2.4, which raises $`\ell`$ to 0.46 at the softest level.
 
 ### 4.4 Complete instruments
 
@@ -286,11 +286,12 @@ Bibliographic data were checked against Crossref and OpenAlex. Of the journal an
 
 ## About this record
 
-This paper restates [I-086](../I-086/) and [I-087](../I-087/) in the form of a scientific article. The sound has not changed. Review against the source code led to one new calculation and four corrections to I-087.
+This paper restates [I-086](../I-086/) and [I-087](../I-087/) in the form of a scientific article. The sound has not changed. Review against the source code led to one new calculation and five corrections to I-087.
 
 - **Hammer mass.** In I-087 the shank mass changed together with the hammer mass. Here the two are separated. [contacts.csv](contacts.csv) holds 225 blows, of which 180 reproduce I-087.
 - **Contact time.** I-087 gave the time from the first to the last contact. When the hammer bounces, that includes gaps. At C6 and 2 m/s with four times the felt loss, the span is 107% longer than nominal, but the time in contact only 43% longer.
 - **Bow map.** I-087 did not say that its map leaves out the random unevenness of the grip.
+- **Cello setting.** The green line in the I-087 map leaves out a lower limit of 0.05 m/s on the bow speed used to set the force. The softest cello notes are played at 0.46 of the limit, not 0.36.
 - **Body.** I-087 said that one number sets how strongly a wooden or skin body takes energy. The listed modes, spacing, losses and bridge-foot mass differ as well.
 
 ```sh
