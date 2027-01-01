@@ -256,7 +256,7 @@ An AI coding assistant (Claude Code, Anthropic) was used to write the software, 
 
 ## Note on sources
 
-Bibliographic data were checked against Crossref and OpenAlex. Of the journal and conference papers cited for the physical models, only abstracts or titles were consulted, as listed in record I-087. Statements about them are limited accordingly.
+Bibliographic data were checked against Crossref and OpenAlex. Of the journal and conference papers cited for the physical models, only abstracts or titles were consulted, as listed in record I-087. Statements about them are limited accordingly. The author of the shamisen thesis [24] is given as on its title page. The cover sheet added by the repository shows a different name.
 
 ## References
 
@@ -283,7 +283,7 @@ Bibliographic data were checked against Crossref and OpenAlex. Of the journal an
 21. J. Woodhouse, D. Politzer, and H. Mansour, “Acoustics of the banjo: theoretical and numerical modelling,” *Acta Acust.* **5**, 16 (2021). https://doi.org/10.1051/aacus/2021008
 22. Y. Gong, Y.-A. Chung, and J. Glass, “AST: Audio Spectrogram Transformer,” in *Proc. Interspeech 2021*, 571–575 (2021). https://doi.org/10.21437/Interspeech.2021-698
 23. Euphonics, Section 5.5, “An extreme case: the banjo.” https://euphonics.org/5-4-an-extreme-case-the-banjo/ (accessed 1 January 2027).
-24. D. Kuniyoshi, “Shamisen no shindō to onkyō” [Vibration and acoustics of the shamisen], Master’s thesis, Hosei University (2012), in Japanese. https://hosei.ecats-library.jp/da/repository/00008389/
+24. K. Kokubun, “Shamisen no shindō to onkyō” [Vibration and sound of the shamisen], Master’s thesis, Hosei University (2012), in Japanese. https://hosei.ecats-library.jp/da/repository/00008389/
 25. T. Kassis, V. Agarwal, Y. He, D. Patel, and A. M. Brueckner, “Scientific Agent Skills: A library of procedural knowledge for research agents,” arXiv:2609.00065 (2026). https://doi.org/10.48550/arXiv.2609.00065
 
 ## About this record
