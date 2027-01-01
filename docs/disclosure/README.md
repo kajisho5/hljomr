@@ -6,6 +6,7 @@ How can you check what a model did at a particular point in its development? Eac
 
 | Study | What it contains | Public record |
 | --- | --- | --- |
+| I-095 | [The first listening: one person, 58 instruments, two versions each](I-095/) · [Answers](I-095/answers.csv) · [Second round](I-095/round2.csv) | [Manifest](I-095.sha256) |
 | I-094 | [Electric guitar, electric bass, clavinet and clavichord calculated from the string and from what hears it](I-094/) · [Every key](I-094/keys.csv) · [Predictions](I-094/predictions.csv) | [Manifest](I-094.sha256) |
 | I-093 | [41 wind instruments calculated from the bore and from what closes it](I-093/) · [Every key](I-093/keys.csv) · [Input impedance](I-093/tubes.csv) · [Predictions](I-093/predictions.csv) | [Manifest](I-093.sha256) |
 | I-092 | [One Rust command to hear, find and build the instruments](I-092/) | [Manifest](I-092.sha256) |

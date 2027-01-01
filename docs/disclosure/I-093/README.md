@@ -4,7 +4,7 @@
 
 [日本語](README.ja.md) · [Program](../../../shared/keisan-wind/) · [Every key](keys.csv) · [Each instrument](instruments.csv) · [Input impedance](tubes.csv) · [Classifier scores](scores.csv) · [Predictions](predictions.csv) · [Manifest](../I-093.sha256) · [Verify the evidence](../#verify-the-publication-history)
 
-**Prototype. Nobody has listened to it yet.** [I-077](../I-077/) plays wind instruments from a repeated waveform with a fixed list of partials. Here the bore, holes and bell give the resonances of the air. A reed, the lips, a metal tongue or a jet of air lets the breath in, and the pressure of the tube acts back on it at every step. The partials are a result, not an input. The instruments on the website and in the plugins have not changed.
+**Prototype. Nobody had listened to it when this was written.** A listening round that includes 17 of these instruments is under way; the first results for other instruments are in [I-095](../I-095/). [I-077](../I-077/) plays wind instruments from a repeated waveform with a fixed list of partials. Here the bore, holes and bell give the resonances of the air. A reed, the lips, a metal tongue or a jet of air lets the breath in, and the pressure of the tube acts back on it at every step. The partials are a result, not an input. The instruments on the website and in the plugins have not changed.
 
 | Found during the work | Change | Before | This study |
 | --- | --- | --- | --- |
@@ -19,6 +19,9 @@
 | High free reeds did not start | The chamber and the cavity at the reed get smaller for high keys, so that their own resonances stay 25 % above the note | bandoneon above key 80 and reed organ above key 83: no note | @@HIGHREED |
 | Tones were far too bright, and the search did not see it | The energy above 4 and 8 kHz is measured with a filter and counts in the search. Before, only 24 partials were looked at, which ends at 1.6 kHz for a low note | pipe organ: −14 dB between 8 and 16 kHz, −72 dB in I-077 | @@BRIGHTFIX |
 | The way of blowing was chosen for its tone even when notes failed | The number of strengths that give the right note comes first | oboe 79 of 136, sousaphone 105 of 140 | @@RIGHT |
+| A free reed kept sounding after the breath had stopped | The pressure that the displaced air makes within one step now also acts on the tongue. Before, only the flow felt it, and together they made energy | melodica key 53 at full strength: constant for 11 s | silent within 2.5 s, tested |
+| Some double reed keys got a tube without a resonance at their pitch | If the register hole moves the resonance out of the window, the next one above is used | oboe key 83: 18 % away; oboe d'amore keys 76 to 79: 15 to 32 % | every key within 3 %, tested |
+| One key that did not play handed its way of blowing to the next | The search goes on from the last key that played, and also looks around the starting values | contrabassoon 92 of 128 strengths right, cor anglais 95 of 120 | @@CHAIN |
 
 Words used here: **Built** means that the code exists and its tests pass. **Run** means that we tried it and give the result. **Described** means that we did not build it.
 
@@ -208,7 +211,7 @@ Any of these parts can be used with the others, in any number of instruments, on
 
 ## Limits
 
-- Nobody has listened. A better number does not mean a better sound.
+- Nobody has judged these sounds yet. A better number does not mean a better sound.
 - Sizes are design or searched values. We measured no real instrument.
 - @@WEAK
 - There is no tongue stroke, flutter, growl, mute or key noise, and no mouth resonance of the player.

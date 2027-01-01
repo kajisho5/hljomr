@@ -764,7 +764,11 @@ impl Player {
         let mut one = |t: &mut Tube, i: usize, near: Option<Skill>| {
             let heard = practice(m, t, rate, tries, near);
             found.push((low + i as u8, t.skill, heard, t.grade));
-            t.skill
+            // うまく鳴らない吹き方を、次の鍵の出発点にしない
+            match near {
+                Some(last) if heard.iter().filter(|h| h.good()).count() < 3 => last,
+                _ => t.skill,
+            }
         };
         let first = one(&mut self.tubes[mid], mid, None);
         let mut s = first;
@@ -1164,7 +1168,8 @@ fn practice(m: &Make, t: &mut Tube, rate: f32, tries: usize, near: Option<Skill>
         }
         let (wide, from) = if i >= tries {
             if i % 2 == 0 {
-                (1.3, home)
+                // 隣の鍵の吹き方から離れた所も探す
+                (1.3, if i % 4 == 0 { Skill::default() } else { home })
             } else {
                 (0.3, best.1)
             }
@@ -1275,7 +1280,11 @@ fn practice(m: &Make, t: &mut Tube, rate: f32, tries: usize, near: Option<Skill>
         }
     }
     (t.skill, t.grade) = (best.1, grade);
-    t.skill.level = 0.1 / best.2[2].level.max(1.0e-9);
+    // すぐに消える音を、大きくして補わない
+    t.skill.level = match near {
+        Some(last) if best.2[2].sway > 0.5 => last.level,
+        _ => 0.1 / best.2[2].level.max(1.0e-9),
+    };
     best.2
 }
 
@@ -1425,6 +1434,8 @@ fn run(v: &mut Voice, m: &Make, t: &Tube, rate: f32, out: &mut [f32]) {
                     );
                     let l = 1.0 + dt / heavy * back;
                     let u = 2.0 * g / (l + (l * l + 4.0 * k * g.abs()).sqrt());
+                    // 舌にも、この刻みの管の圧力をかける。流れだけにかけると、合わせて力が生まれ、音が止まらない
+                    v.v += dt * 1.6 / (7800.0 * thick) * back * (u - push);
                     // 手前の部屋には、ふいごからの流れが入る
                     v.flow[1] +=
                         dt / (RHO as f32 * neck) * (bellows - v.room) - dt * 900.0 * v.flow[1];

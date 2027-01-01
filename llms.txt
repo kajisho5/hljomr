@@ -20,6 +20,7 @@ Base URL: https://raw.githubusercontent.com/kajisho5/hljomr/main/
 
 - [Koto calculated from its dimensions](docs/disclosure/I-083/README.md): strings, movable bridges, wooden body and pressing hand, with measurements and limits
 - [Wind instruments from their bore](docs/disclosure/I-093/README.md): reeds, lips, free reeds and jets coupled to the resonances of the tube, steepening in brass, learning to play each key
+- [First listening](docs/disclosure/I-095/README.md): one person compared two versions of 58 instruments; the measurements and the classifier predicted the answers poorly
 - [Strings with a magnet or a soundboard](docs/disclosure/I-094/README.md): electric guitar, electric bass, clavinet and clavichord; flux that depends on the distance, held strings, distortion with less aliasing
 - [Struck instruments from their dimensions](docs/disclosure/I-091/README.md): drums, bars, cymbals, steelpan and electric piano; contact force solved at the middle of the step, air load, shell air, plate stretch, with equations, limits and other ways to build them
 - [Predictions before listening](docs/disclosure/I-090/README.md): which version of 28 pairs the measurements favour, and how to test it with listeners

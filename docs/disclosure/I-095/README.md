@@ -4,7 +4,7 @@
 
 [日本語](README.ja.md) · [Answers](answers.csv) · [Scoring program](score.py) · [Project guide](../../../README.md) · [Manifest](../I-095.sha256) · [How to check the evidence](../README.md)
 
-[I-090](../I-090/), [I-091](../I-091/) and [I-094](../I-094/) state, before anyone listened, which version of each instrument a listener should prefer. One person has now listened to 58 instruments in 59 pairs without being told which version was which. **The measurements did not predict the choices better than their stated confidence, and the newer models did not win clearly.** No sound or setting changes with this record.
+[I-090](../I-090/), [I-091](../I-091/) and [I-094](../I-094/) state, before anyone listened, which version of each instrument a listener should prefer. One person has now listened to 58 instruments in 59 pairs without being told which version was which. **The measurements did not predict the choices better than their stated confidence, and the newer models did not win clearly.** A second round of ten comparisons, which changed one thing at a time, points to a hammer that was too hard and drum beaters that were too soft. No sound or setting changes with this record.
 
 ## Result
 
@@ -42,6 +42,20 @@ These remarks are short translations. They are the most useful part, because eac
 3. A random draw decided for each pair which version was called A.
 4. The listener could switch at the same position in the music, repeat freely, choose A, B or no difference, and leave a remark. A remark without a choice counts as no answer.
 5. `python3 docs/disclosure/I-095/score.py` prints the table from [answers.csv](answers.csv).
+
+## Second round: changing one thing at a time
+
+After the first round we looked for causes, made ten new comparisons and asked the same listener. Each used the method above, with a new draw for the letters. The candidates are in [round2.csv](round2.csv), with every changed value.
+
+| Question | Candidates | Answer |
+| --- | --- | --- |
+| Which piano is closest to a real one? | Six settings of the piano | The one with the softer hammer felt: `hard` 2.5 instead of 8 |
+| Does the strong synthetic room cause the electronic sound? | Room at 1 and at 0.25: classical guitar, violin, harpsichord, banjo | No sign of it: violin better with the full room, guitar no difference, two without an answer. The dry piano was not chosen either |
+| Do harder beaters, struck nearer the edge, give drums their power back? | I-077 against a changed I-091: kick, snare, taiko, tam-tam, concert bass drum | Yes for the four that were answered. The fifth had no answer |
+
+Two things follow for this listener. First, the piano of [I-089](../I-089/) had been given a hard hammer so that its high partials at C4 would match a published figure, and that made it sound worse. Second, our guess about the room was wrong. In the first round the snare drum of I-091 lost against I-077. With the changes it wins. For the kick drum the remark was “close but not there”.
+
+Six settings of one piano, one answer: chance alone gives each setting 1 in 6. Four of four drums has a probability of 0.06 by chance. These are leads, not proof. The changed values are not yet in the source code.
 
 ## Limits
 

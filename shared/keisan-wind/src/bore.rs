@@ -233,6 +233,15 @@ pub fn near(pieces: &[Piece], gate: Gate, hz: f64, number: usize) -> f64 {
         .filter(|&i| size[i] > size[i - 1] && size[i] >= size[i + 1])
         .min_by_key(|i| i.abs_diff(41));
     let Some(top) = top else {
+        // 穴の影響が大きい鍵では、山がもっと上へ動いている。上へ向かって、はじめの山を探す
+        let mut last = [size[81], size[82]];
+        for i in 42..(0.6 / wide * 40.0) as i32 {
+            let now = see(at(i));
+            if last[1] > last[0] && last[1] >= now {
+                return at(i - 1);
+            }
+            last = [last[1], now];
+        }
         return hz;
     };
     // 山の頂上を、両隣の大きさから細かく求める

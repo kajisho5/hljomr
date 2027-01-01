@@ -186,7 +186,7 @@ The project compares its output with published measurements where they exist, an
 
 ### How far can it go without anyone listening?
 
-The contact models have been built and corrected by an AI agent using measurements alone. Nobody has judged them by ear so far. That makes an experiment possible. [I-090](docs/disclosure/I-090/) records in advance which version the measurements favour for 28 pairs. A person can then listen without knowing which is which, and we count how often they agree. The result will show which faults numbers can find and which need an ear. The listening has not been done yet.
+The contact models were built and corrected by an AI agent using measurements alone, before anyone had heard them. That made an experiment possible. [I-090](docs/disclosure/I-090/) records in advance which version the measurements favour for 28 pairs, and later records do the same for other instruments. One person has now listened to 59 pairs without knowing which was which. **The measurements agreed with 17 of the 28 clear choices, no better than their stated confidence.** The ear found faults that the numbers had missed, such as a piano hammer that was too hard. See [I-095](docs/disclosure/I-095/).
 
 ## What is not known yet
 
@@ -230,6 +230,7 @@ Good places to start:
 - [I-087](docs/disclosure/I-087/): equations for struck, plucked and bowed strings
 - [I-091](docs/disclosure/I-091/): equations for drums, bars, cymbals, steelpan and electric piano
 - [I-093](docs/disclosure/I-093/): equations for reeds, brass, free reeds, flutes and organ
+- [I-095](docs/disclosure/I-095/): a person's answers against the predictions of I-090, I-091 and I-094
 - [I-094](docs/disclosure/I-094/): equations for electric guitar, electric bass, clavinet and clavichord
 - [I-089](docs/disclosure/I-089/): what the measurements found wrong and how it was corrected
 - [I-077](docs/disclosure/I-077/): how 99 instruments share one engine
