@@ -1,6 +1,6 @@
 # HLJOMR piano research notes
 
-[Project overview](README.md) · [日本語](README.ja.md) · [Piano experiments](instruments/piano/live-wasm/study/README.md)
+[Project overview](README.md) · [日本語](docs/PIANO-NOTES.ja.md) · [Piano experiments](instruments/piano/live-wasm/study/README.md)
 
 These notes follow the grand piano through successive changes to its tone, tuning, microphones and processing cost. Each section describes a particular experiment. Older results refer to earlier versions. Some links lead to a private listening room. The linked source files and measurement tables are public.
 
