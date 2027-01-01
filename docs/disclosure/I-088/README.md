@@ -8,7 +8,7 @@ HLJOMR research record I-088, 1 January 2027. Not peer reviewed.
 
 ## Abstract
 
-Physical modelling of string instruments depends on how the excitation is represented. This paper describes three contact models that run during performance and couple a string to a piano hammer, a finger or plectrum, and a bow. The hammer model combines a power-law felt with rate-dependent loss, one bending mode of the shank and the residual motion of the string, and is solved implicitly at 384 kHz. The plucked-string model combines a force of finite release time, a modal string, a body described by low-frequency modes and a mean mobility, and an optional unilateral contact. The bowed-string model combines a digital waveguide at approximately 192 kHz, torsional waves and a friction law governed by a thermal state variable. The models were implemented for a grand piano, 14 plucked and 6 bowed instruments. Parameter sensitivity was examined in 2,353 simulations. At C4 and an impact velocity of 2 m/s, varying the shank compliance from zero to four times its nominal value changed the peak force from 24.0 to 16.3 N, whereas a sixteenfold variation in felt stiffness changed it from 19.7 to 22.9 N. In the bowed-string simulations, regular single-slip motion occurred in 57 of 63 cases when the bow force was 0.3 to 0.5 times a nominal upper limit and the bow speed was 0.06 to 0.24 m/s. The results characterize the models only. They have not been validated against measured instruments or by listening tests.
+Physical modelling of string instruments depends on how the excitation is represented. This paper describes models that run during performance for the contact of a string with a piano hammer, a finger or plectrum, and a bow. The hammer model combines a power-law felt with rate-dependent loss, one bending mode of the shank and the residual motion of the string, and is solved implicitly at 384 kHz. The plucked-string model combines a prescribed force of finite release time, a modal string, a body described by low-frequency modes and a mean mobility, and an optional unilateral contact. The bowed-string model combines a digital waveguide at approximately 192 kHz, torsional waves and a friction law governed by a thermal state variable. The models were implemented for a grand piano, 14 plucked and 6 bowed instruments. Parameter sensitivity was examined in 2,353 simulations. At C4 and an impact velocity of 2 m/s, varying the shank compliance from zero to four times its nominal value changed the peak force from 24.0 to 16.3 N, whereas a sixteenfold variation in felt stiffness changed it from 19.7 to 22.9 N. In the bowed-string simulations, regular single-slip motion occurred in 57 of 63 cases when the bow force was 0.3 to 0.5 times a nominal upper limit and the bow speed was 0.06 to 0.24 m/s. The results characterize the models only. They have not been validated against measured instruments or by listening tests.
 
 **Keywords:** physical modelling, sound synthesis, piano hammer, plucked string, bowed string, friction, modal synthesis, digital waveguide
 
@@ -24,7 +24,7 @@ The present work does not propose a new physical law for any of these contacts. 
 
 ### 2.1 Common structure
 
-Figure 1 summarizes the three signal paths. Each string exchanges force and velocity with its exciter, and its bridge force drives a body. The piano and the plucked strings are represented by modes, and the bowed string by a digital waveguide [14]. The principal symbols are listed in Table 1.
+Figure 1 summarizes the three signal paths. The hammer, the bow and the surface below a plucked string exert forces that depend on the motion of the string at each time step. The force of the finger or plectrum is prescribed and does not respond to the string. The bridge force of each string drives a body. The piano and the plucked strings are represented by modes, and the bowed string by a digital waveguide [14]. The principal symbols are listed in Table 1.
 
 **(a)**
 
@@ -89,7 +89,7 @@ Three further effects are included. The mean-square slope of the string raises i
 
 ### 2.3 Plucked string and body
 
-Each mode is advanced by an exact rotation with exponential decay. A pluck is represented by a force that rises to $`F_0`$ over 6 to 12 ms and is then released over a time $`t_r`$:
+Each mode is advanced by an exact rotation with exponential decay. A pluck is represented by a prescribed force that rises to $`F_0`$ over 6 to 12 ms and is then released over a time $`t_r`$:
 
 ```math
 F(t)=\frac{F_0}{2}\left(1+\cos\frac{\pi t}{t_r}\right),\qquad 0\le t<t_r. \qquad \text{(5)}
@@ -116,6 +116,8 @@ F_b=k\max\left(0,\,-g-\sum_nq_n\sin\frac{n\pi x_b}{L}\right), \qquad \text{(8)}
 ```
 
 where $`q_n`$ is the displacement of mode $`n`$. The stiffness $`k`$ is bounded by the displacement that a unit force produces within one sample.
+
+The motion of the string also raises its tension by $`T'=\frac{EA}{4}\sum_n(n\pi q_n/L)^2`$, smoothed over 6 ms, and its frequencies by the ratio $`T'/2T`$ [16].
 
 ### 2.4 Bowed string
 
@@ -238,7 +240,7 @@ The narrowing of the single-slip region near the bridge agrees qualitatively wit
 
 ### Limitations
 
-First, no result was compared with measurements on real instruments, and no listening test was conducted. Agreement with physical instruments and perceived quality are therefore unknown. Second, most dimensions, resonances and friction coefficients are design values. Exceptions are the string data and body characteristics of the banjo [23], three resonances of the shamisen [24] and the string tensions of the classical guitar. Third, parameters were varied one at a time, so interactions were not examined. Fourth, the bow maps apply to open strings on a rigid bridge with a uniform friction limit. Near the boundaries, the classification can change with floating-point rounding on another processor. Fifth, the classifier scores are not independent of parameter selection.
+First, no result was compared with measurements on real instruments, and no listening test was conducted. Agreement with physical instruments and perceived quality are therefore unknown. Second, most dimensions, resonances and friction coefficients are design values. Exceptions are the string data and body characteristics of the banjo [23], three resonances of the shamisen [24] and the string tensions of the classical guitar. Third, parameters were varied one at a time, so interactions were not examined. Fourth, the bow maps apply to open strings on a rigid bridge with a uniform friction limit. Near the boundaries, the classification can change with floating-point rounding on another processor. Fifth, the force of the pluck does not respond to the string, so that plucking a string that is already vibrating is represented only by superposition. Sixth, the classifier scores are not independent of parameter selection.
 
 ## 6. Conclusion
 
