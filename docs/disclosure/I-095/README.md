@@ -1,0 +1,65 @@
+# The first listening: one person, 58 instruments, two versions each
+
+**HLJOMR · Defensive publication I-095 · 2 January 2027 JST**
+
+[日本語](README.ja.md) · [Answers](answers.csv) · [Scoring program](score.py) · [Project guide](../../../README.md) · [Manifest](../I-095.sha256) · [How to check the evidence](../README.md)
+
+[I-090](../I-090/), [I-091](../I-091/) and [I-094](../I-094/) state, before anyone listened, which version of each instrument a listener should prefer. One person has now listened to 58 instruments in 59 pairs without being told which version was which. **The measurements did not predict the choices better than their stated confidence, and the newer models did not win clearly.** No sound or setting changes with this record.
+
+## Result
+
+| Group | Later model | Earlier model | No difference | No answer | Prediction right | Expected right |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Piano, two pieces | 1 | 1 | 0 | 0 | 1 of 2 | 1.2 |
+| Plucked and bowed, 20 | 6 | 1 | 3 | 10 | 5 of 7 | 4.5 |
+| Struck, 33 | 9 | 8 | 2 | 14 | 11 of 17 | 10.4 |
+| Magnet and clavichord, 4 | 0 | 2 | 0 | 2 | 0 of 2 | 1.4 |
+| **All, 59 pairs** | **16** | **12** | **5** | **26** | **17 of 28** | **17.6** |
+
+Among the 28 pairs with a choice, 16 or more for the later model would happen by chance with probability 0.29. This is no evidence that the later models are better as a whole. The Brier score is 0.242, and always saying 0.5 would give 0.250. The probabilities were honest on average, but they carried almost no information about which instrument would win.
+
+The strongest group is the plucked one: 4 of 4 choices went to the later model. The weakest is the electric guitar and bass: both lost, although the automatic classifier put both later versions first ([I-094](../I-094/)). That is a direct case of the classifier and a person disagreeing.
+
+## What the listener heard
+
+These remarks are short translations. They are the most useful part, because each names a fault to look for.
+
+| Instrument | Remark | Was it visible in our measurements? |
+| --- | --- | --- |
+| Piano | The later version sounds electronic, more so in the slow piece | No. Decay, level and partials were all closer to published values |
+| Harpsichord | Both sound like a guitar | No |
+| Banjo | Too little metal | No |
+| Lute, bouzouki | Far from the instrument; electronic | No |
+| Taiko, tam-tam | No power | Not clear: drums were played back more quietly, see below |
+| Kick drum | Sounds like a traditional drum | No |
+| Snare, concert bass drum | Something is odd; the earlier version was chosen | No |
+| Electric bass | The later version sounds played with a pick | No |
+
+## How it was done
+
+1. Each pair played the same notes through the default room of each program. The passages are those of [I-077](../I-077/), and two short pieces for the piano.
+2. Integrated loudness (ITU-R BS.1770, measured with ffmpeg) was made equal within a pair. The target was −18 LUFS, lowered where a peak would have passed −1.5 dBTP.
+3. A random draw decided for each pair which version was called A.
+4. The listener could switch at the same position in the music, repeat freely, choose A, B or no difference, and leave a remark. A remark without a choice counts as no answer.
+5. `python3 docs/disclosure/I-095/score.py` prints the table from [answers.csv](answers.csv).
+
+## Limits
+
+- One listener, who runs this project and is not a player of most of these instruments. For 24 of the 59 pairs the listener said that the instrument was unfamiliar or that they could not tell. Without those, the count is 15 to 10.
+- No recording of the real instrument was part of the test. Without one, a listener who does not know the instrument cannot answer.
+- Each pair was heard in one round. We do not know how stable the answers are.
+- Short drum sounds have high peaks, so those pairs were as low as −32 LUFS, against −18 for most others. This may explain part of “no power”.
+- The passages are not idiomatic. The listener said so for the harp.
+- We do not know the playback device.
+- The answers could be revealed at any time on the same page. We do not know whether that happened before the end.
+- The wind instruments of [I-093](../I-093/) and the koto of [I-082](../I-082/) were not included.
+
+## What another test could do
+
+| Variation | Why |
+| --- | --- |
+| Ask only about instruments the listener knows, and find players for the rest | Removes most of the 26 pairs without an answer |
+| Add a licensed recording of the real instrument as a third hidden sound | Shows the distance of both versions from the target |
+| Choose a passage written for the instrument | Strumming, rolls and patterns carry much of its identity |
+| Repeat each pair in a new order | Gives the consistency of the listener |
+| Use the remarks as names for new measurements, then test whether these predict the next round | The gap found here is in what we measure |

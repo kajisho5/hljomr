@@ -1,0 +1,60 @@
+pair,instrument,earlier,later,later_was,answer,prediction_in,predicted,probability,listener_unsure_of_instrument,remark
+piano-satie,piano,I-076,I-089,A,later,I-090,later,0.60,no,"the later version sounds more electronic, the earlier one a little"
+piano-bach,piano,I-076,I-089,B,earlier,I-090,later,0.60,no,the later version sounds a little electronic
+classical-guitar,classical-guitar,I-077,I-089,B,later,I-090,later,0.80,no,the earlier version sounds like another plucked instrument
+acoustic-guitar,acoustic-guitar,I-077,I-089,B,later,I-090,later,0.75,no,
+ukulele,ukulele,I-077,I-089,B,none,I-090,later,0.60,no,the later version is quite close
+mandolin,mandolin,I-077,I-089,B,none,I-090,later,0.65,yes,
+bouzouki,bouzouki,I-077,I-089,A,none,I-090,later,0.60,no,both sound electronic
+lute,lute,I-077,I-089,B,none,I-090,later,0.70,no,both are far from the instrument
+oud,oud,I-077,I-089,B,later,I-090,later,0.55,no,the later version seems closer
+banjo,banjo,I-077,I-089,B,later,I-090,later,0.60,no,too little metal in the sound
+shamisen,shamisen,I-077,I-089,A,none,I-090,later,0.50,yes,
+biwa,biwa,I-077,I-089,A,none,I-090,later,0.60,yes,
+sitar,sitar,I-077,I-089,A,none,I-090,later,0.80,yes,
+harp,harp,I-077,I-089,A,none,I-090,later,0.80,yes,the passage does not suit the instrument
+harpsichord,harpsichord,I-077,I-089,B,no difference,I-090,later,0.80,no,both sound like a guitar
+zither,zither,I-077,I-089,B,none,I-090,later,0.50,yes,
+violin,violin,I-077,I-089,A,later,I-090,earlier,0.55,no,the later version is quite close
+viola,viola,I-077,I-089,A,no difference,I-090,earlier,0.55,no,
+cello,cello,I-077,I-089,B,earlier,I-090,later,0.60,no,
+double-bass,double-bass,I-077,I-089,A,later,I-090,later,0.70,no,
+viola-da-gamba,viola-da-gamba,I-077,I-089,A,no difference,I-090,later,0.75,no,
+erhu,erhu,I-077,I-089,B,none,I-090,later,0.60,yes,
+bass-drum,bass-drum,I-077,I-091,A,none,I-091,later,0.50,no,"sounds like a hand or stick drum, not a kick drum"
+orchestral-bass-drum,orchestral-bass-drum,I-077,I-091,B,earlier,I-091,earlier,0.60,no,something is odd
+floor-tom,floor-tom,I-077,I-091,B,later,I-091,later,0.70,no,
+tom-tom,tom-tom,I-077,I-091,B,later,I-091,later,0.50,no,
+rototom,rototom,I-077,I-091,B,none,I-091,earlier,0.60,no,higher than expected
+snare-drum,snare-drum,I-077,I-091,B,earlier,I-091,later,0.70,no,close but odd
+taiko,taiko,I-077,I-091,A,later,I-091,later,0.50,no,no power
+timpani,timpani,I-077,I-091,B,no difference,I-091,later,0.80,yes,
+bongos,bongos,I-077,I-091,A,earlier,I-091,later,0.60,no,the earlier version is plausible
+conga,conga,I-077,I-091,A,none,I-091,later,0.65,yes,
+djembe,djembe,I-077,I-091,B,no difference,I-091,later,0.80,yes,
+frame-drum,frame-drum,I-077,I-091,A,later,I-091,later,0.50,yes,
+tabla,tabla,I-077,I-091,A,none,I-091,later,0.55,yes,
+talking-drum,talking-drum,I-077,I-091,A,none,I-091,later,0.60,yes,
+tsuzumi,tsuzumi,I-077,I-091,A,none,I-091,later,0.50,yes,
+tambourine,tambourine,I-077,I-091,A,earlier,I-091,later,0.60,yes,
+marimba,marimba,I-077,I-091,B,none,I-091,later,0.80,yes,
+xylophone,xylophone,I-077,I-091,A,none,I-091,later,0.60,yes,
+vibraphone,vibraphone,I-077,I-091,B,none,I-091,earlier,0.70,yes,
+glockenspiel,glockenspiel,I-077,I-091,A,earlier,I-091,earlier,0.70,no,
+celesta,celesta,I-077,I-091,A,none,I-091,later,0.65,yes,
+tubular-bells,tubular-bells,I-077,I-091,B,none,I-091,later,0.55,yes,
+triangle,triangle,I-077,I-091,A,earlier,I-091,later,0.55,no,the earlier version is quite close
+crash-cymbal,crash-cymbal,I-077,I-091,B,later,I-091,later,0.65,no,nearly right
+ride-cymbal,ride-cymbal,I-077,I-091,A,later,I-091,later,0.60,no,
+hi-hat,hi-hat,I-077,I-091,A,none,I-091,later,0.60,no,the earlier version sounds electronic
+cymbals,cymbals,I-077,I-091,A,earlier,I-091,later,0.65,yes,the earlier version is plausible
+tam-tam,tam-tam,I-077,I-091,B,later,I-091,later,0.80,no,no power
+steelpan,steelpan,I-077,I-091,B,none,I-091,later,0.50,yes,
+handpan,handpan,I-077,I-091,B,later,I-091,later,0.50,no,
+wood-block,wood-block,I-077,I-091,B,earlier,I-091,later,0.60,no,
+castanets,castanets,I-077,I-091,A,none,I-091,later,0.80,no,the later version sounds like sticks struck together
+electric-piano,electric-piano,I-077,I-091,A,later,I-091,later,0.70,no,the later version is quite good
+electric-guitar,electric-guitar,I-077,I-094,A,earlier,I-094,later,0.65,no,the earlier version is plausible
+electric-bass,electric-bass,I-077,I-094,A,earlier,I-094,later,0.75,no,the later version sounds played with a pick
+clavinet,clavinet,I-077,I-094,B,none,I-094,later,0.55,yes,
+clavichord,clavichord,I-077,I-094,A,none,I-094,earlier,0.55,yes,

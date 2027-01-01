@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" width="400" height="520" fill="none" color="#eceef1" style="--alarm:#ff522e" font-family="Geist,'Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic UI',sans-serif" role="img">
+<title>吹く楽器の計算のしくみ</title>
+<style>@keyframes go{to{offset-distance:100%}}.go{offset-rotate:0deg;animation:go linear infinite}@media(prefers-reduced-motion:reduce){.go{display:none}}</style>
+<defs>
+</defs>
+<path d="M36 44V500" stroke="currentColor" stroke-width="6.5"/>
+<path d="M36 450H372A14 14 0 0 0 386 436V58A14 14 0 0 0 372 44H36" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
+<path d="M36 340H312A14 14 0 0 0 326 326V126A14 14 0 0 0 312 112H36" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
+<circle cx="36" cy="70" r="7.5" fill="currentColor"/>
+<text x="62" y="75" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">息</text>
+<text x="62" y="94" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">音の強さ、立ち上がり、わずかな雑音</text>
+<circle cx="36" cy="142" r="7.5" fill="currentColor"/>
+<text x="62" y="147" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">リード・唇・金属の舌・ふち</text>
+<text x="62" y="166" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">空気を通したり止めたりする</text>
+<circle cx="36" cy="220" r="7.5" fill="currentColor"/>
+<text x="62" y="225" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">空気の流れ</text>
+<text x="62" y="244" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">両側の圧力で決まる</text>
+<circle cx="36" cy="298" r="7.5" fill="currentColor"/>
+<text x="62" y="303" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">管の中の空気</text>
+<text x="62" y="322" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">太さと穴から求めた共鳴</text>
+<circle cx="36" cy="400" r="7.5" fill="currentColor"/>
+<text x="62" y="405" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">開いた穴・ベル・歌口</text>
+<text x="62" y="424" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">その後で、部屋の響き</text>
+<text x="312" y="361" font-size="13" font-weight="400" text-anchor="end" fill="currentColor" fill-opacity="0.6">管の圧力が、リードを押し返す</text>
+<text x="372" y="471" font-size="13" font-weight="400" text-anchor="end" fill="currentColor" fill-opacity="0.6">奏者は音を聞いて、高さを直す</text>
+<circle class="go" r="5" fill="currentColor" style="offset-path:path('M36 44V500');animation-duration:6s;animation-delay:-0s"/>
+<circle class="go" r="3.5" fill="currentColor" style="offset-path:path('M36 450H372A14 14 0 0 0 386 436V58A14 14 0 0 0 372 44H36');animation-duration:7s;animation-delay:-0s"/>
+<circle class="go" r="3.5" fill="currentColor" style="offset-path:path('M36 340H312A14 14 0 0 0 326 326V126A14 14 0 0 0 312 112H36');animation-duration:5s;animation-delay:-1s"/>
+</svg>

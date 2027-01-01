@@ -1,0 +1,5 @@
+instrument,low_key,high_key,notes,within_20_cents,soft_to_loud_db,largest_step_db,spectral_centre_soft_hz,spectral_centre_medium_hz,spectral_centre_loud_hz
+electric-guitar,40,88,147,147,10.1,0.8,625,691,747
+electric-bass,28,67,120,120,15.0,0.5,161,183,248
+clavinet,29,89,183,183,10.5,0.1,727,830,1006
+clavichord,36,89,162,162,13.1,6.1,1082,1103,1153

@@ -160,7 +160,7 @@ All equations, symbols, working ranges and alternatives are in [I-087](docs/disc
 | Version | Instruments | State |
 | --- | --- | --- |
 | Playable models: [piano](docs/disclosure/I-076/), [99 others](docs/disclosure/I-077/), [koto](docs/disclosure/I-083/) | 100 | The sound of the web page and the plugins |
-| [Contact models](docs/disclosure/I-089/): [piano](instruments/piano/keisan-grand-strike/engine/), [plucked](shared/keisan-pluck/), [bowed](shared/keisan-bow/), [drums, bars and cymbals](docs/disclosure/I-091/) | 54 | Experimental. They replace the playable models only after someone has compared them by ear |
+| [Contact models](docs/disclosure/I-089/): [piano](instruments/piano/keisan-grand-strike/engine/), [plucked](shared/keisan-pluck/), [bowed](shared/keisan-bow/), [drums, bars and cymbals](docs/disclosure/I-091/), [winds](docs/disclosure/I-093/), [electric and clavichord strings](docs/disclosure/I-094/) | 99 | Experimental. They replace the playable models only after someone has compared them by ear |
 | [Single-note models](shared/voices/) and [violin](instruments/violin/) | 99 | Earlier work. They simulate feedback inside the instrument, one note at a time |
 | [Piano research engines](README.en.md) | 1 | Earlier work on tone, tuning, microphones and performance |
 
@@ -229,6 +229,8 @@ Good places to start:
 
 - [I-087](docs/disclosure/I-087/): equations for struck, plucked and bowed strings
 - [I-091](docs/disclosure/I-091/): equations for drums, bars, cymbals, steelpan and electric piano
+- [I-093](docs/disclosure/I-093/): equations for reeds, brass, free reeds, flutes and organ
+- [I-094](docs/disclosure/I-094/): equations for electric guitar, electric bass, clavinet and clavichord
 - [I-089](docs/disclosure/I-089/): what the measurements found wrong and how it was corrected
 - [I-077](docs/disclosure/I-077/): how 99 instruments share one engine
 - [I-074](docs/disclosure/I-074/) and [I-075](docs/disclosure/I-075/): experimental designs and implementation plans for all 100

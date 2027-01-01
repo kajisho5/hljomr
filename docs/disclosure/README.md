@@ -6,6 +6,8 @@ How can you check what a model did at a particular point in its development? Eac
 
 | Study | What it contains | Public record |
 | --- | --- | --- |
+| I-094 | [Electric guitar, electric bass, clavinet and clavichord calculated from the string and from what hears it](I-094/) · [Every key](I-094/keys.csv) · [Predictions](I-094/predictions.csv) | [Manifest](I-094.sha256) |
+| I-093 | [41 wind instruments calculated from the bore and from what closes it](I-093/) · [Every key](I-093/keys.csv) · [Input impedance](I-093/tubes.csv) · [Predictions](I-093/predictions.csv) | [Manifest](I-093.sha256) |
 | I-092 | [One Rust command to hear, find and build the instruments](I-092/) | [Manifest](I-092.sha256) |
 | I-091 | [33 struck instruments calculated from their dimensions and from the blow](I-091/) · [Every key](I-091/keys.csv) · [Force of a blow](I-091/contact.csv) · [Predictions](I-091/predictions.csv) | [Manifest](I-091.sha256) |
 | I-090 | [Which version will a listener prefer? Predictions made before listening](I-090/) · [28 pairs](I-090/predictions.csv) | [Manifest](I-090.sha256) |

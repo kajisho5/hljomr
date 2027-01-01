@@ -4,7 +4,7 @@
 
 [日本語](README.ja.md) · [Program](../../../shared/keisan-strike/) · [Every key](keys.csv) · [Each instrument](instruments.csv) · [Force of a blow](contact.csv) · [Classifier scores](scores.csv) · [Predictions](predictions.csv) · [Manifest](../I-091.sha256) · [Verify the evidence](../#verify-the-publication-history)
 
-**Prototype. Nobody has listened to it yet.** [I-077](../I-077/) plays struck instruments from lists of partials and a fixed push. Here the size and material of the instrument give the ways in which it can vibrate. The stick, mallet or hand is a moving mass, and the force is solved together with the surface while the two touch. The instruments on the website and in the plugins have not changed.
+**Prototype. Nobody had listened to it when this was written.** The first listening is in [I-095](../I-095/). [I-077](../I-077/) plays struck instruments from lists of partials and a fixed push. Here the size and material of the instrument give the ways in which it can vibrate. The stick, mallet or hand is a moving mass, and the force is solved together with the surface while the two touch. The instruments on the website and in the plugins have not changed.
 
 | Found during the work | Change | Before | This study |
 | --- | --- | --- | --- |
@@ -233,7 +233,7 @@ Any of these parts can be used with the others, in any number of instruments, on
 
 ## Limits
 
-- Nobody has listened. A better number does not mean a better sound.
+- This was written before anyone listened; see [I-095](../I-095/). A better number does not mean a better sound.
 - Sizes and materials are design values. We measured no real instrument.
 - The plate rule S10 is an approximation, and the correct list of vibrations of a hammered cymbal is unknown to us.
 - Drum shells, rims, stands and the room near the instrument do not vibrate.

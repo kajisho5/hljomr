@@ -1,0 +1,5 @@
+instrument,classifier_label,old,new,new_rank,cpu_percent
+electric-guitar,Electric guitar / Guitar,0.242,0.376,1,10
+electric-bass,Bass guitar,0.017,0.520,1,10
+clavinet,Harpsichord / Electric piano,0.376,0.496,2,8
+clavichord,Harpsichord,0.045,0.023,3,7
