@@ -982,6 +982,7 @@ pub struct Heard {
     pub level: f32,       // 大きさ（実効値）
     pub bright: f32,      // 倍音の重心（番号）
     pub sway: f32,        // 大きさの揺れ
+    pub burst: f32,       // 出だしの、いちばん大きい所 dB（のばした所に対して）
     pub same: f32,        // 波の形がどれだけくり返すか。1 なら完全に同じ形、0 なら雑音
     pub parts: [f32; 12], // 倍音 1〜12 の大きさ dB（同上）
     pub above: [f32; 2],  // 4 kHz と 8 kHz より上の大きさ dB（全体に対して）
@@ -995,6 +996,7 @@ impl Heard {
             && self.first > -22.0
             && self.sway < 0.15
             && self.same > 0.9
+            && self.burst < 10.0
     }
     /// 鳴り方のよさ。0〜1
     pub fn score(&self) -> f32 {
@@ -1005,6 +1007,7 @@ impl Heard {
             * down(self.cents.abs(), 10.0, 60.0)
             * down(self.wait, 40.0, 400.0)
             * down(1.0 - self.same, 0.04, 0.3)
+            * down(self.burst, 6.0, 15.0)
     }
 }
 /// 1 音を鳴らして聞く。揺らさず、耳で直さない
@@ -1058,8 +1061,8 @@ fn try_note(m: &Make, t: &Tube, rate: f32, force: f32, dice: u32) -> Heard {
     .filter(|q| (t.hz * *q) > 25.0)
     .map(|q| see(two, t.hz * q).0)
     .fold(1.0e-12f32, f32::max);
-    // いちばん強い倍音の向きの進み方から、高さのずれを細かく出す
-    let n = parts.iter().position(|x| *x == top).unwrap() + 1;
+    // いちばん強い倍音の向きの進み方から、高さのずれを細かく出す。リードが閉じきって無音になった音には、倍音がない
+    let n = parts.iter().position(|x| *x == top).unwrap_or(0) + 1;
     let hz = t.hz * n as f32;
     let gone = see(one, hz).1 - see(two, hz).1 - TAU * (hz * half as f32 / rate).fract();
     let gone = gone - TAU * (gone / TAU).round();
@@ -1121,6 +1124,7 @@ fn try_note(m: &Make, t: &Tube, rate: f32, force: f32, dice: u32) -> Heard {
             .sum::<f32>()
             / power.max(1.0e-20),
         sway: sway / mean.max(1.0e-12),
+        burst: 20.0 * (size.iter().fold(0.0, |m: f32, x| m.max(*x)) / mean.max(1.0e-12)).log10(),
         same,
         above: [4000.0, 8000.0].map(|cut| above(&all[from..], cut, rate)),
         high: {
@@ -1181,7 +1185,14 @@ fn practice(
     // 息が少し強くても弱くても、間の強さでも、同じ音で鳴るか。ぎりぎりの吹き方を選ばない
     let near_by = |t: &mut Tube| {
         let air = t.skill.air;
-        let all = [(0.93, 0.3, 77), (1.07, 0.85, 78), (1.0, 0.6, 79)].map(|(k, f, dice)| {
+        let all = [
+            (0.93, 0.3, 77),
+            (1.07, 0.85, 78),
+            (1.0, 0.6, 79),
+            (1.0, 0.35, 80),
+            (1.0, 0.75, 81),
+        ]
+        .map(|(k, f, dice)| {
             t.skill.air = air * k;
             try_note(m, t, rate, f, dice)
         });
@@ -1254,10 +1265,9 @@ fn practice(
         let fast = try_note(m, twin, 2.0 * rate, 0.6, 79);
         let same_size = (fast.level / side[2].level.max(1.0e-9)).log2().abs() < 0.4;
         let steady = same_size
-            && side
-                .iter()
-                .chain([&fast])
-                .all(|h| h.cents.abs() < 60.0 && h.sub < -20.0 && h.first > -22.0);
+            && side.iter().chain([&fast]).all(|h| {
+                h.cents.abs() < 60.0 && h.sub < -20.0 && h.first > -22.0 && h.burst < 12.0
+            });
         let far = ((t.skill.grip / home.grip).log2().abs() + (t.skill.air / home.air).log2().abs())
             * if near.is_some() { 0.2 } else { 0.05 };
         let worst = all
