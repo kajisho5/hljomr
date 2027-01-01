@@ -6,6 +6,7 @@ How can you check what a model did at a particular point in its development? Eac
 
 | Study | What it contains | Public record |
 | --- | --- | --- |
+| I-086 | [A piano, 14 plucked and 6 bowed instruments calculated from contact](I-086/) · [Every key](I-086/keys.csv) · [Classifier scores](I-086/scores.csv) | [Manifest](I-086.sha256) |
 | I-085 | [Archive DOI for the playable models](I-085/) | [Manifest](I-085.sha256) |
 | I-084 | [The HLJOMR mark in the project overview](I-084/) | [Manifest](I-084.sha256) |
 | I-083 | [The calculated koto becomes the playable koto](I-083/) · [Strings](I-083/strings.csv) · [Plugin](I-083/builds.csv) | [Manifest](I-083.sha256) |
