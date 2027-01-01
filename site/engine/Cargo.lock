@@ -11,6 +11,7 @@ name = "keisan-engine"
 version = "0.1.0"
 dependencies = [
  "grand-engine",
+ "koto-engine",
 ]
 
 [[package]]
@@ -18,6 +19,13 @@ name = "keisan-window"
 version = "0.1.0"
 dependencies = [
  "volund",
+]
+
+[[package]]
+name = "koto-engine"
+version = "0.1.0"
+dependencies = [
+ "grand-engine",
 ]
 
 [[package]]

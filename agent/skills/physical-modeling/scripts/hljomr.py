@@ -44,7 +44,7 @@ def bank(root):
         else:
             text = file.read_text(encoding="utf-8")
             low, high = map(int, re.search(r"\bkeys: \((\d+), (\d+)\)", text).groups())
-            kind = re.search(r"\.\.(pluck|strike|cycle)\(", text)[1]
+            kind = re.search(r"\.\.(pluck|strike|cycle|koto)\(", text)[1]
         rows[name] = {"low": low, "high": high, "kind": kind, "file": file, "cite": cite}
     return rows
 
@@ -96,7 +96,8 @@ def main():
 
     if a.do == "source":
         commit = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
-        engine = root / ("instruments/piano/keisan-grand/engine/src" if a.name == "piano" else "shared/keisan/src")
+        own = {"piano": "instruments/piano/keisan-grand/engine/src", "koto": "instruments/koto/keisan-koto/engine/src"}
+        engine = root / own.get(a.name, "shared/keisan/src")
         print(f"model\t{r['file']}\nengine\t{engine}\ndesign\t{root / 'instruments' / a.name}\n"
               f"commit\thttps://github.com/kajisho5/hljomr/tree/{commit}\n"
               f"cite this code by the commit above\narchived earlier model of this instrument\t{r['cite']['Citation']}")

@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 WORDS = {
-    "pluck": "弦を弾いて", "strike": "打って", "cycle": "弓・息・ふいごで",
+    "pluck": "弦を弾いて", "strike": "打って", "cycle": "弓・息・ふいごで", "koto": "弦を弾いて",
 }
 
 # 画面の図を動かすために、窓へ送るもの（shared/keisan/window）
@@ -58,7 +58,7 @@ def make(folder, out):
     source = ROOT / "instruments" / folder / "keisan.rs"
     text = source.read_text(encoding="utf-8")
     name = re.search(r'name: "(.+?)"', text)[1]
-    kind = re.search(r"\.\.(pluck|strike|cycle)\(", text)[1]
+    kind = re.search(r"\.\.(pluck|strike|cycle|koto)\(", text)[1]
     held = kind == "cycle"
     extra, title, note = (
         ("vibrato", "Vibrato", "音の高さのゆれの深さ。0 でゆれなくなる。モジュレーションホイールでも足せる") if held else

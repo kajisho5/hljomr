@@ -7,7 +7,7 @@ const run=(cmd,args,env)=>execFileSync(cmd,args,{cwd:tree,stdio:'inherit',env:{.
 
 // ---- 音源。ソースを写し、ブラウザ向けの差分を当てて変換する
 fs.rmSync(tree,{recursive:true,force:true});fs.mkdirSync(tree,{recursive:true});
-const kept=execFileSync('git',['ls-files','-z','--cached','--others','--exclude-standard','shared/keisan','instruments/piano/private-core','instruments/piano/keisan-grand','instruments/*/keisan.rs','site/engine','site/size'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
+const kept=execFileSync('git',['ls-files','-z','--cached','--others','--exclude-standard','shared/keisan','instruments/piano/private-core','instruments/piano/keisan-grand','instruments/*/keisan.rs','instruments/koto/keisan-koto/engine','site/engine','site/size'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
 for(const f of kept){const to=path.join(tree,f);fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(path.join(root,f),to)}
 // site/build は .gitignore の中にあるので、git apply ではなく patch を使う
 run('patch',['-p1','--forward','--fuzz=0','-i','site/engine/browser.patch']);
@@ -25,7 +25,7 @@ for(const l of read('instruments/README.md').split('\n')){
   if(l.startsWith('## '))group=l.slice(3);
   const m=l.match(/^\| \[([^/]+) \/ (.+?)\]\(([\w-]+)/);if(!m)continue;
   const[,en,ja,id]=m;let how=SELF[id];
-  if(!how){const s=read(`instruments/${id}/keisan.rs`);how=s.match(/\.\.(pluck|strike|cycle)\(/)?.[1];if(how=='cycle')how=s.match(/\b(BOW|JET|CONE|TUBE|LIP|TONGUE)\b/)?.[1]}
+  if(!how){const s=read(`instruments/${id}/keisan.rs`);how=s.match(/\.\.(pluck|strike|cycle|koto)\(/)?.[1];if(how=='koto')how='pluck';if(how=='cycle')how=s.match(/\b(BOW|JET|CONE|TUBE|LIP|TONGUE)\b/)?.[1]}
   if(!how)throw Error(`${id}: 鳴り方が読み取れない`);
   if(!DOI[id])throw Error(`${id}: DOI がない`);
   all.push({id,en,ja,group,how,doi:DOI[id],svg:read(`shared/keisan/window/pictures/${id}.svg`)});

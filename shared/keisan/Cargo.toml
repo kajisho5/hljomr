@@ -7,6 +7,7 @@ publish = false
 
 [dependencies]
 grand-engine = { path = "../../instruments/piano/keisan-grand/engine" } # 畳み込みと部屋の響き
+koto-engine = { path = "../../instruments/koto/keisan-koto/engine" }
 
 [profile.test]
 opt-level = 2

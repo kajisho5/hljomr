@@ -10,6 +10,7 @@ on:
       - shared/keisan/**
       - instruments/*/keisan.rs
       - instruments/piano/keisan-grand/**
+      - instruments/koto/keisan-koto/**
       - instruments/piano/private-core/**
       - .github/check-keisan.py
       - .github/keisan_window.py

@@ -23,6 +23,10 @@ pub const fn pluck(pluck: Pluck, body: Body) -> Instrument {
 pub const fn strike(strike: Strike, body: Body) -> Instrument {
     of(Sound::Strike(strike), body)
 }
+/// 専用の計算で鳴る箏。胴も含むので、body は使わない
+pub const fn koto() -> Instrument {
+    of(Sound::Koto, PLAIN)
+}
 const fn knock(gain: f64, hz: f64, ms: f64) -> Knock {
     Knock { gain, hz, ms }
 }

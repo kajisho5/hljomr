@@ -423,7 +423,14 @@ fn drum_glide_does_not_depend_on_the_rate() {
 /// 知らせた長さのあとには、聞こえる音が残っていない
 #[test]
 fn tail_covers_the_longest_ringing() {
-    for name in ["tam-tam", "vibraphone", "zither", "violin", "hi-hat"] {
+    for name in [
+        "tam-tam",
+        "vibraphone",
+        "zither",
+        "violin",
+        "hi-hat",
+        "koto",
+    ] {
         let i = BANK.iter().position(|(one, _)| *one == name).unwrap();
         for extra in [1.0, 2.0] {
             let mut p = player(i, 44_100.0);
@@ -442,4 +449,20 @@ fn tail_covers_the_longest_ringing() {
             );
         }
     }
+}
+/// 曲げてから弾くと、はじめから曲げた高さで鳴る。その間に音を計算していなくても変わらない
+#[test]
+fn a_koto_is_pressed_before_it_is_plucked() {
+    let i = BANK.iter().position(|(name, _)| *name == "koto").unwrap();
+    let play = |early: bool| {
+        let mut p = player(i, 48_000.0);
+        p.room = 0.0;
+        p.bend = 2.0;
+        if early {
+            run(&mut p, 32, 32);
+        }
+        p.on(62, 0.8, 1.0, 0);
+        run(&mut p, 2400, 32)
+    };
+    assert!(play(true) == play(false));
 }
