@@ -1,216 +1,229 @@
 <h1><picture><source media="(prefers-color-scheme: dark)" srcset="site/files/logo-dark.svg"><img src="site/files/logo.svg" alt="HLJOMR" height="72"></picture></h1>
 
-**[100種類の楽器を、ブラウザで弾く](https://hljomr.seventh-well.com/ja/)**
+[English](README.md) · **日本語**
 
-日本語 · [English](README.md) · [Apache-2.0](LICENSE)
+**100種類の楽器を、物理の計算だけで鳴らす。Rust製、録音なし。**
 
-[全100楽器の設計・比較実験案](docs/disclosure/I-074/) · [米国特許19件の調査範囲](docs/disclosure/I-074/prior-art.md)
+[ブラウザで弾く](https://hljomr.seventh-well.com/ja/) · [楽器一覧](#100種類の楽器) · [使い始める](#使い始める) · [しくみ](#しくみ) · [測定結果](#測定結果) · [研究記録](docs/disclosure/README.ja.md) · [引用](#引用)
 
-[100種類の楽器と設計案](instruments/README.ja.md) · [9つの編成例](ensembles/README.ja.md) · [計算式と比較手順](docs/acoustics/) · [設計資料の公開履歴](docs/disclosure/)
+HLJOMRは、弾いている間に楽器の音を計算します。フェルトのハンマーが弦を押し、弓が弦をつかんで放し、太鼓の膜がまわりの空気を動かす。その動きを解いて音にします。ソースに実際の楽器の録音は入っておらず、演奏中に読み込むこともありません。
 
-[全体のDOI](https://doi.org/10.5281/zenodo.25855448) · [以前のモデルの個別DOI一覧](docs/disclosure/I-073/) · [CSV](docs/disclosure/I-073/instruments.csv) · [BibTeX](docs/disclosure/I-073/instruments.bib) · [以前のモデル全体のDOI](https://doi.org/10.5281/zenodo.25823373) · [ピアノ物理モデルのDOI](https://doi.org/10.5281/zenodo.25824796)
+だから、音の原因をそのまま変えられます。弓を駒に近づける、ハンマーを硬くする、太鼓を小さくする。音色もそれに合わせて変わります。
 
-[Nocturne Response 0.1.0 配布版](https://github.com/kajisho5/hljomr/releases/tag/nocturne-response-v0.1.0) · [配布版のDOI](https://doi.org/10.5281/zenodo.25822864) · [Mac署名・公証の対象](instruments/piano/nocturne-response/MAC-SIGNING.md) · [ピアノ実験1762〜1891](docs/disclosure/I-067/) · [100楽器の引用索引](docs/disclosure/I-067/instruments.md)
+- **弾ける楽器が100種類**。グランドピアノやチェロから、箏やトーキングドラムまで。和音が弾け、弾く強さで音色が変わります。
+- **Webページとプラグイン**。同じRustのコードがブラウザで動き、CLAP・VST3・AUとしてビルドできます。
+- **測定結果を公開**。番号の付いた研究記録ごとに、方法・コード・結果・失敗・分かっていないことを載せています。
+- **Apache 2.0**。独自のコード、ドキュメント、測定データに適用されます。
 
-HLJOMR（ヒョームル）は、楽器が音を生み出す仕組みをRustで再現する研究プロジェクトです。名前は古ノルド語で音や旋律を意味する [hljómr](https://oldnorsedictionary.com/home/word/hljomr) に由来します。最初の楽器は88鍵のグランドピアノ **Nocturne Lab** です。
+> [!NOTE]
+> 研究の途中です。寸法や材料は設計値で、特定の1台を測ったものではありません。正式な聴き比べ試験もしていません。限界は[まだ分かっていないこと](#まだ分かっていないこと)にまとめています。
 
-## AIと一緒に使う
+## 使い始める
 
-100種類とも、和音を弾けてプラグインにもできる[音源](docs/disclosure/I-077/)があります。物理モデリング用のスキルを入れると、AIが楽器の一覧を調べ、WAVに書き出し、変更するソースを見つけられます。楽器のモデルに関する作業を頼むと読み込まれます。
+### インストールせずに聴く
 
-Claude Codeでは次の2行です。
+[hljomr.seventh-well.com](https://hljomr.seventh-well.com/ja/)を開き、楽器を選んで、マウス・タッチ・パソコンのキーボードで弾けます。
+
+### WAVファイルに書き出す
+
+Python 3、Git、[Rust](https://rustup.rs/)が必要です。最初はスピーカーの音量を下げてください。
+
+```sh
+git clone https://github.com/kajisho5/hljomr.git
+cd hljomr
+play=agent/skills/physical-modeling/scripts/hljomr.py
+
+# 100種類の楽器と音域
+python3 $play list
+
+# 1音ずつ順に
+python3 $play play koto koto.wav --notes "62 67 69"
+
+# 和音
+python3 $play play piano chord.wav --notes "48+60+64+67"
+
+# その音を作っているファイル
+python3 $play source cello
+```
+
+音の高さはMIDI番号で、60が中央のドです。タイミングを細かく決めるときは、演奏データを書いて `--score` で渡します。1行に、秒・動作・音の高さ・強さ（1〜127）を並べます。
+
+```text
+0   on  60 100
+1.5 off 60
+3   end
+```
+
+### プラグインをビルドする
+
+プラグインは、Rust製のプラグインフレームワーク[VOLUND](https://github.com/kajisho5/volund)で作ります。Rust 1.91以降が必要です。足りないものがあれば、`volund doctor` がインストール用のコマンドを表示します。
+
+```sh
+cargo install --git https://github.com/kajisho5/volund
+
+# 楽器ごとのプロジェクトを plugins/keisan に書き出す
+python3 shared/keisan/plugins.py
+
+# チェロをビルドして、DAWが読み込む場所に置く
+cd plugins/keisan/cello
+volund forge --install
+```
+
+グランドピアノは[専用のプロジェクト](instruments/piano/keisan-grand/)です。[I-080](docs/disclosure/I-080/)でのビルドでは、1つの容量はWindowsで約1.5 MB、macOS（IntelとAppleシリコンの両対応）で約2.9 MBでした。小さなプラグインホストで確かめた段階で、DAWではまだ試していません。
+
+以前のピアノプラグイン[Nocturne Response 0.1.0](https://github.com/kajisho5/hljomr/releases/tag/nocturne-response-v0.1.0)は、Windows・macOS・Linux用のビルド済みファイルをダウンロードできます。
+
+### AIエージェントと一緒に使う
+
+物理モデリング用のスキルを使うと、エージェントが近い楽器を探し、音を書き出し、ソースを変えて結果を確かめられます。Claude Codeでは次のとおりです。
 
 ```text
 /plugin marketplace add kajisho5/hljomr
 /plugin install hljomr@hljomr
 ```
 
-[Agent Skills](https://agentskills.io/) に対応したほかのAIでは、Node.jsを入れて次を実行します。
+[Agent Skills](https://agentskills.io/)に対応したほかのエージェントでは、Node.jsを入れて `npx skills add kajisho5/hljomr` を実行します。スキルに対応していない場合は[llms.txt](llms.txt)から読めます。
 
-```sh
-npx skills add kajisho5/hljomr
+## 100種類の楽器
+
+名前を押すと、設計・設定・実装計画の入ったフォルダが開きます。[楽器一覧](instruments/README.ja.md)には、IDと各ドキュメントへのリンクがあります。
+
+- **弓で弾く弦（6）**：[バイオリン](instruments/violin/) · [ビオラ](instruments/viola/) · [チェロ](instruments/cello/) · [コントラバス](instruments/double-bass/) · [ヴィオラ・ダ・ガンバ](instruments/viola-da-gamba/) · [二胡](instruments/erhu/)
+- **はじく弦とギター（13）**：[ハープ](instruments/harp/) · [クラシックギター](instruments/classical-guitar/) · [スチール弦アコースティックギター](instruments/acoustic-guitar/) · [エレキギター](instruments/electric-guitar/) · [エレキベース](instruments/electric-bass/) · [ウクレレ](instruments/ukulele/) · [マンドリン](instruments/mandolin/) · [バンジョー](instruments/banjo/) · [リュート](instruments/lute/) · [ウード](instruments/oud/) · [シタール](instruments/sitar/) · [ブズーキ](instruments/bouzouki/) · [ツィター](instruments/zither/)
+- **木管（18）**：[ピッコロ](instruments/piccolo/) · [フルート](instruments/flute/) · [アルトフルート](instruments/alto-flute/) · [バスフルート](instruments/bass-flute/) · [リコーダー](instruments/recorder/) · [オーボエ](instruments/oboe/) · [オーボエ・ダモーレ](instruments/oboe-damore/) · [イングリッシュホルン](instruments/english-horn/) · [クラリネット](instruments/clarinet/) · [小クラリネット（E♭）](instruments/eb-clarinet/) · [バスクラリネット](instruments/bass-clarinet/) · [コントラバスクラリネット](instruments/contrabass-clarinet/) · [ファゴット](instruments/bassoon/) · [コントラファゴット](instruments/contrabassoon/) · [ソプラノサックス](instruments/soprano-saxophone/) · [アルトサックス](instruments/alto-saxophone/) · [テナーサックス](instruments/tenor-saxophone/) · [バリトンサックス](instruments/baritone-saxophone/)
+- **金管（13）**：[トランペット](instruments/trumpet/) · [ピッコロトランペット](instruments/piccolo-trumpet/) · [コルネット](instruments/cornet/) · [フリューゲルホルン](instruments/flugelhorn/) · [ホルン](instruments/horn/) · [トロンボーン](instruments/trombone/) · [アルトトロンボーン](instruments/alto-trombone/) · [バストロンボーン](instruments/bass-trombone/) · [ユーフォニアム](instruments/euphonium/) · [バリトンホーン](instruments/baritone-horn/) · [チューバ](instruments/tuba/) · [スーザフォン](instruments/sousaphone/) · [ワーグナーチューバ](instruments/wagner-tuba/)
+- **鍵盤とフリーリード（12）**：[ピアノ](instruments/piano/) · [チェンバロ](instruments/harpsichord/) · [クラヴィコード](instruments/clavichord/) · [パイプオルガン](instruments/pipe-organ/) · [リードオルガン](instruments/reed-organ/) · [エレクトリックピアノ](instruments/electric-piano/) · [クラビネット](instruments/clavinet/) · [チェレスタ](instruments/celesta/) · [アコーディオン](instruments/accordion/) · [バンドネオン](instruments/bandoneon/) · [ハーモニカ](instruments/harmonica/) · [鍵盤ハーモニカ](instruments/melodica/)
+- **音程のある打楽器（8）**：[ティンパニ](instruments/timpani/) · [グロッケンシュピール](instruments/glockenspiel/) · [シロフォン](instruments/xylophone/) · [マリンバ](instruments/marimba/) · [ビブラフォン](instruments/vibraphone/) · [チューブラーベル](instruments/tubular-bells/) · [スティールパン](instruments/steelpan/) · [ハンドパン](instruments/handpan/)
+- **太鼓（13）**：[コンサートバスドラム](instruments/orchestral-bass-drum/) · [キックドラム](instruments/bass-drum/) · [スネアドラム](instruments/snare-drum/) · [タムタム（ドラム）](instruments/tom-tom/) · [フロアタム](instruments/floor-tom/) · [ロートタム](instruments/rototom/) · [コンガ](instruments/conga/) · [ボンゴ](instruments/bongos/) · [ジャンベ](instruments/djembe/) · [タブラ](instruments/tabla/) · [フレームドラム](instruments/frame-drum/) · [タンバリン](instruments/tambourine/) · [トーキングドラム](instruments/talking-drum/)
+- **シンバルと小物（8）**：[合わせシンバル](instruments/cymbals/) · [クラッシュシンバル](instruments/crash-cymbal/) · [ライドシンバル](instruments/ride-cymbal/) · [ハイハット](instruments/hi-hat/) · [タムタム（銅鑼）](instruments/tam-tam/) · [トライアングル](instruments/triangle/) · [カスタネット](instruments/castanets/) · [ウッドブロック](instruments/wood-block/)
+- **和楽器（9）**：[箏](instruments/koto/) · [三味線](instruments/shamisen/) · [琵琶](instruments/biwa/) · [尺八](instruments/shakuhachi/) · [篠笛](instruments/shinobue/) · [笙](instruments/sho/) · [篳篥](instruments/hichiriki/) · [和太鼓](instruments/taiko/) · [小鼓](instruments/tsuzumi/)
+
+[9つの編成例](ensembles/README.ja.md)では、オーケストラ、ビッグバンド、弦楽四重奏などに分けています。今は計画の段階で、合奏としての再生はこれからです。
+
+## しくみ
+
+### 音を出し続けるものによって、計算を変える
+
+| 奏者がすること | 計算するもの | コード |
+| --- | --- | --- |
+| ピアノの鍵を弾く | フェルトのハンマー、1鍵に1〜3本のつながった弦、響板、ダンパーとペダル | [keisan-grand](instruments/piano/keisan-grand/engine/src/) |
+| 箏をはじく | 13本の弦、動かせる柱（じ）、木の胴、柱の向こう側を押す手 | [keisan-koto](instruments/koto/keisan-koto/engine/src/) |
+| ほかの弦をはじく | 硬さのある弦の倍音。はじく位置と幅で決まり、胴ともつながる | [modal.rs](shared/keisan/src/modal.rs) |
+| 棒・膜・板を叩く | それぞれの揺れ方（モード）。叩く位置と触れている時間で決まる | [modal.rs](shared/keisan/src/modal.rs) |
+| 弓でこする、息を吹く | 弓・リード・唇・空気の流れの1周期を先に計算し、息や雑音、ビブラートを加えて鳴らす | [cycle.rs](shared/keisan/src/cycle.rs) |
+
+楽器ごとの設定は、`instruments/<楽器名>/keisan.rs` という短いファイル1つです。
+
+### 触れた瞬間から音になるまで
+
+新しい研究バージョンでは、触れている間の力そのものを、弾いている最中に解きます。ハンマーの一打、指が弦を放す瞬間、弓の滑りの1回ずつが対象です。
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/disclosure/I-087/figures/hammer.ja.dark.svg"><img src="docs/disclosure/I-087/figures/hammer.ja.light.svg" width="400" alt="動いている弦にハンマーが当たる。フェルトが縮んで押し返し、弦が波を運んでいく。"></picture>
+
+フェルトは、縮むほど強く押し返し、その途中でエネルギーを失います。縮みを $`\delta`$、硬さを $`K`$、指数を $`p`$、損失の時間を $`\tau_f`$ とすると、弦を押す力は次の式になります。
+
+```math
+F = \max\left(0,\; K\left[\delta^{\,p} + \tau_f\,\frac{d(\delta^{\,p})}{dt}\right]\right)
 ```
 
-スキルを使えないAIには [llms.txt](llms.txt) を読ませてください。
+ハンマーが届いたとき、弦はもう揺れています。だから同じ音を続けて弾いても、毎回同じ始まり方にはなりません。弱く弾くとフェルトは柔らかいままで、音は暗くなります。強く弾くと硬くなり、音は明るくなります。録音を切り替えているわけではありません。
 
-## これまでの研究
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/disclosure/I-087/figures/bow.ja.dark.svg"><img src="docs/disclosure/I-087/figures/bow.ja.light.svg" width="400" alt="弓の毛が弦をつかんで引っぱり、1周期に1回放す。奏者のモデルが音を聴いて高さを直す。"></picture>
 
-[防衛的公開 I-059](docs/disclosure/I-059/) では弦間の振動伝達、管内圧とベル放射、打撃・撥弦の接触時間、ピアノのフェルト損失を記録しています。98楽器の最大強度・48 kHz・単音2秒間の7,154条件で、保護前の出力上限超過は138件から0件になりました。実器音域外も含む数値検査です。
+弓で弾く弦は、くっつくことと滑ることを繰り返します。力が弱すぎると高い音に裏返り、強すぎるときしみます。プログラムは触れている点の摩擦を追い、奏者のモデルが音の高さを保ちます。
 
-第2の楽器は[バイオリン](instruments/violin)です。最初の試作では1本ずつ弦を鳴らし、同じA4でも弓を駒に近づけると音色がどう変わるかを聴き比べられます。4弦の[測定結果372件](instruments/violin/results.csv)も公開しています。
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/disclosure/I-087/figures/pluck.ja.dark.svg"><img src="docs/disclosure/I-087/figures/pluck.ja.light.svg" width="400" alt="指が弦を引いて放す。駒が動きを胴に伝え、胴が空気を動かす。"></picture>
 
-[残り98種類の楽器](shared/voices/)もRustで単音を鳴らせます。弓、撥弦、気流、打撃の違いを試す初期モデルです。[基準392件と追加294件](docs/disclosure/I-056/)で発音と減衰を確認しました。実器との音色比較、合奏、これら98種類のプラグイン化は今後の課題です。
+指先はゆっくり弦を放すので、音が柔らかくなります。ばちやピックはすぐ放すので、明るいままです。どの高さの音が外へ出るかは、胴が決めます。
 
-鍵を一つ押すと、ハンマーが弦を打ち、振動が駒から響板へ伝わります。その振動は、打っていない弦にも伝わります。Nocturne Lab ではこの相互作用を計算し、マイクの位置や奏者の姿勢によって聴こえ方がどう変わるかを調べています。実際のピアノの録音は、合成した音との比較に使います。
+式・記号・使える数値の範囲・別のやり方は[I-087](docs/disclosure/I-087/README.ja.md)にあります。同じ内容を[論文](docs/disclosure/I-088/)の形にもまとめました（[PDF](docs/disclosure/I-088/paper.en.pdf)）。
 
-[実験一覧](instruments/piano/live-wasm/study/README.md) · [全88鍵の測定データ](instruments/piano/live-wasm/study/scale1500/keys.csv) · [リアルタイム処理の検証](docs/PERFORMANCE.md)
+### 今聴いているのは、どのバージョンか
 
-## 研究結果
+| バージョン | 楽器の数 | 状態 |
+| --- | --- | --- |
+| 弾けるモデル：[ピアノ](docs/disclosure/I-076/)、[ほかの99種類](docs/disclosure/I-077/)、[箏](docs/disclosure/I-083/) | 100 | Webページとプラグインで鳴る音 |
+| [接触から計算するモデル](docs/disclosure/I-089/README.ja.md)：[ピアノ](instruments/piano/keisan-grand-strike/engine/)、[はじく弦](shared/keisan-pluck/)、[弓](shared/keisan-bow/) | 21 | 実験中。人が聴き比べて選んだ後にだけ、上のモデルと入れ替える |
+| [単音モデル](shared/voices/README.ja.md)と[バイオリン](instruments/violin/README.ja.md) | 99 | 以前の研究。楽器の中の相互作用を、1音ずつ計算する |
+| [ピアノの研究用エンジン](docs/PIANO-NOTES.ja.md) | 1 | 以前の研究。音色、調律、マイク、処理時間を扱う |
 
-### 高音の余韻で、どの倍音が残るか
-
-C♯6の金属的な響きと、D♯6が電子音のように細く聞こえる現象を調べました。モデル1761では、弦のピッチを保ちながら、第2部分音の強さと減衰を鍵ごとに調整しました。最高域は打ち始めの突出を抑え、余韻を残しました。
-
-34鍵を3段階の強さで弾き、各音を4つの時間帯に分けて測定しました。中打の350〜650ミリ秒では、B5からG6で隣り合う鍵の第2部分音と基音の比の差が、平均7.17 dBから2.12 dBに縮まりました。強打の750〜1,000ミリ秒では3.26 dBから3.30 dBに増えました。聴感上の自然さは別に検証します。
-
-[測定条件と新旧のデータ](instruments/piano/live-wasm/study/colour1761/README.md) · [試奏室でD♯6を弾く（所有者限定）](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/studio.html?model=1761&note=87&strike=medium)
-
-### 隣の鍵と音色がつながるか
-
-同じ強さでC6、C♯6、D6を弾くと、C♯6だけ高域の成分が突出しました。モデル1759では14鍵の直接音を調整し、C♯6の高域と低域の比が両隣の平均を上回る幅を11.04 dBから8.82 dBに抑えました。一方、G♯6は余韻が両隣に近づいたものの、打音の差は広がりました。
-
-1,161演奏から1区間ずつ選んで調整前後の音を計算すると、1,075区間で測定値が狙った方向に動きました。直前に鳴った弦の響きで結果が変わるため、試奏室で同じ4秒間を聴き比べられるようにしました。演奏画面の初期音は1759です。
-
-[試奏室（所有者限定）](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/) · [測定方法と再検査](instruments/piano/live-wasm/study/timbre1759/README.md)
-
-### VST3にしたときの容量と処理時間
-
-Nocturne Concert 0.3.0はモデル1761を初期音とするVST3の試作です。旧版の1750と1759も選べます。展開後の容量はWindows x64で1.44 MB、macOSのIntel・Apple Silicon両対応版で2.89 MB、Linux x64で1.55 MBでした。Linux x64の検査ホストでステレオ出力を確認しました。48 kHzでプラグインが申告する遅延は12 msです。共有環境では6音の和音でも処理が期限を超えることがあり、実機のDAWでの検証が残っています。
-
-[各ビルドの容量と検証範囲](instruments/piano/nocturne-concert/DESIGN.md) · [処理時間とメモリ](docs/PERFORMANCE.md#concert-1761)
-
-### ピアノをどこから聴くか
-
-同じC6の打鍵を、ピアノの原音、客席の前方・中央・後方、マイク2本で比較しました。16×22 mの仮想ホールでは、打鍵から客席に音が届くまで約19・29・39ミリ秒かかりました。試奏室では左右の位置も変えられます。マイクは1本ずつソロで聴き、それぞれの左右の定位を調整できます。
-
-[聴く位置のモデルとC6の測定](instruments/piano/live-wasm/study/listening1758/README.md)
-
-### 強打が小さく聞こえるとき
-
-MAESTROの9年分、1,161演奏で約618万打を調べました。同じ鍵に強い入力と弱い入力が約2.6ミリ秒の間隔で届き、弱い方が先の強打を消してしまう例がありました。録音済みMIDIではハンマーが弦に届く前に入力が重なると、強い方の打撃を残します。手弾きの挙動は変えていません。
-
-各演奏から選んだ1区間ずつで旧版と比較すると、早い離鍵で取り消された打撃は1,342件から0件に減りました。
-
-[年別の結果](instruments/piano/live-wasm/study/corpus1754/results.md) · [検査と再現方法](instruments/piano/live-wasm/study/corpus1754/README.md)
-
-### 高音の打ち始めと連打を別々に調整する
-
-D♯6と、その1オクターブ上のD♯7では、耳に強く届く成分が違います。比較用の1750では、D♯6付近で打撃に反応する共鳴を弱め、D♯7付近では音の立ち上がりを抑えました。全88鍵を4条件で測ると、打鍵後180〜450ミリ秒の音量変化は1531と比べて最大0.21 dBでした。
-
-同じ鍵を続けて弾くときは、前の振動と次の打撃が強め合うと推定した場合に限り、短時間だけ弦の損失を増やします。『ラ・カンパネラ』の演奏データで、中打の連打を位相で分けた2群の基音付近のレベル差は、D♯6で7.62から5.78 dB、D♯7で6.36から4.23 dBに縮まりました。間隔によっては、音が弱まりすぎる場合もあります。
-
-[試奏室で比較（所有者限定）](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1750&note=87&strike=medium) · [88鍵と連打の測定結果](instruments/piano/live-wasm/study/action1750/results.md) · [鍵盤の材質と隙間を調べた方法](instruments/piano/live-wasm/study/action1750/README.md)
-
-### 高音の連打で打音が強まる条件
-
-同じ強さでD♯7を4回弾くと、打鍵間隔が180ミリ秒のときは4打目が初打より5.43 dB強く、約0.21ミリ秒延ばすと3.60 dB弱くなりました。基音が約2,489 Hzのこの鍵では、前の音と次の音の重なり方が大きく変わります。D♯6ではハンマーの衝撃に反応する別の共鳴も上側の帯域に影響しました。
-
-[連打の比較と鍵盤のモデル化の範囲](instruments/piano/live-wasm/study/metal1532/README.md) · [打鍵間隔のグラフ](instruments/piano/live-wasm/study/metal1532/phase.svg)
-
-### 12平均律に基音をそろえる
-
-モデル1531ではA4を440 Hzまたは442 Hzに設定できます。同じ鍵の弦と基音付近で鳴る補助振動をそろえ、駒から基音へ戻る力を弱めました。第2部分音以上には弦の硬さによる周波数のずれが残ります。
-
-440 Hz設定で中打した全88鍵の基音付近を測ると、12平均律からの絶対偏差の中央値は2.825から0.034セントに縮まりました。基音がそろうと余韻も変わり、C♯6では打鍵後180〜450ミリ秒の音量が約6.7 dB上がりました。
-
-[試奏室で1527と1531を比較（アクセス制限あり）](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1531&note=69&strike=medium) · [鍵ごとの音程と余韻](instruments/piano/live-wasm/study/pitch1531/keys.md) · [測定方法](instruments/piano/live-wasm/study/pitch1531/README.md)
-
-### 88鍵の調律と高音の強さを測る
-
-モデル1527のA4は440 Hz設定で440.03 Hzでした。単音録音とA4をそろえて比較すると、C2〜B2の11鍵では録音より中央値で7.8セント高く、C3〜B5では各オクターブの差の中央値が±0.4セント以内でした。C6以上では音量が下がっても打鍵直後の音が相対的に強くなります。録音との比較は1台のグランドピアノに限られます。
-
-[全鍵の調律表](instruments/piano/live-wasm/study/pitch1530/keys.md) · [グラフと測定方法](instruments/piano/live-wasm/study/pitch1530/README.md)
-
-### 両隣の鍵から音色の調整量を計算する
-
-モデル1524では録音との誤差が縮まっても、試奏でG♯5が突出して聞こえました。そこで1527ではG5とA5の間に自然につながるよう、合成音の測定から第2部分音の放射と駒の重みを逆算しました。校正に使わなかった4段階の打鍵で、第2部分音の強さが両隣の平均から外れる量は平均7.87から0.28 dBに縮まりました。初期の音量のばらつきは少し増えています。補正対象はG♯5だけです。
-
-[試奏室で1524と1527を比較（アクセス制限あり）](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1527&note=80&strike=medium) · [実験1525〜1527の計算式と結果](instruments/piano/live-wasm/study/continuity1527/README.md)
-
-### G5からG♯5で急に音が明るくなる理由
-
-試奏で指摘された境目は、モデル1518で駒の高域の調整が終わる位置でした。中打でG5からG♯5へ移ると、高い倍音を含む帯域と低い帯域の比は28.66 dB上がりました。録音での上昇は14.76 dBです。モデル1524では駒の結合を数鍵にわたって変え、上昇幅が12.13 dBになりました。F♯5〜A5の半音ごとの変化の平均絶対誤差は、3段階の打鍵で7.55から2.26 dBに縮まりました。中打のG♯5からA5には録音より明るさが残ります。
-
-![中打の帯域比の変化。灰色の部分はG5とG♯5。黒は録音、橙は1518、緑は1524](instruments/piano/live-wasm/study/treble1524/boundary.svg)
-
-C6付近では短い打音が目立ちました。C6は最初の響きを抑え、C♯6は第2部分音の直接放射を増やしました。C6〜G6の減衰の誤差はほぼ変わらず、1524は引き続き試奏候補です。
-
-[試奏室で1518と1524を比較（アクセス制限あり）](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1524&note=84&strike=medium) · [実験1519〜1524と再現手順](instruments/piano/live-wasm/study/treble1524/README.md)
-
-### F♯5の余韻はどこで消えるか
-
-F♯5を中くらいの強さで押さえ続けても、モデル1512では2秒近くで音が急に細くなりました。モデル1518では、F5〜G5の3本の弦の中心音高を保ち、弦同士の周波数差と基音の減衰を小さくしました。打鍵後1.9秒の相対レベルは−34.3から−26.3 dBに変わりました。録音は−21.4 dBで、0.7秒付近には合成音でまだ再現できていない膨らみがあります。
-
-![F♯5を中打して保持したときの相対音量。黒は録音、橙は1512、緑は1518](instruments/piano/live-wasm/study/registers1518/comparison.svg)
-
-B2〜A5の35鍵を3段階の強さで調べました。弦と駒の結合を見直すと、C4〜A♯4で高域の割合の平均絶対誤差が8.90から5.24 dBに縮まりました。D5〜G5では第5〜7部分音が録音に近づき、第8〜10部分音は離れました。C3の中打は基音が録音と同じ約131 Hzでした。音程を捉えやすくするために第2部分音を補いましたが、C3〜F♯3で高域の割合の誤差が増えたため、1518は比較用にしています。
-
-[試奏室で1512と1518を比較（アクセス制限あり）](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1518&note=78&strike=medium) · [実験1513〜1518と再現手順](instruments/piano/live-wasm/study/registers1518/README.md)
-
-### C5の余韻と高い倍音
-
-C5を中くらいの強さで弾くと、音の芯がいったん弱まり、再び膨らみます。最初に弱まる時刻は、比較録音で525 ms、モデル1500で1475 msでした。モデル1512では、3本の弦の平均音高を保って周波数差と打撃の配分を変え、575 msまで近づけました。
-
-もう一つの違いは、打った直後に高い倍音が強く出ることです。弦と駒が互いを動かす強さを周波数に応じて抑えると、B4・C5・C♯5の3段階の打鍵で、第5〜7部分音の基音比の平均絶対誤差が24.08から8.52 dBに縮まりました。強く弾いたC5では第3部分音がまだ弱く、B4では録音にある余韻の谷を捉えられていません。1512は試奏用の候補です。
-
-![C5を中打したときの基音の推移と各部分音の強さ。黒は録音、橙は1500、緑は1512](instruments/piano/live-wasm/study/c5_voice/comparison.svg)
-
-[試奏室で聴き比べる（アクセス制限あり）](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1512&note=72&strike=medium) · [実験1506〜1512](instruments/piano/live-wasm/study/c5_voice/README.md) · [前回の複弦の測定](instruments/piano/live-wasm/study/c5/README.md) · [駒の伝達](instruments/piano/live-wasm/study/bridge_p1/README.md)
-
-### 低音から最高音まで、音量と余韻をどう揃えるか
-
-モデル1500では、低音のミと前後の鍵で巻線から直接届く音の量を調整し、弱く弾いた高音は基音がゆっくり消えるようにしました。88鍵を3段階の強さで測り、録音と比較できる255条件を集計しました。モデル1400に比べ、鍵ごとの相対音量の平均絶対誤差は6.11から4.42 dBに、約1秒後の余韻は4.13から3.62 dBに縮まりました。
-
-![音域別に比べたモデル1400と1500の録音との差。棒が短いほど誤差が小さい](instruments/piano/live-wasm/study/scale1500/comparison.svg)
-
-A6〜C8の弱打は16鍵すべてで余韻が録音に近づいた一方、12鍵で倍音帯域比の誤差が増えました。1400と1500を比較用に残しています。試奏室は所有者限定です。
-
-[実験1411〜1500の方法と結果](instruments/piano/live-wasm/study/scale1500/README.md) · [高低音の比較](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1500&song=extremes) · [全88鍵の半音階](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1500&song=scale88)
-
-### 低音のミにどれだけ巻線の音を残すか
-
-低音のミ（E1）を強く打鍵したとき、巻線から直接届く音を半分にすると、第5〜8倍音と第2〜4倍音の帯域比の誤差が5.34から0.92 dBに縮まりました。完全に消すと8.07 dBまで増えました。弱打では元の75%を残すほうが録音に近づきました。
-
-[モデル1410](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1410&strike=bright)はE1の打鍵の強さに応じて、この成分だけを調整します。強打の最初の20ミリ秒の音量比は誤差が約0.90 dB増えたため、当時は試奏室の初期設定を1400に据え置きました。[実験1401〜1410の測定と離鍵の比較](instruments/piano/live-wasm/study/ablation/README.md)
-
-### 弱く弾いた高音のレが、早く消えるのはなぜか
-
-高音のレ（D6）を弱く弾くと、約1秒後の音量が録音より16.72 dBも低くなりました。原因を探るために、部品の寸法や材質など12項目を一つずつ変えました。ハンマーの質量を基準から8%軽くした場合と8%重くした場合で、出だしの倍音比には2.21 dBの差がありました。ところが約1秒後の相対音量の差はわずか0.005 dBで、駒を介した振動の伝わり方のほうが余韻に大きく影響しました。
-
-モデル1400では響板の寸法を保ち、D6の打弦点を弦端から16.05 mmの位置から17.18 mmへ移しました。3本の弦の位相がずれていく速さを調整し、一部の高音では打鍵の強さに応じて第2部分音の量も変えました。
-
-| 録音との平均絶対誤差 | 1300 | 1400 |
-|---|---:|---:|
-| D6の弱打で約1秒後に残る音量、1条件 | 16.72 dB | 6.71 dB |
-| F5〜C8の出だしの倍音比、95条件 | 4.86 dB | 4.45 dB |
-| 高音の弱打の基音、推定雑音床を10 dB以上上回る386区間 | 5.39 dB | 5.29 dB |
-| D6の1秒以降の基音、3強度の33区間 | 4.45 dB | 5.16 dB |
-
-D6の弱打は全体の音量が録音に近づいた一方で、基音の後半には課題が残りました。高音の出だしの倍音比は41条件で改善、25条件で悪化、29条件で同値です。調整と評価に同じ録音を使ったため、別のピアノとの比較や聴感による検証が必要です。
-
-88鍵同時連打では、ハンマーが弦から離れた間の計算を省き、打鍵直後の処理時間のピークの中央値を2.36 msから2.02 msに短縮しました。同じ1400の高速化前後で35組の全標本が一致しました。処理時間の99パーセンタイルは、目標の2.67 msを超えています。
-
-[実験1301〜1400の手順と結果](instruments/piano/live-wasm/study/material/README.md) · [弦の寸法図](instruments/piano/live-wasm/study/phase/scale.svg) · [部品ごとの影響](instruments/piano/live-wasm/study/material/sensitivity.csv) · [和音の測定](instruments/piano/live-wasm/study/material/chord_summary.csv)
-
-## 手元で検証する
-
-Rust 1.85以降とCargoがあれば、録音ファイルなしで物理モデルをテストできます。リポジトリのルートで実行してください。
+実験中のバージョンを聴くには、上の演奏データを `score.txt` に保存して次を実行します。
 
 ```sh
-cargo test --locked --offline --all-features --release \
-  --manifest-path instruments/piano/physics/Cargo.toml \
-  --lib --test regression --test response
+cargo run --release --locked --manifest-path shared/keisan-bow/Cargo.toml -- cello score.txt cello.wav
 ```
 
-ブラウザ向けの音源は[WebAssemblyのビルドと検証手順](instruments/piano/live-wasm/README.md)を参照してください。ビルドを繰り返す場合は `RUSTC_WRAPPER=sccache` を設定すると、コンパイル結果を再利用できます。
+## 測定結果
 
-試奏室はアクセス制限付きです。モデル1300と1400を[高域の和音](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400)、[D6の強打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400&strike=bright)、[D6の弱打](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400&strike=soft)で比較できます。[88鍵の連打テスト](https://nocturne-lab-piano-11.orangefly131.chatgpt.site/?model=1400&listen=duet&live=burst)も試せます。
+公開されている実測値があれば、それと比べます。なければ、物理的な限界と比べます。
 
-## コードと資料
+<img src="docs/disclosure/I-089/figures/felt.ja.png" width="720" alt="折れ線グラフ。フェルトを硬くすると、ピアノのはっきり出る最も高い倍音が、公開されている実物の値に近づく。">
 
-| 分野 | 内容 |
-|---|---|
-| [バイオリンの物理モデル](instruments/violin) | 弓と弦の摩擦、押弦、胴の共鳴、試聴と測定の手順 |
-| [ピアノの物理モデル](instruments/piano/physics) | 弦、ハンマー、駒、響板、ペダルの相互作用 |
-| [WebAssembly音源](instruments/piano/live-wasm) · [MIDI](instruments/piano/midi-mixer) | リアルタイム演奏と分割合成 |
-| [マイク](shared/microphones) · [配置例](shared/microphones/PLACEMENTS.md) | 指向性、近接効果、音の到達時間、25種類の音源に対応する54通りの配置 |
-| [人体の音響モデル](shared/human-acoustics) | 奏者や聴衆による反射、遮蔽、吸音 |
-| [初期実験](docs/PIANO.md) · [プラグイン試作](instruments/piano/nocturne-lab) | 複弦と共鳴の検証、VOLUNDを使ったCLAP・VST3の試作 |
+| 確かめたこと | 結果 | 記録 |
+| --- | --- | --- |
+| すべてのプラグインがWindowsとmacOSでビルドでき、動くか | 100種類すべてビルドできた。最大音量はLinuxと0.002 dB以内で一致 | [I-080](docs/disclosure/I-080/) |
+| ピアノの中央のドを強く弾いたとき、高い成分まで出るか | 4.4 kHzから6.8 kHzへ。実物は約7 kHz | [I-089](docs/disclosure/I-089/README.ja.md) |
+| ピアノの余韻は十分に長いか | 20 dB下がるまで、7鍵の平均で0.88秒から1.34秒へ。実測したアップライトは2.4秒。**まだ短い** | [I-089](docs/disclosure/I-089/README.ja.md) |
+| 弓の弦は、規則正しく滑るか | 6種類すべて、試したどの強さでも94%以上の鍵で規則正しい。前は最も悪い組み合わせで48% | [I-089](docs/disclosure/I-089/README.ja.md) |
+| 自動の音の判定は、ピアノらしさを高く評価したか | いいえ。上の直しの後、「ピアノ」の点は0.58から0.54になった。**測定値が良くなっても、点は上がらなかった** | [I-089](docs/disclosure/I-089/README.ja.md) |
+
+### 人が聴かずに、どこまで詰められるか
+
+接触から計算するモデルは、AIエージェントが測定値だけを頼りに作り、直してきました。まだ誰も耳で判定していません。そこで実験ができます。[I-090](docs/disclosure/I-090/README.ja.md)では、28組について、測定値がどちらのバージョンを良いと言うかを先に記録しました。後で、人がどちらか知らずに聴き、何回一致したかを数えます。数値で見つかる欠点と、耳が必要な欠点の境目が分かるはずです。聴く作業はまだ行っていません。
+
+## まだ分かっていないこと
+
+- **本物らしさ**：聴いた人が本物の楽器と思うかどうかは、試験していません。
+- **実物との対応**：寸法と材料は一般的な値です。特定の1台に合わせたモデルはありません。
+- **DAW**：プラグインは別のホストで確かめただけで、DAWでは試していません。
+- **簡略化**：弾けるモデルの管楽器と金管は、計算済みの1周期を繰り返すので、吹き方を変えても上の音に移ったり裏返ったりしません。シンバルと太鼓は、接触と空気の計算を簡略化しています。
+- **合奏**：100種類が1つに入ったプラグインはありません。
+
+各研究記録の最後に、失敗と未解決の点を載せています。
+
+## フォルダの案内
+
+| 場所 | 内容 |
+| --- | --- |
+| [`instruments/`](instruments/README.ja.md) | 楽器ごとのフォルダ。設計・計画・設定。ピアノ・バイオリン・箏はエンジンも入っている |
+| [`shared/keisan/`](shared/keisan/) | 弾けるモデルのエンジン、プラグインの書き出し、動く楽器の図 |
+| [`shared/keisan-pluck/`](shared/keisan-pluck/)、[`shared/keisan-bow/`](shared/keisan-bow/) | 接触から計算する実験中のモデル |
+| [`shared/voices/`](shared/voices/README.ja.md) | 以前の単音モデル |
+| [`shared/microphones/`](shared/microphones/README.ja.md)、[`shared/human-acoustics/`](shared/human-acoustics/README.ja.md) | マイクと、部屋にいる人 |
+| [`ensembles/`](ensembles/README.ja.md) | 9つの編成例 |
+| [`docs/acoustics/`](docs/acoustics/README.ja.md) | 物理の短い説明と計算式 |
+| [`docs/disclosure/`](docs/disclosure/README.ja.md) | 番号の付いた研究記録。データ、プログラム、照合表 |
+| [`agent/`](agent/) | AIエージェント用のスキルとスクリプト |
+| [`site/`](site/) | Webページ |
+
+弾けるモデルのテストは、次のコマンドで動きます。
+
+```sh
+cd shared/keisan && cargo test --release --locked
+```
+
+## 研究と検証
+
+研究記録には、番号・日付・SHA-256の照合表が付いています。公開した記録は書き換えません。間違いは、新しい番号で、何が違っていたかを書いて訂正します。[履歴全体の確かめ方](docs/disclosure/README.ja.md)は、GitとPythonだけで実行できます。
+
+方法を公開しているのは、誰でも読んで使い、発展させられるようにするためと、先行技術として記録に残すためです。[米国](docs/disclosure/I-074/prior-art.md)と[日本](docs/disclosure/I-078/prior-art-jp.md)の特許との比較は、技術の違いを書いたものです。法律上の助言ではありません。
+
+読み始めるなら：
+
+- [I-087](docs/disclosure/I-087/README.ja.md)：叩く弦・はじく弦・弓の弦の式
+- [I-089](docs/disclosure/I-089/README.ja.md)：測定で見つかった間違いと、その直し方
+- [I-077](docs/disclosure/I-077/)：99種類が1つのエンジンを使うしくみ
+- [I-074](docs/disclosure/I-074/)と[I-075](docs/disclosure/I-075/)：全100種類の実験的な設計と実装計画
+- [ピアノの研究記録](docs/PIANO-NOTES.ja.md)：以前のピアノを、実験ごとにたどる
+
+## 引用
+
+弾けるモデル、または全体を引用するときは、[I-084のアーカイブ](https://doi.org/10.5281/zenodo.25855448)（DOI `10.5281/zenodo.25855448`）を使ってください。詳しくは[CITATION.cff](CITATION.cff)にあります。それより後の研究は、番号とコミットを書いてください。
+
+以前の研究には、それぞれDOIがあります。[100種類の単音モデル](docs/disclosure/I-073/)（[BibTeX](docs/disclosure/I-073/instruments.bib)）、その[全体](https://doi.org/10.5281/zenodo.25823373)、[ピアノモデル](https://doi.org/10.5281/zenodo.25824796)、[Nocturne Response 0.1.0](https://doi.org/10.5281/zenodo.25822864)です。
 
 ## ライセンス
 
-HLJOMRは[Apache License 2.0](LICENSE)で公開しているオープンソースプロジェクトです。別途表示があるものを除き、このリポジトリの独自コード、文書、測定データに適用されます。再配布の際は[NOTICE](NOTICE)もご確認ください。
+独自のコード、ドキュメント、測定データは[Apache License 2.0](LICENSE)で公開しています。帰属表示と例外は、[NOTICE](NOTICE)と[第三者のライセンス](instruments/piano/licenses/)を見てください。
 
-同梱のVOLUNDと第三者のコード・フォントには[それぞれのライセンスと帰属表示](instruments/piano/licenses)が適用されます。研究に使用した外部の録音やMIDIデータ、ビルド済みプラグインはこのリポジトリに含まれません。
-
-[開発ガイド](AGENTS.md) · [研究の変更履歴](docs/HANDOFF.md) · [マイク関連の権利調査](shared/microphones/RIGHTS.md)
+名前は、古ノルド語で「音」「旋律」を表す *hljómr* から付けました。

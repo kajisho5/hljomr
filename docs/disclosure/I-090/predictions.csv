@@ -1,0 +1,29 @@
+comparison,instrument,earlier,later,favoured,probability,reason
+playable to I-089,piano,I-076,I-089,later,0.60,"longer decay and brighter loud notes, closer to published values; classifier score unchanged on average"
+playable to I-089,classical-guitar,I-077,I-089,later,0.80,classifier score 0.03 to 0.39; body with calculated modes
+playable to I-089,acoustic-guitar,I-077,I-089,later,0.75,classifier score 0.10 to 0.34
+playable to I-089,ukulele,I-077,I-089,later,0.60,classifier score already high and nearly equal
+playable to I-089,mandolin,I-077,I-089,later,0.65,classifier score 0.22 to 0.36
+playable to I-089,bouzouki,I-077,I-089,later,0.60,small change in classifier score; paired strings calculated
+playable to I-089,lute,I-077,I-089,later,0.70,classifier score 0.01 to 0.19
+playable to I-089,oud,I-077,I-089,later,0.55,no support from the classifier
+playable to I-089,banjo,I-077,I-089,later,0.60,small change in classifier score; skin body calculated
+playable to I-089,shamisen,I-077,I-089,later,0.50,no evidence either way
+playable to I-089,biwa,I-077,I-089,later,0.60,classifier score 0.17 to 0.25
+playable to I-089,sitar,I-077,I-089,later,0.80,classifier score 0.06 to 0.52; string touches a curved bridge
+playable to I-089,harp,I-077,I-089,later,0.80,classifier score 0.01 to 0.51
+playable to I-089,harpsichord,I-077,I-089,later,0.80,classifier score 0.12 to 0.56
+playable to I-089,zither,I-077,I-089,later,0.50,no evidence either way
+playable to I-089,violin,I-077,I-089,earlier,0.55,"classifier prefers the earlier version, 0.72 to 0.48 in I-086"
+playable to I-089,viola,I-077,I-089,earlier,0.55,classifier slightly prefers the earlier version
+playable to I-089,cello,I-077,I-089,later,0.60,equal classifier score; regular slips and short start
+playable to I-089,double-bass,I-077,I-089,later,0.70,classifier score 0.07 to 0.39 in I-086
+playable to I-089,viola-da-gamba,I-077,I-089,later,0.75,classifier score 0.02 to 0.46 in I-086
+playable to I-089,erhu,I-077,I-089,later,0.60,nearly equal classifier score; short start
+I-086 to I-089,piano,I-086,I-089,later,0.70,"decay, loud partials and even keys all closer to published values"
+I-086 to I-089,violin,I-086,I-089,later,0.75,"regular loud notes 67 to 100 %, start 210 to 13 ms"
+I-086 to I-089,viola,I-086,I-089,later,0.80,"regular loud notes 48 to 100 %, start 229 to 9 ms"
+I-086 to I-089,cello,I-086,I-089,later,0.75,"regular loud notes 78 to 100 %, start 153 to 10 ms"
+I-086 to I-089,double-bass,I-086,I-089,later,0.70,"regular loud notes 70 to 95 %, start 204 to 87 ms"
+I-086 to I-089,viola-da-gamba,I-086,I-089,later,0.65,"regular loud notes 61 to 94 %, start 126 to 22 ms; level of evidence mixed for soft notes"
+I-086 to I-089,erhu,I-086,I-089,later,0.55,already regular; only the start changed
