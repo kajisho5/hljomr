@@ -11,6 +11,7 @@ on:
       - docs/disclosure/I-073/instruments.csv
       - instruments/*/keisan.rs
       - instruments/piano/keisan-grand/**
+      - instruments/koto/keisan-koto/**
       - instruments/piano/private-core/**
       - llms.txt
       - .github/workflows/site.yml

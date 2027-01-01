@@ -52,8 +52,8 @@ def hosted(place):
 def key(name):
     """その楽器の結果を決めるもの：OS と、Git が知っている関係ファイルの中身"""
     about = ["shared/keisan", "instruments/piano/private-core", "instruments/piano/keisan-grand/engine", "docs/disclosure/I-079/builds.csv",
-             "docs/disclosure/I-077/instruments.csv", ".github/check-keisan.py", ".github/workflows/keisan-plugins.yml",
-             "instruments/piano/keisan-grand" if name == "piano" else f"instruments/{name}/keisan.rs"]
+             "docs/disclosure/I-077/instruments.csv", "docs/disclosure/I-083/builds.csv", ".github/check-keisan.py", ".github/workflows/keisan-plugins.yml",
+             "instruments/koto/keisan-koto/engine", "instruments/piano/keisan-grand" if name == "piano" else f"instruments/{name}/keisan.rs"]
     files = run("git", "ls-files", "-s", "--", *about)
     return hashlib.sha256(json.dumps([name, platform.system(), platform.machine(), files]).encode()).hexdigest()
 
@@ -127,13 +127,18 @@ def make(name, bench, published):
     return row, None
 
 
+def heard():
+    """公開済みの音の大きさ。I-083 で音を入れ替えた箏は、そちらの値を使う"""
+    return table("docs/disclosure/I-079/builds.csv") | table("docs/disclosure/I-083/builds.csv")
+
+
 def build(part, out):
     index, count = map(int, part.split("/"))
     names = sorted([p.parent.name for p in ROOT.glob("instruments/*/keisan.rs")] + ["piano"])
     if len(names) != 100:
         raise SystemExit(f"100種類のはずが {len(names)} 種類")
     run(sys.executable, "shared/keisan/plugins.py")
-    published = table("docs/disclosure/I-079/builds.csv")
+    published = heard()
     failed, benches = [], Queue()
     for i in range(2):
         benches.put(ROOT / f"plugins/keisan/_{i}")
@@ -173,7 +178,7 @@ def play(name, place):
     if not np.isfinite(a).all():
         raise SystemExit("有限でない値が出た")
     peak = float(abs(a).max())
-    known = float(table("docs/disclosure/I-079/builds.csv")[name]["host_peak"])
+    known = float(heard()[name]["host_peak"])
     print(json.dumps({"host_peak": round(peak, 4), "difference_db": round(float(20 * np.log10(max(peak, 1e-9) / known)), 3),
                       "same_after_reset": int(np.array_equal(a, b))}))
 

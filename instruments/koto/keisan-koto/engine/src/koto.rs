@@ -82,6 +82,7 @@ struct Voice {
     open: f32,            // 直接音の開き具合。0〜1
     fresh: bool,          // 弾き始めて、まだ柱の速さを読んでいない
     leaving: bool,        // 弦が止まり、残りを消している
+    cut: bool,            // 強制的に止める知らせを受けた
     seed: u32,
     start: u32, // 弾くたびに、ここから少しずつ進める
     on: bool,
@@ -132,7 +133,7 @@ impl Voice {
             },
             rate,
         );
-        let start = u32::from(key) * 7919 + 1;
+        let start = seed(key);
         let curve = std::array::from_fn(|i| {
             let mut press = Press::new(right.min(WHOLE - 0.12), 0.0);
             press.to(DEEP * i as f64 / (DEPTHS - 1) as f64);
@@ -157,6 +158,7 @@ impl Voice {
             open: 0.0,
             fresh: false,
             leaving: false,
+            cut: false,
             seed: start,
             start,
             on: false,
@@ -202,7 +204,7 @@ impl Voice {
         self.seed = self.start;
         self.touch = if self.on { (0.004 * rate) as usize } else { 0 };
         self.fresh |= !self.on;
-        self.leaving = false;
+        (self.leaving, self.cut) = (false, false);
         self.on = true;
         for line in [&mut self.up, &mut self.side, &mut self.left] {
             line.wake();
@@ -213,7 +215,7 @@ impl Voice {
             line.stop();
         }
         self.nail = Nail::default();
-        (self.on, self.leaving, self.open) = (false, false, 0.0);
+        (self.on, self.leaving, self.cut, self.open) = (false, false, false, 0.0);
         (self.tense, self.moved, self.touch) = (0.0, 0.0, 0);
     }
     fn noise(&mut self) -> f32 {
@@ -223,6 +225,11 @@ impl Voice {
             .wrapping_add(1_013_904_223);
         self.seed as i32 as f32 / 2_147_483_648.0
     }
+}
+
+/// 弦ごとの、最初の乱数の種
+fn seed(key: u8) -> u32 {
+    u32::from(key) * 7919 + 1
 }
 
 /// 弾いていない弦。胴の揺れにつられて鳴る
@@ -249,10 +256,14 @@ pub struct Koto {
     count: usize,
     awake: usize, // 最後に弦が鳴ってから、つられた音を計算する残りサンプル
     last: usize,  // 最後に弾いた弦
+    quiet: usize, // 全部を止める途中の残りサンプル
+    more: f32,    // いまの余韻の量で、減り方を標準から増やす割合
     /// 最後に弾いた弦の高さを動かす。半音。−2〜4 に収める
     pub bend: f32,
     pub room: f32,
     pub gain: f32,
+    /// 余韻の長さ。1 が標準。0.05〜2 に収める
+    pub extra: f32,
 }
 impl Default for Koto {
     fn default() -> Koto {
@@ -270,9 +281,12 @@ impl Default for Koto {
             count: 0,
             awake: 0,
             last: 0,
+            quiet: 0,
+            more: 0.0,
             bend: 0.0,
             room: 0.6,
             gain: 1.0,
+            extra: 1.0,
         }
     }
 }
@@ -318,6 +332,57 @@ impl Koto {
         self.after = Some(Body::new(&shape, rate));
         self.hall = Some(Conv::new(&room(rate)));
         self.rate = rate as f32;
+        self.more = 0.0;
+        self.reset();
+    }
+    /// 準備した直後の状態に戻す
+    pub fn reset(&mut self) {
+        self.still();
+        for (key, v) in (KEYS.0..).zip(&mut self.voices) {
+            v.start = seed(key);
+        }
+        self.hall.iter_mut().for_each(Conv::reset);
+        (self.count, self.last, self.bend) = (0, 0, 0.0);
+    }
+    /// 部屋の響きのほかを、すべて止める
+    fn still(&mut self) {
+        self.voices.iter_mut().for_each(Voice::stop);
+        for o in &mut self.open {
+            o.right.stop();
+            o.left.stop();
+            (o.moved, o.fade) = (0.0, 0);
+        }
+        self.near
+            .iter_mut()
+            .chain(&mut self.after)
+            .for_each(Body::reset);
+        self.past.fill(0.0);
+        self.slow = [0.0; 2];
+        (self.awake, self.quiet) = (0, 0);
+    }
+    /// 止める知らせを受けていない弦が、まだ鳴っているか
+    pub fn busy(&self) -> bool {
+        self.voices.iter().any(|v| v.on && !v.cut)
+    }
+    /// 弾いた弦を 1 本、手で押さえるように短い間に止める
+    pub fn cut(&mut self, key: u8) {
+        let at = key.checked_sub(KEYS.0).map(usize::from);
+        if let Some(v) = at.and_then(|i| self.voices.get_mut(i)).filter(|v| v.on) {
+            (v.cut, v.leaving) = (true, true);
+        }
+    }
+    /// 全部の弦と胴を、短い間に止める
+    pub fn hush(&mut self) {
+        (KEYS.0..=KEYS.1).for_each(|key| self.cut(key));
+        self.quiet = (0.3 * self.rate) as usize;
+    }
+    /// いちばん長く残る揺れの減り方 1/s
+    pub fn slowest(&self) -> f64 {
+        self.voices
+            .iter()
+            .flat_map(|v| [&v.up, &v.side, &v.left])
+            .map(|line| line.slowest)
+            .fold(f64::MAX, f64::min)
     }
     pub fn on(&mut self, key: u8, force: f32) {
         let Some(i) = key.checked_sub(KEYS.0).map(usize::from) else {
@@ -329,11 +394,21 @@ impl Koto {
                 v.hand = [v.reach(v.press); 2];
             }
             v.hit(force, self.rate);
-            self.last = i;
+            (self.last, self.quiet) = (i, 0);
         }
     }
     /// 32 サンプルまで
     pub fn next(&mut self, n: usize, out: &mut [[f32; 32]; 2]) {
+        let more = 1.0 / self.extra.clamp(0.05, 2.0) - 1.0;
+        if more != self.more {
+            self.more = more;
+            let voices = self.voices.iter_mut();
+            let open = self.open.iter_mut();
+            voices
+                .flat_map(|v| [&mut v.up, &mut v.side, &mut v.left])
+                .chain(open.flat_map(|o| [&mut o.right, &mut o.left]))
+                .for_each(|line| line.ring(more));
+        }
         let (Some(near), Some(after), Some(hall)) =
             (&mut self.near, &mut self.after, &mut self.hall)
         else {
@@ -349,8 +424,10 @@ impl Koto {
         let bend = self.bend.clamp(BEND.0, BEND.1);
         let reach = self.voices.get(self.last).map_or(0.0, |v| v.reach(bend));
         let fade = (0.016 * self.rate) as usize;
+        let calmer = (-35.0 / self.rate).exp(); // 全部を止めるときの、胴の減り方
         let (ajar, shut) = (1.0 / (0.004 * self.rate), 1.0 / (0.02 * self.rate));
         let mut dry = [[0.0f32; 32]; 2];
+        let mut done = false;
         for t in 0..n {
             if self.voices.iter().any(|v| v.on) {
                 self.awake = (12.0 * self.rate) as usize;
@@ -359,6 +436,13 @@ impl Koto {
             } else {
                 self.awake -= 1;
             }
+            let rest = if self.quiet > 0 {
+                near.fade(calmer);
+                after.fade(calmer);
+                land
+            } else {
+                1.0
+            };
             let (mut end, mut under) = (0.0, [0.0f32; 2]);
             for (i, v) in self.voices.iter_mut().enumerate().filter(|(_, v)| v.on) {
                 // 押し手は 1 本ずつ。次の弦を弾くと、前の弦からは手が離れる
@@ -386,6 +470,8 @@ impl Koto {
                 end += knock;
                 let keep = if v.touch > 0 {
                     v.touch -= 1;
+                    land
+                } else if v.cut {
                     land
                 } else {
                     1.0
@@ -446,8 +532,8 @@ impl Koto {
                     o.left.wake();
                 }
                 o.fade = fade;
-                let (a, ..) = o.right.next(0.0, shake, 0.0, 1.0);
-                let (b, ..) = o.left.next(0.0, shake, 0.0, 1.0);
+                let (a, ..) = o.right.next(0.0, shake, 0.0, rest);
+                let (b, ..) = o.left.next(0.0, shake, 0.0, rest);
                 after.push(&o.weights, a + b);
             }
             let (x, y) = (near.next(), after.next());
@@ -467,11 +553,17 @@ impl Koto {
             dry[0][t] = x[0] + y[0] + straight[0] + around;
             dry[1][t] = x[1] + y[1] + straight[1] - around;
             self.count += 1;
+            if self.quiet > 0 {
+                self.quiet -= 1;
+                if self.quiet == 0 {
+                    (self.awake, done) = (0, true);
+                }
+            }
             if self.count.is_multiple_of(CHECK) {
                 for v in self.voices.iter_mut().filter(|v| v.on && !v.nail.on) {
                     v.up.check();
                     v.side.check();
-                    v.leaving = !v.up.alive && !v.side.alive;
+                    v.leaving = v.cut || (!v.up.alive && !v.side.alive);
                 }
             }
         }
@@ -481,6 +573,9 @@ impl Koto {
             for t in 0..n {
                 out[c][t] = (dry[c][t] + self.room * 0.085 * far[c][t]) * self.gain;
             }
+        }
+        if done {
+            self.still();
         }
     }
 }
@@ -702,5 +797,50 @@ mod tests {
             play(&mut koto, 0.2);
             assert!((koto.voices[usize::from(key - KEYS.0)].press + 1.0).abs() < 0.01);
         }
+    }
+    /// 余韻の量を変えると、減る速さが変わる。標準に戻すと、元の音になる
+    #[test]
+    fn rings_longer_or_shorter() {
+        let left = |extra: f32| {
+            let mut koto = ready();
+            koto.extra = 0.3;
+            koto.next(32, &mut [[0.0; 32]; 2]);
+            koto.extra = extra;
+            koto.on(62, 0.7);
+            play(&mut koto, 1.0);
+            level(&play(&mut koto, 0.4), 293.66)
+        };
+        let (short, usual, long) = (left(0.3), left(1.0), left(2.0));
+        assert!(
+            short < usual - 6.0 && long > usual + 1.0,
+            "{short} {usual} {long}"
+        );
+        let mut koto = ready();
+        koto.on(62, 0.7);
+        play(&mut koto, 1.0);
+        assert_eq!(level(&play(&mut koto, 0.4), 293.66), usual);
+    }
+    /// 止める知らせで、音が跳ばずに短い間に消え、その間に弾いた音は鳴り続ける
+    #[test]
+    fn hushes_without_a_step() {
+        let ring = |cut: bool| {
+            let mut koto = ready();
+            koto.on(62, 0.9);
+            play(&mut koto, 0.2);
+            if cut {
+                koto.hush();
+                assert!(!koto.busy());
+            }
+            (play(&mut koto, 32.0 / 48_000.0), koto)
+        };
+        let ((a, _), (b, mut koto)) = (ring(false), ring(true));
+        let step = (0..4).map(|i| (a[i] - b[i]).abs()).fold(0.0, f32::max);
+        assert!(step < 1.0e-3, "{step}");
+        koto.on(69, 0.7);
+        play(&mut koto, 0.5);
+        assert!(koto.busy() && play(&mut koto, 0.1).iter().any(|x| x.abs() > 1.0e-3));
+        koto.hush();
+        play(&mut koto, 0.31);
+        assert!(play(&mut koto, 0.1).iter().all(|x| *x == 0.0));
     }
 }

@@ -1,5 +1,5 @@
 //! 胴。桐の板と中の空気の振動を足し合わせる。柱で受けた力から、柱の速さと、外に出る音を求める
-use crate::string::{FAINT, LANES};
+use crate::string::{FAINT, LANES, each};
 use grand_engine::keys::chance;
 use std::f64::consts::{PI, TAU};
 
@@ -157,11 +157,17 @@ impl Body {
         self.now.fill(Default::default());
         self.push.fill(Default::default());
     }
+    /// 揺れを keep 倍に弱める
+    pub fn fade(&mut self, keep: f32) {
+        for x in self.now.iter_mut().flatten().flatten() {
+            *x *= keep;
+        }
+    }
     pub fn push(&mut self, weights: &[[f32; LANES]], force: f32) {
-        for (p, w) in self.push.iter_mut().zip(weights) {
-            for i in 0..LANES {
-                p[i] += w[i] * force;
-            }
+        // 1 列に並べて足すと、まとめて計算される
+        let all = self.push.as_flattened_mut().iter_mut();
+        for (p, w) in all.zip(weights.as_flattened()) {
+            *p += w * force;
         }
     }
     /// 柱の速さ m/s
@@ -183,15 +189,16 @@ impl Body {
             .zip(&self.turn)
             .zip(self.out.iter().zip(&mut self.push))
         {
-            for i in 0..LANES {
-                let v = now[0][i] + push[i] * self.step + FAINT;
-                let x = now[1][i];
-                now[0][i] = v * turn[0][i] - x * turn[1][i];
-                now[1][i] = v * turn[1][i] + x * turn[0][i];
-                sum[0][i] += now[0][i] * out[0][i];
-                sum[1][i] += now[0][i] * out[1][i];
-                push[i] = 0.0;
-            }
+            // 1 段ずつ 8 個まとめて計算する。1 つのループに書くと、まとめて計算されない
+            let [c, s] = *turn;
+            let x = now[1];
+            let v = each(|i| now[0][i] + push[i] * self.step + FAINT);
+            let fast = each(|i| v[i] * c[i] - x[i] * s[i]);
+            let far = each(|i| v[i] * s[i] + x[i] * c[i]);
+            *now = [fast, far];
+            sum[0] = each(|i| sum[0][i] + fast[i] * out[0][i]);
+            sum[1] = each(|i| sum[1][i] + fast[i] * out[1][i]);
+            *push = [0.0; LANES];
         }
         sum.map(|s| s.iter().sum())
     }

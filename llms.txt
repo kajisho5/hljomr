@@ -18,6 +18,7 @@ Base URL: https://raw.githubusercontent.com/kajisho5/hljomr/main/
 
 ## How the models work
 
+- [Koto calculated from its dimensions](docs/disclosure/I-083/README.md): strings, movable bridges, wooden body and pressing hand, with measurements and limits
 - [99 instruments without recordings](docs/disclosure/I-077/README.md): plucked, struck, bowed and blown models, equations, measurements and weak instruments
 - [Grand piano without recordings](docs/disclosure/I-076/README.md): felt hammer, coupled strings, soundboard, pedals
 - [Moving instrument diagrams](docs/disclosure/I-079/README.md): plugin windows and builds

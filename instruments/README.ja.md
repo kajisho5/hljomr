@@ -6,7 +6,7 @@
 
 Piano and violin have separate engines. The other 98 instruments now have [playable single-note prototypes](../shared/voices/). Follow the parameter links to inspect each configuration. The design studies describe further work.
 
-ピアノ以外の99種類には、和音も弾ける別のモデルがあり、各フォルダの `keisan.rs` に設定を置いています。仕組み、プラグインの作り方、未確認の点は[I-077](../docs/disclosure/I-077/)にあります。
+ピアノ以外の99種類には、和音も弾ける別のモデルがあり、各フォルダの `keisan.rs` に設定を置いています。仕組み、プラグインの作り方、未確認の点は[I-077](../docs/disclosure/I-077/)にあります。箏だけは、弦・柱・胴の寸法と重さから計算する専用のモデルです（[I-083](../docs/disclosure/I-083/)）。
 
 ## 研究の始め方
 

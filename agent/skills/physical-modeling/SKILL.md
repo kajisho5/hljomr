@@ -41,6 +41,7 @@ numbers and force is 1 to 127.
 | The player | Method in HLJOMR | Read |
 | --- | --- | --- |
 | Plucks a string | Sum of decaying modes with stiffness and coupling (`pluck`) | `shared/keisan/src/modal.rs`, `family.rs` |
+| Plucks a koto | Strings, movable bridges and wooden body from their dimensions and weights, pressing hand, sympathetic strings (`koto`) | `instruments/koto/keisan-koto/engine/src/` |
 | Strikes a bar, bell, skin or cymbal | Sum of decaying modes with a contact time (`strike`) | the same files |
 | Bows, blows or pumps | One period calculated beforehand from the bow, reed, lip or jet, then played with noise and vibrato (`cycle`) | `shared/keisan/src/cycle.rs` |
 | Strikes a piano key | Nonlinear felt hammer, coupled strings, soundboard, pedals | `instruments/piano/keisan-grand/engine/src/` |

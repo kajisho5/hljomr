@@ -4,6 +4,11 @@ use std::f64::consts::{PI, TAU};
 
 pub const LANES: usize = 8;
 type Lane = [f32; LANES];
+/// 8 個分をまとめて作る
+#[inline(always)]
+pub fn each(f: impl Fn(usize) -> f32) -> Lane {
+    std::array::from_fn(f)
+}
 
 /// これより静かなら止める
 const STILL: f32 = 4.0e-7;
@@ -13,6 +18,8 @@ pub const FAINT: f32 = 1.0e-22;
 #[derive(Clone, Default)]
 struct Group {
     turn: [Lane; 2],
+    base: [Lane; 2], // 余韻の量が標準のときの turn
+    loss: Lane,      // 1 サンプルで減る割合（自然対数）
     angle: Lane,
     now: [Lane; 2], // 位置 m、速さ ÷ 角速度 m
     pluck: Lane,    // 爪の力 1 N が、1 サンプルで足す量
@@ -77,6 +84,7 @@ impl Line {
                     let fade = (-loss / rate).exp();
                     g.turn[0][i] = ((w / rate).cos() * fade) as f32;
                     g.turn[1][i] = ((w / rate).sin() * fade) as f32;
+                    g.loss[i] = (loss / rate) as f32;
                     g.angle[i] = (w / rate) as f32;
                     let wide = PI * k * span.width / (2.0 * span.length);
                     let shape =
@@ -92,6 +100,7 @@ impl Line {
                     g.slope[i] = (k * PI / span.length) as f32;
                     g.end[i] = (span.tension * k * PI / span.length * couple) as f32;
                 }
+                g.base = g.turn;
                 g
             })
             .collect();
@@ -107,6 +116,17 @@ impl Line {
             g.still = true;
         });
         self.alive = false;
+    }
+    /// 減り方を、標準の 1 + more 倍にする
+    pub fn ring(&mut self, more: f32) {
+        for g in &mut self.groups {
+            for i in 0..LANES {
+                let fade = (-g.loss[i] * more).exp();
+                for c in 0..2 {
+                    g.turn[c][i] = g.base[c][i] * fade;
+                }
+            }
+        }
     }
     pub fn wake(&mut self) {
         self.groups.iter_mut().for_each(|g| g.still = false);
@@ -142,30 +162,27 @@ impl Line {
         let mut force = [0.0f32; LANES];
         let (mut steep, mut end) = (force, force);
         for g in self.groups.iter_mut().filter(|g| !g.still) {
-            let Group {
-                turn: [c0, s0],
-                angle,
-                now: [q, v],
-                ..
-            } = g;
-            for i in 0..LANES {
-                let (mut c, mut s) = (c0[i], s0[i]);
-                if BENT {
-                    let a = angle[i] * bend;
-                    let b = a * a;
-                    // cos は 4 次まで取る。2 次で止めると、曲げた高い振動ほど早く減る
-                    let (ds, dc) = (a - a * b / 6.0, 1.0 - b / 2.0 + b * b / 24.0);
-                    (c, s) = ((c * dc - s * ds) * keep, (s * dc + c * ds) * keep);
-                }
-                let w = v[i] + pluck * g.pluck[i] + shake * g.shake[i] + FAINT;
-                let x = q[i];
-                q[i] = x * c + w * s;
-                v[i] = w * c - x * s;
-                force[i] += q[i] * g.pull[i];
-                end[i] += q[i] * g.end[i];
-                let t = q[i] * g.slope[i];
-                steep[i] += t * t;
+            // 1 段ずつ 8 個まとめて計算する。1 つのループに書くと、まとめて計算されない
+            let [mut c, mut s] = g.turn;
+            if BENT {
+                let a = each(|i| g.angle[i] * bend);
+                let b = each(|i| a[i] * a[i]);
+                // cos は 4 次まで取る。2 次で止めると、曲げた高い振動ほど早く減る
+                let ds = each(|i| a[i] - a[i] * b[i] / 6.0);
+                let dc = each(|i| 1.0 - b[i] / 2.0 + b[i] * b[i] / 24.0);
+                (c, s) = (
+                    each(|i| (c[i] * dc[i] - s[i] * ds[i]) * keep),
+                    each(|i| (s[i] * dc[i] + c[i] * ds[i]) * keep),
+                );
             }
+            let x = g.now[0];
+            let w = each(|i| g.now[1][i] + pluck * g.pluck[i] + shake * g.shake[i] + FAINT);
+            let q = each(|i| x[i] * c[i] + w[i] * s[i]);
+            g.now = [q, each(|i| w[i] * c[i] - x[i] * s[i])];
+            force = each(|i| force[i] + q[i] * g.pull[i]);
+            end = each(|i| end[i] + q[i] * g.end[i]);
+            let t = each(|i| q[i] * g.slope[i]);
+            steep = each(|i| steep[i] + t[i] * t[i]);
         }
         (force.iter().sum(), steep.iter().sum(), end.iter().sum())
     }

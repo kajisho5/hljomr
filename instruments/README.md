@@ -10,7 +10,7 @@ The piano and violin have their own engines. For the other 98 instruments, use t
 cargo run --release --offline --locked --manifest-path shared/voices/Cargo.toml -- VCL | ffplay -nodisp -autoexit -f f32le -ar 48000 -i -
 ```
 
-Every instrument except the piano also has a playable model with a `keisan.rs` settings file. [Study I-077](../docs/disclosure/I-077/) explains how these are calculated, how to build them as plugins and what is still unverified.
+Every instrument except the piano also has a playable model with a `keisan.rs` settings file. [Study I-077](../docs/disclosure/I-077/) explains how these are calculated, how to build them as plugins and what is still unverified. The koto has its own model, calculated from the dimensions and weights of its parts ([I-083](../docs/disclosure/I-083/)).
 
 Open the [English design index](../docs/disclosure/I-074/) for the research order, prior work and quality checks. In the tables, select a name for the original Japanese plan or **Design** for the English proposal. **Build** opens the instrument’s [implementation plan](../docs/disclosure/I-075/). Each proposal separates measurements from untested ideas.
 

@@ -18,6 +18,8 @@ pub enum Sound {
     Pluck(Pluck),
     Strike(Strike),
     Cycle(Cycle),
+    /// 箏。寸法と計算は instruments/koto/keisan-koto にある
+    Koto,
 }
 
 /// 弾いた弦

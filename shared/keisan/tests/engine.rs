@@ -423,7 +423,14 @@ fn drum_glide_does_not_depend_on_the_rate() {
 /// 知らせた長さのあとには、聞こえる音が残っていない
 #[test]
 fn tail_covers_the_longest_ringing() {
-    for name in ["tam-tam", "vibraphone", "zither", "violin", "hi-hat"] {
+    for name in [
+        "tam-tam",
+        "vibraphone",
+        "zither",
+        "violin",
+        "hi-hat",
+        "koto",
+    ] {
         let i = BANK.iter().position(|(one, _)| *one == name).unwrap();
         for extra in [1.0, 2.0] {
             let mut p = player(i, 44_100.0);
