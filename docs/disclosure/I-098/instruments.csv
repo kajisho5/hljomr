@@ -1,0 +1,42 @@
+instrument,changed,notes,wrong_before,fresh_wrong_before,keys_mostly_wrong_before,higher_note_before,lower_note_before,off_pitch_before,unsteady_before,wrong_after,fresh_wrong_after,keys_mostly_wrong_after,higher_note_after,lower_note_after,off_pitch_after,unsteady_after
+clarinet,yes,2016,47,59,91,3,41,2,38,22,32,,3,15,6,12
+eb-clarinet,no,2016,94,,,3,49,4,77,94,,,3,49,4,77
+bass-clarinet,no,2112,16,,,0,2,2,15,16,,,0,2,2,15
+contrabass-clarinet,no,1872,2,,,0,0,0,2,2,,,0,0,0,2
+soprano-saxophone,yes,1536,84,83,68,38,8,3,50,57,60,,11,8,3,50
+alto-saxophone,no,1536,63,,,25,0,0,39,63,,,25,0,0,39
+tenor-saxophone,no,1536,50,,,30,0,2,18,50,,,30,0,2,18
+baritone-saxophone,no,1584,42,,,13,16,9,27,42,,,13,16,9,27
+oboe,no,1632,33,,,2,9,1,26,33,,,2,9,1,26
+oboe-damore,no,1584,41,,,8,0,4,36,41,,,8,0,4,36
+english-horn,no,1440,40,,,12,3,5,24,40,,,12,3,5,24
+bassoon,no,1968,114,,,57,8,1,61,114,,,57,8,1,61
+contrabassoon,yes,1536,240,253,23 42 43 44,53,96,30,210,129,144,23,38,2,3,99
+hichiriki,no,816,16,,,0,0,0,16,16,,,0,0,0,16
+flute,no,1872,36,,,0,3,6,36,36,,,0,3,6,36
+piccolo,no,1680,88,,,0,28,26,66,88,,,0,28,26,66
+alto-flute,no,1776,44,,,0,3,10,44,44,,,0,3,10,44
+bass-flute,yes,1776,211,211,48 49 50,1,1,46,211,175,175,48 49,1,1,46,175
+recorder,no,1632,10,,,0,0,0,10,10,,,0,0,0,10
+shakuhachi,no,1536,64,,,0,1,8,63,64,,,0,1,8,63
+shinobue,no,1440,22,,,0,4,0,20,22,,,0,4,0,20
+pipe-organ,yes,4080,1170,1032,36 37 38 39 40 44 45 46 110 111 112 113 114 115 116 117 118 119 120,3,40,85,1170,152,168,36 37,0,0,0,152
+trumpet,no,1584,8,,,0,0,0,8,8,,,0,0,0,8
+cornet,no,1488,0,,,0,0,0,0,0,,,0,0,0,0
+flugelhorn,no,1488,6,,,0,0,0,6,6,,,0,0,0,6
+piccolo-trumpet,no,1440,1,,,0,0,0,1,1,,,0,0,0,1
+alto-trombone,no,1680,15,,,0,0,0,15,15,,,0,0,0,15
+trombone,no,1680,1,,,0,0,0,0,1,,,0,0,0,0
+bass-trombone,no,1680,1,,,0,0,0,1,1,,,0,0,0,1
+horn,no,1776,5,,,0,0,0,5,5,,,0,0,0,5
+wagner-tuba,no,1680,0,,,0,0,0,0,0,,,0,0,0,0
+baritone-horn,no,1680,5,,,0,0,0,4,5,,,0,0,0,4
+euphonium,no,1776,17,,,0,0,0,17,17,,,0,0,0,17
+tuba,no,1680,0,,,0,0,0,0,0,,,0,0,0,0
+sousaphone,no,1680,5,,,0,0,0,5,5,,,0,0,0,5
+accordion,no,2544,0,,,0,0,0,0,0,,,0,0,0,0
+bandoneon,no,3264,95,,105,0,54,0,58,95,,105,0,54,0,58
+harmonica,no,1776,0,,,0,0,0,0,0,,,0,0,0,0
+melodica,no,1776,0,,,0,0,0,0,0,,,0,0,0,0
+reed-organ,no,3168,13,,,0,3,0,10,13,,,0,3,0,10
+sho,no,1056,0,,,0,0,0,0,0,,,0,0,0,0

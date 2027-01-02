@@ -1,0 +1,39 @@
+--- a/shared/keisan-wind/src/engine.rs
++++ b/shared/keisan-wind/src/engine.rs
+@@ -1051,7 +1051,7 @@
+     v.swing -= v.swing.floor();
+     let a = 1.0 - (-TAU * 2.5 * step).exp();
+     let r = v.noise() * (1.5 / (2.5 * step)).sqrt() * 0.5;
+-    v.drift += a * (r - v.drift);
++    v.drift += trial("DRIFT", 1.0) * a * (r - v.drift);
+     let ready = ((v.age - 0.25) / 0.4).clamp(0.0, 1.0);
+     let shake = (TAU * v.swing).sin() * set.vibrato * ready;
+     // 耳で聞いた高さのずれを、口の締め方でゆっくり直す
+@@ -1147,7 +1147,7 @@
+     v.start(0, force);
+     // 低い音ほど長く聞く。短いと、すぐ下の共鳴の音と見分けられない
+     let (from, half) = (
+-        (rate * 0.16) as usize,
++        (rate * trial("FROM", 0.16)) as usize,
+         (rate * (9.0 / t.hz).max(0.1)) as usize,
+     );
+     let mut all = Vec::with_capacity(from + 2 * half + 64);
+@@ -1546,8 +1546,8 @@
+     let n = over(rate);
+     let fs = rate * n as f32;
+     let dt = 1.0 / fs;
+-    let e = v.force;
+-    let up = if v.held { mix(m.start, e) } else { m.stop };
++    let e = trial("EVEN", v.force);
++    let up = if v.held { trial("START", mix(m.start, e)) } else { m.stop };
+     let slow = 1.0 - (-2.2 / (up * 0.001 * fs)).exp();
+     let shut = 1.0 - (-2.2 / (m.stop * 0.001 * rate)).exp();
+     let gain = v.part * t.skill.level * 10.0f32.powf(m.reach * (e - 0.6) / 20.0);
+@@ -1736,3 +1736,7 @@
+     let g = now * area;
+     area * 0.5 * ((g * g + 4.0 * d.abs()).sqrt() - g) * d.signum()
+ }
++/// 測定用：環境変数があれば、その数を使う
++fn trial(name: &str, or: f32) -> f32 {
++    std::env::var(name).map_or(or, |x| x.parse().unwrap())
++}

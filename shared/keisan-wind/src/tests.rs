@@ -419,3 +419,18 @@ fn reeds_speak_whatever_the_noise() {
         }
     });
 }
+/// オルガンの風は、弾く強さでも、音の途中でも変わらない。変わると高さがずれ、管が鳴らなくなる
+#[test]
+fn organ_wind_is_steady() {
+    let m = ALL.iter().find(|m| m.name == "pipe-organ").unwrap();
+    for (key, right, all) in Player::new(*m, 48_000.0).hear(0..6, (60, 64)) {
+        assert!(right + 1 >= all.len(), "{key}: {right}/{}", all.len());
+    }
+    let play = |force: f32| {
+        let mut p = Player::new(*m, 48_000.0);
+        p.on(60, force);
+        sound(&mut p, 1.0, 48_000.0, &[32])
+    };
+    let (soft, loud) = (size(&play(0.2)), size(&play(0.95)));
+    assert!((soft / loud - 1.0).abs() < 0.01, "{soft} {loud}");
+}

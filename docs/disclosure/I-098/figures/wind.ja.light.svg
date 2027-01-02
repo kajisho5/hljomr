@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" width="400" height="520" fill="none" color="#111317" style="--alarm:#ed3b17" font-family="Geist,'Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic UI',sans-serif" role="img">
+<title>この研究での、オルガンの鳴らし方</title>
+<style>@keyframes go{to{offset-distance:100%}}.go{offset-rotate:0deg;animation:go linear infinite}@media(prefers-reduced-motion:reduce){.go{display:none}}</style>
+<defs>
+</defs>
+<path d="M36 44V500" stroke="currentColor" stroke-width="6.5"/>
+<path d="M36 412H372A14 14 0 0 0 386 398V284A14 14 0 0 0 372 270H36" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
+<circle cx="36" cy="70" r="7.5" fill="currentColor"/>
+<text x="62" y="75" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">送風機</text>
+<text x="62" y="94" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">どの音でも、風の圧力は同じ</text>
+<circle cx="36" cy="142" r="7.5" fill="currentColor"/>
+<text x="62" y="147" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">鍵</text>
+<text x="62" y="166" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">いつ鳴らすかだけを伝える。弾く強さは使わない</text>
+<circle cx="36" cy="214" r="7.5" fill="currentColor"/>
+<text x="62" y="219" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">弁</text>
+<text x="62" y="238" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">20ミリ秒で開く</text>
+<circle cx="36" cy="286" r="7.5" fill="currentColor"/>
+<text x="62" y="291" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">空気の噴流</text>
+<text x="62" y="310" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">一定の速さ。わずかな雑音はあり、ゆらぎはない</text>
+<circle cx="36" cy="372" r="7.5" fill="currentColor"/>
+<text x="62" y="377" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">3列の管</text>
+<text x="62" y="396" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">鍵の高さと、1オクターブ上、2オクターブ上</text>
+<circle cx="36" cy="452" r="7.5" fill="currentColor"/>
+<text x="62" y="457" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">部屋</text>
+<text x="62" y="476" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">広い部屋の響きを足す</text>
+<text x="372" y="430" font-size="13" font-weight="400" text-anchor="end" fill="currentColor" fill-opacity="0.6">管の空気が、噴流を動かす</text>
+<circle class="go" r="5" fill="currentColor" style="offset-path:path('M36 44V500');animation-duration:6s;animation-delay:-0s"/>
+<circle class="go" r="3.5" fill="currentColor" style="offset-path:path('M36 412H372A14 14 0 0 0 386 398V284A14 14 0 0 0 372 270H36');animation-duration:4s;animation-delay:-0s"/>
+</svg>

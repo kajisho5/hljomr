@@ -1051,7 +1051,10 @@ fn plan(v: &mut Voice, m: &Make, t: &Tube, rate: f32, set: Set) {
     v.swing -= v.swing.floor();
     let a = 1.0 - (-TAU * 2.5 * step).exp();
     let r = v.noise() * (1.5 / (2.5 * step)).sqrt() * 0.5;
-    v.drift += a * (r - v.drift);
+    // 息と高さのゆらぎは人のもの。送風機の風にはない
+    if !m.machine() {
+        v.drift += a * (r - v.drift);
+    }
     let ready = ((v.age - 0.25) / 0.4).clamp(0.0, 1.0);
     let shake = (TAU * v.swing).sin() * set.vibrato * ready;
     // 耳で聞いた高さのずれを、口の締め方でゆっくり直す
@@ -1530,6 +1533,10 @@ impl Make {
             .copied()
             .unwrap_or((key, 1, 0))
     }
+    /// 人の息ではなく、送風機で鳴らすか
+    fn machine(&self) -> bool {
+        matches!(self.shape, Shape::Pipe { .. })
+    }
     /// 計算に使う共鳴の数
     fn count(&self) -> usize {
         match self.shape {
@@ -1546,7 +1553,8 @@ fn run(v: &mut Voice, m: &Make, t: &Tube, rate: f32, out: &mut [f32]) {
     let n = over(rate);
     let fs = rate * n as f32;
     let dt = 1.0 / fs;
-    let e = v.force;
+    // オルガンの風は送風機が一定に保つので、弾く強さでは変わらない
+    let e = if m.machine() { 0.5 } else { v.force };
     let up = if v.held { mix(m.start, e) } else { m.stop };
     let slow = 1.0 - (-2.2 / (up * 0.001 * fs)).exp();
     let shut = 1.0 - (-2.2 / (m.stop * 0.001 * rate)).exp();
