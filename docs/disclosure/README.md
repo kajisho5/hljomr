@@ -6,6 +6,7 @@ How can you check what a model did at a particular point in its development? Eac
 
 | Study | What it contains | Public record |
 | --- | --- | --- |
+| I-100 | [Japanese names of five instruments](I-100/) | [Manifest](I-100.sha256) |
 | I-099 | [Starting and stopping the notes of a wind instrument with the tongue](I-099/) · [Each instrument](I-099/touches.csv) · [Each key](I-099/notes.csv) · [Repeated notes](I-099/repeats.csv) · [Time of the release](I-099/floor.csv) | [Manifest](I-099.sha256) |
 | I-098 | [An organ blown by a steady wind, and where a wind instrument changes register](I-098/) · [Each instrument](I-098/instruments.csv) · [Each key](I-098/notes.csv) · [Each cause](I-098/steps.csv) | [Manifest](I-098.sha256) |
 | I-097 | [Reed notes that stay on the pitch of their key](I-097/) · [Each instrument](I-097/instruments.csv) · [Each key](I-097/notes.csv) · [Noise test](I-097/ramp.csv) | [Manifest](I-097.sha256) |
