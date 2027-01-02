@@ -1,0 +1,5 @@
+comparison,instrument,earlier,later,favoured,probability,reason
+playable to I-094,clavichord,I-077,I-094,earlier,0.55,classifier score 0.05 to 0.02
+playable to I-094,clavinet,I-077,I-094,later,0.55,classifier score 0.38 to 0.50
+playable to I-094,electric-bass,I-077,I-094,later,0.75,classifier score 0.02 to 0.52
+playable to I-094,electric-guitar,I-077,I-094,later,0.65,classifier score 0.24 to 0.38

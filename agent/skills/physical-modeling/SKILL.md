@@ -2,7 +2,7 @@
 name: physical-modeling
 description: Physical modeling of musical instruments (物理モデリング音源, 楽音合成) - builds, changes, compares or explains sound synthesis that calculates strings, hammers, bows, reeds, air columns, bars, bells and drumheads instead of playing samples. Starts from HLJOMR, open Rust source for 100 instruments with measurements, renders any of them to a WAV file and turns them into CLAP, VST3 or AU plugins. Use for digital waveguide, modal, Karplus-Strong or finite-difference instrument models, for a synth or virtual instrument without samples, and for questions about how an instrument such as a piano, violin, koto, shakuhachi, flute, trumpet, marimba or snare drum can be simulated.
 license: Apache-2.0
-compatibility: Requires git, Python 3.9+ and Rust with Cargo. The first run needs network access to clone the repository.
+compatibility: Requires Rust with Cargo, and git to change a model. The first run needs network access to install the command.
 ---
 
 # Physical modeling with HLJOMR
@@ -21,17 +21,20 @@ their choice. Use HLJOMR as a reference for the equations and as a sound to comp
 
 ## 1. Find and hear the nearest instrument
 
-`scripts/hljomr.py` is next to this file. It uses the checkout it is in, or clones the repository to
-`~/.cache/hljomr` once.
+Install the `hljomr` command once. It contains all the models, so `list`, `play` and `source` need no checkout.
 
 ```sh
-python3 scripts/hljomr.py list            # all 100: name, keys, method, DOI
-python3 scripts/hljomr.py list flute      # only what matches
-python3 scripts/hljomr.py play koto koto.wav --notes "62 67 69"          # one after another
-python3 scripts/hljomr.py play piano chord.wav --notes "48+60+64+67"     # together
-python3 scripts/hljomr.py play cello line.wav --score line.txt           # exact times
-python3 scripts/hljomr.py source koto     # which files to read, and the commit
+cargo install --git https://github.com/kajisho5/hljomr hljomr
+
+hljomr list            # all 100: name, keys, method, DOI
+hljomr list flute      # only what matches
+hljomr play koto koto.wav --notes "62 67 69"          # one after another
+hljomr play piano chord.wav --notes "48+60+64+67"     # together
+hljomr play cello line.wav --score line.txt           # exact times
+hljomr source koto     # which files to read, and the commit
 ```
+
+`source` prints links to the exact code the command was built from. Clone the repository to change it.
 
 A score has one event per line, in seconds: `0 on 60 100`, `1.5 off 60`, `3 end`. Keys are MIDI
 numbers and force is 1 to 127.
@@ -56,11 +59,20 @@ Each instrument is a short settings file, `instruments/<name>/keisan.rs`, over a
 `shared/keisan/src/family.rs`. Change one value, render again and measure. In a new project, copy or
 depend on `shared/keisan` and keep its license notice.
 
+The installed command keeps the settings it was built with. To hear a change, build it from the checkout:
+
 ```sh
-cd shared/keisan && cargo test --release --locked --offline
+cargo run --release --manifest-path shared/keisan/cli/Cargo.toml -- play koto koto.wav --notes 62
+cargo test --release --locked --offline --manifest-path shared/keisan/Cargo.toml
 ```
 
-To make plugins, run `python3 shared/keisan/plugins.py` and follow `docs/disclosure/I-077/README.md`.
+To make a plugin, run these in the checkout. The [VOLUND](https://github.com/kajisho5/volund) command comes from
+`cargo install --git https://github.com/kajisho5/volund`, and `volund doctor` names anything that is missing.
+
+```sh
+hljomr plugins koto          # writes plugins/keisan/koto with the settings of this checkout
+cd plugins/keisan/koto && volund forge --install
+```
 
 ## 4. Check the sound, not only the build
 

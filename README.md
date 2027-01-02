@@ -26,24 +26,19 @@ Open [hljomr.seventh-well.com](https://hljomr.seventh-well.com/), choose an inst
 
 ### Render a WAV file
 
-You need Python 3, Git and [Rust](https://rustup.rs/). Start with your speakers turned down.
+You need [Rust](https://rustup.rs/) and nothing else. Start with your speakers turned down.
 
 ```sh
-git clone https://github.com/kajisho5/hljomr.git
-cd hljomr
-play=agent/skills/physical-modeling/scripts/hljomr.py
+cargo install --git https://github.com/kajisho5/hljomr hljomr
 
 # List all 100 instruments and their keys
-python3 $play list
+hljomr list
 
 # One note after another
-python3 $play play koto koto.wav --notes "62 67 69"
+hljomr play koto koto.wav --notes "62 67 69"
 
 # A chord
-python3 $play play piano chord.wav --notes "48+60+64+67"
-
-# Show the files behind a sound
-python3 $play source cello
+hljomr play piano chord.wav --notes "48+60+64+67"
 ```
 
 Notes are MIDI numbers. 60 is middle C. For exact timing, write a score and pass it with `--score`. Each line has a time in seconds, an event, a key and a strength from 1 to 127.
@@ -59,11 +54,21 @@ Notes are MIDI numbers. 60 is middle C. For exact timing, write a score and pass
 Play the same middle C on a flute and on a clarinet.
 
 ```sh
-python3 $play play flute flute.wav --notes 60
-python3 $play play clarinet clarinet.wav --notes 60
+hljomr play flute flute.wav --notes 60
+hljomr play clarinet clarinet.wav --notes 60
 ```
 
 Listen for the breath at the start of the flute note. The clarinet sounds hollow, because its odd harmonics are stronger than the even ones. The earlier [single-note models](shared/voices/) let you make the same comparison with a simulated air jet and reed.
+
+### Change a sound
+
+`hljomr source cello` links to the files behind a sound. To change one, use a copy of the repository. This builds the command again with your change:
+
+```sh
+git clone https://github.com/kajisho5/hljomr.git
+cd hljomr
+cargo run --release --manifest-path shared/keisan/cli/Cargo.toml -- play cello cello.wav --notes 48
+```
 
 ### Build a plugin
 
@@ -72,10 +77,11 @@ Plugins are built with [VOLUND](https://github.com/kajisho5/volund), a plugin fr
 ```sh
 cargo install --git https://github.com/kajisho5/volund
 
-# Write one project per instrument to plugins/keisan
-python3 shared/keisan/plugins.py
+# In your copy of the repository, write a project for the cello
+# Without a name it writes all 99
+hljomr plugins cello
 
-# Build the cello and put it where your DAW looks
+# Build it and put it where your DAW looks
 cd plugins/keisan/cello
 volund forge --install
 ```
@@ -154,7 +160,7 @@ All equations, symbols, working ranges and alternatives are in [I-087](docs/disc
 | Version | Instruments | State |
 | --- | --- | --- |
 | Playable models: [piano](docs/disclosure/I-076/), [99 others](docs/disclosure/I-077/), [koto](docs/disclosure/I-083/) | 100 | The sound of the web page and the plugins |
-| [Contact models](docs/disclosure/I-089/): [piano](instruments/piano/keisan-grand-strike/engine/), [plucked](shared/keisan-pluck/), [bowed](shared/keisan-bow/) | 21 | Experimental. They replace the playable models only after someone has compared them by ear |
+| [Contact models](docs/disclosure/I-089/): [piano](instruments/piano/keisan-grand-strike/engine/), [plucked](shared/keisan-pluck/), [bowed](shared/keisan-bow/), [drums, bars and cymbals](docs/disclosure/I-091/), [winds](docs/disclosure/I-093/), [electric and clavichord strings](docs/disclosure/I-094/) | 99 | Experimental. They replace the playable models only after someone has compared them by ear |
 | [Single-note models](shared/voices/) and [violin](instruments/violin/) | 99 | Earlier work. They simulate feedback inside the instrument, one note at a time |
 | [Piano research engines](README.en.md) | 1 | Earlier work on tone, tuning, microphones and performance |
 
@@ -180,7 +186,7 @@ The project compares its output with published measurements where they exist, an
 
 ### How far can it go without anyone listening?
 
-The contact models have been built and corrected by an AI agent using measurements alone. Nobody has judged them by ear so far. That makes an experiment possible. [I-090](docs/disclosure/I-090/) records in advance which version the measurements favour for 28 pairs. A person can then listen without knowing which is which, and we count how often they agree. The result will show which faults numbers can find and which need an ear. The listening has not been done yet.
+The contact models were built and corrected by an AI agent using measurements alone, before anyone had heard them. That made an experiment possible. [I-090](docs/disclosure/I-090/) records in advance which version the measurements favour for 28 pairs, and later records do the same for other instruments. One person has now listened to 59 pairs without knowing which was which. **The measurements agreed with 17 of the 28 clear choices, no better than their stated confidence.** The ear found faults that the numbers had missed, such as a piano hammer that was too hard. See [I-095](docs/disclosure/I-095/).
 
 ## What is not known yet
 
@@ -222,6 +228,10 @@ The methods are published openly so that anyone can read, use and build on them,
 Good places to start:
 
 - [I-087](docs/disclosure/I-087/): equations for struck, plucked and bowed strings
+- [I-091](docs/disclosure/I-091/): equations for drums, bars, cymbals, steelpan and electric piano
+- [I-093](docs/disclosure/I-093/): equations for reeds, brass, free reeds, flutes and organ
+- [I-095](docs/disclosure/I-095/): a person's answers against the predictions of I-090, I-091 and I-094
+- [I-094](docs/disclosure/I-094/): equations for electric guitar, electric bass, clavinet and clavichord
 - [I-089](docs/disclosure/I-089/): what the measurements found wrong and how it was corrected
 - [I-077](docs/disclosure/I-077/): how 99 instruments share one engine
 - [I-074](docs/disclosure/I-074/) and [I-075](docs/disclosure/I-075/): experimental designs and implementation plans for all 100

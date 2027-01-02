@@ -137,7 +137,7 @@ def build(part, out):
     names = sorted([p.parent.name for p in ROOT.glob("instruments/*/keisan.rs")] + ["piano"])
     if len(names) != 100:
         raise SystemExit(f"100種類のはずが {len(names)} 種類")
-    run(sys.executable, "shared/keisan/plugins.py")
+    run("cargo", "run", "--release", "--locked", "--manifest-path", "shared/keisan/cli/Cargo.toml", "--", "plugins")
     published = heard()
     failed, benches = [], Queue()
     for i in range(2):

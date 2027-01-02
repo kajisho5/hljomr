@@ -1,0 +1,11 @@
+pair,instrument,compared,answer,candidates,remark
+piano-lab,piano,six settings,softer hammer,"earlier model (I-076) | later model (I-089) | softer hammer (hard 2.5 instead of 8) | louder knock of key and soundboard (x3.5) | room at one quarter | faster decay of high partials (x2.5, bridge leak 0.7)",
+room-classical-guitar,classical-guitar,I-089 with two room levels,no difference,room 1 | room 0.25,terrible
+room-violin,violin,I-089 with two room levels,room 1,room 1 | room 0.25,
+room-harpsichord,harpsichord,I-089 with two room levels,none,room 1 | room 0.25,cannot tell
+room-banjo,banjo,I-089 with two room levels,none,room 1 | room 0.25,does not know the instrument
+fix-bass-drum,bass-drum,I-077 and a changed I-091,changed,"I-077 | I-091 with hard 5.0e7, power 1.5, size 0.012, spot 0.12, loss (40.0, 0.07)",close but not there
+fix-orchestral-bass-drum,orchestral-bass-drum,I-077 and a changed I-091,none,"I-077 | I-091 with hard 8.0e6, size 0.012",does not know the instrument
+fix-snare-drum,snare-drum,I-077 and a changed I-091,changed,"I-077 | I-091 with below 4.0, loss (22.0, 0.06), snare wire mass 0.0022 and pull 420 + 110 j",
+fix-taiko,taiko,I-077 and a changed I-091,changed,"I-077 | I-091 with hard 1.0e8, size 0.005, spot 0.2, shine 1.0",
+fix-tam-tam,tam-tam,I-077 and a changed I-091,changed,"I-077 | I-091 with hard 3.0e7, size 0.006, warp 16.0",sounds like a gong

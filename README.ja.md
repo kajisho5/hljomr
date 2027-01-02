@@ -26,24 +26,19 @@ HLJOMRは、弾いている間に楽器の音を計算します。フェルト�
 
 ### WAVファイルに書き出す
 
-Python 3、Git、[Rust](https://rustup.rs/)が必要です。最初はスピーカーの音量を下げてください。
+必要なのは[Rust](https://rustup.rs/)だけです。最初はスピーカーの音量を下げてください。
 
 ```sh
-git clone https://github.com/kajisho5/hljomr.git
-cd hljomr
-play=agent/skills/physical-modeling/scripts/hljomr.py
+cargo install --git https://github.com/kajisho5/hljomr hljomr
 
 # 100種類の楽器と音域
-python3 $play list
+hljomr list
 
 # 1音ずつ順に
-python3 $play play koto koto.wav --notes "62 67 69"
+hljomr play koto koto.wav --notes "62 67 69"
 
 # 和音
-python3 $play play piano chord.wav --notes "48+60+64+67"
-
-# その音を作っているファイル
-python3 $play source cello
+hljomr play piano chord.wav --notes "48+60+64+67"
 ```
 
 音の高さはMIDI番号で、60が中央のドです。タイミングを細かく決めるときは、演奏データを書いて `--score` で渡します。1行に、秒・動作・音の高さ・強さ（1〜127）を並べます。
@@ -59,11 +54,21 @@ python3 $play source cello
 同じ中央のドを、フルートとクラリネットで鳴らしてみてください。
 
 ```sh
-python3 $play play flute flute.wav --notes 60
-python3 $play play clarinet clarinet.wav --notes 60
+hljomr play flute flute.wav --notes 60
+hljomr play clarinet clarinet.wav --notes 60
 ```
 
 フルートは、音の始まりに息の音が聞こえます。クラリネットは、奇数番目の倍音が偶数番目より強いので、中がうつろな響きになります。以前の[単音モデル](shared/voices/README.ja.md)でも、空気の流れとリードを計算した音で同じ比較ができます。
+
+### 音を変える
+
+`hljomr source cello` で、その音を作っているファイルが分かります。変えるときは、リポジトリのコピーを使います。次のコマンドは、変更を入れてビルドし直してから鳴らします。
+
+```sh
+git clone https://github.com/kajisho5/hljomr.git
+cd hljomr
+cargo run --release --manifest-path shared/keisan/cli/Cargo.toml -- play cello cello.wav --notes 48
+```
 
 ### プラグインをビルドする
 
@@ -72,10 +77,11 @@ python3 $play play clarinet clarinet.wav --notes 60
 ```sh
 cargo install --git https://github.com/kajisho5/volund
 
-# 楽器ごとのプロジェクトを plugins/keisan に書き出す
-python3 shared/keisan/plugins.py
+# リポジトリのコピーの中で、チェロのプロジェクトを書き出す
+# 名前を付けなければ99種類すべて
+hljomr plugins cello
 
-# チェロをビルドして、DAWが読み込む場所に置く
+# ビルドして、DAWが読み込む場所に置く
 cd plugins/keisan/cello
 volund forge --install
 ```
@@ -154,7 +160,7 @@ F = \max\left(0,\; K\left[\delta^{\,p} + \tau_f\,\frac{d(\delta^{\,p})}{dt}\righ
 | バージョン | 楽器の数 | 状態 |
 | --- | --- | --- |
 | 弾けるモデル：[ピアノ](docs/disclosure/I-076/)、[ほかの99種類](docs/disclosure/I-077/)、[箏](docs/disclosure/I-083/) | 100 | Webページとプラグインで鳴る音 |
-| [接触から計算するモデル](docs/disclosure/I-089/README.ja.md)：[ピアノ](instruments/piano/keisan-grand-strike/engine/)、[はじく弦](shared/keisan-pluck/)、[弓](shared/keisan-bow/) | 21 | 実験中。人が聴き比べて選んだ後にだけ、上のモデルと入れ替える |
+| [接触から計算するモデル](docs/disclosure/I-089/README.ja.md)：[ピアノ](instruments/piano/keisan-grand-strike/engine/)、[はじく弦](shared/keisan-pluck/)、[弓](shared/keisan-bow/)、[太鼓・鍵盤打楽器・シンバルなど](docs/disclosure/I-091/README.ja.md)、[管楽器](docs/disclosure/I-093/README.ja.md)、[エレキギターなど](docs/disclosure/I-094/README.ja.md) | 99 | 実験中。人が聴き比べて選んだ後にだけ、上のモデルと入れ替える |
 | [単音モデル](shared/voices/README.ja.md)と[バイオリン](instruments/violin/README.ja.md) | 99 | 以前の研究。楽器の中の相互作用を、1音ずつ計算する |
 | [ピアノの研究用エンジン](docs/PIANO-NOTES.ja.md) | 1 | 以前の研究。音色、調律、マイク、処理時間を扱う |
 
@@ -180,7 +186,7 @@ cargo run --release --locked --manifest-path shared/keisan-bow/Cargo.toml -- cel
 
 ### 人が聴かずに、どこまで詰められるか
 
-接触から計算するモデルは、AIエージェントが測定値だけを頼りに作り、直してきました。まだ誰も耳で判定していません。そこで実験ができます。[I-090](docs/disclosure/I-090/README.ja.md)では、28組について、測定値がどちらのバージョンを良いと言うかを先に記録しました。後で、人がどちらか知らずに聴き、何回一致したかを数えます。数値で見つかる欠点と、耳が必要な欠点の境目が分かるはずです。聴く作業はまだ行っていません。
+接触から計算するモデルは、誰も聴かないうちに、AIエージェントが測定値だけを頼りに作り、直してきました。そこで実験をしました。[I-090](docs/disclosure/I-090/README.ja.md)では、28組について、測定値がどちらのバージョンを良いと言うかを先に記録し、ほかの楽器でも同じことをしました。その後、1人が59組を、どちらか知らずに聴きました。**はっきり選ばれた28組のうち、測定値の予想と一致したのは17組で、書いておいた自信の程度と変わりませんでした。** ピアノのハンマーが硬すぎることなど、数値では見つからなかった欠点を耳が見つけました。結果は[I-095](docs/disclosure/I-095/README.ja.md)にあります。
 
 ## まだ分かっていないこと
 
@@ -222,6 +228,10 @@ cd shared/keisan && cargo test --release --locked
 読み始めるなら：
 
 - [I-087](docs/disclosure/I-087/README.ja.md)：叩く弦・はじく弦・弓の弦の式
+- [I-091](docs/disclosure/I-091/README.ja.md)：太鼓、棒、シンバル、スチールパン、エレクトリックピアノの式
+- [I-093](docs/disclosure/I-093/README.ja.md)：リード、金管、自由リード、笛、オルガンの式
+- [I-095](docs/disclosure/I-095/README.ja.md)：I-090・I-091・I-094の予想と、人が聴いた答え
+- [I-094](docs/disclosure/I-094/README.ja.md)：エレキギター、エレキベース、クラヴィネット、クラヴィコードの式
 - [I-089](docs/disclosure/I-089/README.ja.md)：測定で見つかった間違いと、その直し方
 - [I-077](docs/disclosure/I-077/)：99種類が1つのエンジンを使うしくみ
 - [I-074](docs/disclosure/I-074/)と[I-075](docs/disclosure/I-075/)：全100種類の実験的な設計と実装計画

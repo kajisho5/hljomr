@@ -96,6 +96,9 @@ jobs:
       - run: cargo fmt --check
       - name: Test the 99 calculated instruments from I-077
         run: cargo test --release --locked --offline
+      - run: cargo fmt --check --manifest-path cli/Cargo.toml
+      - name: Test the hljomr command from I-092
+        run: cargo test --release --locked --offline --manifest-path cli/Cargo.toml
       - run: cargo fmt --check --manifest-path window/Cargo.toml
       - name: Check that the pictures come from their source
         run: node window/draw.js && git diff --exit-code -- window/pictures
@@ -113,13 +116,16 @@ jobs:
         crate:
           - shared/keisan-pluck
           - shared/keisan-bow
+          - shared/keisan-strike
+          - shared/keisan-wind
+          - shared/keisan-wire
           - instruments/piano/keisan-grand-strike/engine
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
       - run: cargo fmt --check --manifest-path ${{ matrix.crate }}/Cargo.toml
-      - name: Test the prototypes from I-086
+      - name: Test the prototypes from I-086, I-091, I-093 and I-094
         run: cargo test --release --locked --offline --manifest-path ${{ matrix.crate }}/Cargo.toml
   voices:
     runs-on: ubuntu-latest

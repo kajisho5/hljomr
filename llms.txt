@@ -12,13 +12,17 @@ Base URL: https://raw.githubusercontent.com/kajisho5/hljomr/main/
 ## Start here
 
 - [Agent skill: physical modeling](agent/skills/physical-modeling/SKILL.md): choose a method, hear the nearest instrument, change it and check it
-- [Script](agent/skills/physical-modeling/scripts/hljomr.py): list, play and locate the models. Python standard library only
+- [Command `hljomr`](shared/keisan/cli/src/main.rs): list, play and locate the models and write plugin projects. Install it with `cargo install --git https://github.com/kajisho5/hljomr hljomr`. Needs only Rust
 - [Instrument catalog](instruments/README.md): all 100 instruments and their folders
 - [Play them in a browser](https://hljomr.seventh-well.com/): the same sound code compiled to WebAssembly
 
 ## How the models work
 
 - [Koto calculated from its dimensions](docs/disclosure/I-083/README.md): strings, movable bridges, wooden body and pressing hand, with measurements and limits
+- [Wind instruments from their bore](docs/disclosure/I-093/README.md): reeds, lips, free reeds and jets coupled to the resonances of the tube, steepening in brass, learning to play each key
+- [First listening](docs/disclosure/I-095/README.md): one person compared two versions of 58 instruments; the measurements and the classifier predicted the answers poorly
+- [Strings with a magnet or a soundboard](docs/disclosure/I-094/README.md): electric guitar, electric bass, clavinet and clavichord; flux that depends on the distance, held strings, distortion with less aliasing
+- [Struck instruments from their dimensions](docs/disclosure/I-091/README.md): drums, bars, cymbals, steelpan and electric piano; contact force solved at the middle of the step, air load, shell air, plate stretch, with equations, limits and other ways to build them
 - [Predictions before listening](docs/disclosure/I-090/README.md): which version of 28 pairs the measurements favour, and how to test it with listeners
 - [Checks of the contact models against published measurements](docs/disclosure/I-089/README.md): level of every key, piano decay and brightness, regular bowing, with the corrections and what did not improve
 - [Paper on contact models for struck, plucked and bowed strings](docs/disclosure/I-088/README.md): formulation, parameter sensitivity, limitations and references in article form
@@ -39,6 +43,5 @@ Base URL: https://raw.githubusercontent.com/kajisho5/hljomr/main/
 
 ## Optional
 
-- [Plugin projects](shared/keisan/plugins.py): writes one plugin project per instrument
 - [Piano research notes](README.en.md): how earlier piano models changed
 - [Overview in Japanese](README.ja.md): the same text as the English README

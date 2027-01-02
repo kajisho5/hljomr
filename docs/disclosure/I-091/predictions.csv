@@ -1,0 +1,34 @@
+comparison,instrument,earlier,later,favoured,probability,reason
+playable to I-091,bass-drum,I-077,I-091,later,0.50,classifier scores both near zero
+playable to I-091,bongos,I-077,I-091,later,0.60,classifier score 0.09 to 0.11
+playable to I-091,castanets,I-077,I-091,later,0.80,classifier score 0.05 to 0.41
+playable to I-091,celesta,I-077,I-091,later,0.65,classifier score 0.15 to 0.26
+playable to I-091,conga,I-077,I-091,later,0.65,classifier score 0.30 to 0.42
+playable to I-091,crash-cymbal,I-077,I-091,later,0.65,classifier score 0.00 to 0.10
+playable to I-091,cymbals,I-077,I-091,later,0.65,classifier score 0.04 to 0.13
+playable to I-091,djembe,I-077,I-091,later,0.80,classifier score 0.07 to 0.52
+playable to I-091,electric-piano,I-077,I-091,later,0.70,classifier score 0.53 to 0.80
+playable to I-091,floor-tom,I-077,I-091,later,0.70,classifier score 0.03 to 0.23
+playable to I-091,frame-drum,I-077,I-091,later,0.50,nearly equal classifier score
+playable to I-091,glockenspiel,I-077,I-091,earlier,0.70,classifier score 0.71 to 0.43
+playable to I-091,handpan,I-077,I-091,later,0.50,no evidence either way; the classifier recognises neither
+playable to I-091,hi-hat,I-077,I-091,later,0.60,classifier score 0.02 to 0.05
+playable to I-091,marimba,I-077,I-091,later,0.80,classifier score 0.03 to 0.48
+playable to I-091,orchestral-bass-drum,I-077,I-091,earlier,0.60,classifier score 0.05 to 0.03
+playable to I-091,ride-cymbal,I-077,I-091,later,0.60,classifier score 0.00 to 0.05
+playable to I-091,rototom,I-077,I-091,earlier,0.60,classifier score 0.21 to 0.15
+playable to I-091,snare-drum,I-077,I-091,later,0.70,classifier score 0.20 to 0.45
+playable to I-091,steelpan,I-077,I-091,later,0.50,no evidence either way; the classifier recognises neither
+playable to I-091,tabla,I-077,I-091,later,0.55,small change in classifier score; loaded skin calculated
+playable to I-091,taiko,I-077,I-091,later,0.50,classifier scores both near zero; air between two heavy skins is calculated
+playable to I-091,talking-drum,I-077,I-091,later,0.60,classifier score 0.28 to 0.34; pitch falls after a strong blow
+playable to I-091,tam-tam,I-077,I-091,later,0.80,classifier score 0.00 to 0.76
+playable to I-091,tambourine,I-077,I-091,later,0.60,classifier score 0.03 to 0.09; jingles move as separate bodies
+playable to I-091,timpani,I-077,I-091,later,0.80,classifier score 0.13 to 0.78
+playable to I-091,tom-tom,I-077,I-091,later,0.50,classifier slightly prefers the earlier version; air between two skins is calculated
+playable to I-091,triangle,I-077,I-091,later,0.55,equal classifier score; overtones from a bent bar
+playable to I-091,tsuzumi,I-077,I-091,later,0.50,classifier scores both near zero
+playable to I-091,tubular-bells,I-077,I-091,later,0.55,small change in classifier score; overtones from a free tube
+playable to I-091,vibraphone,I-077,I-091,earlier,0.70,classifier score 0.54 to 0.33
+playable to I-091,wood-block,I-077,I-091,later,0.60,classifier score 0.06 to 0.08
+playable to I-091,xylophone,I-077,I-091,later,0.60,classifier score 0.11 to 0.18

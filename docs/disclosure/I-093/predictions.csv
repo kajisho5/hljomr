@@ -1,0 +1,42 @@
+comparison,instrument,earlier,later,favoured,probability,reason
+playable to I-093,accordion,I-077,I-093,earlier,0.51,classifier score 0.02 to 0.00
+playable to I-093,alto-flute,I-077,I-093,later,0.51,classifier score 0.71 to 0.76
+playable to I-093,alto-saxophone,I-077,I-093,earlier,0.59,classifier score 0.54 to 0.25
+playable to I-093,alto-trombone,I-077,I-093,later,0.59,classifier score 0.08 to 0.40
+playable to I-093,bandoneon,I-077,I-093,earlier,0.66,classifier score 0.66 to 0.12
+playable to I-093,baritone-horn,I-077,I-093,later,0.60,classifier score 0.36 to 0.69
+playable to I-093,baritone-saxophone,I-077,I-093,earlier,0.58,classifier score 0.37 to 0.10
+playable to I-093,bass-clarinet,I-077,I-093,earlier,0.56,classifier score 0.26 to 0.07
+playable to I-093,bass-flute,I-077,I-093,later,0.62,classifier score 0.19 to 0.60
+playable to I-093,bass-trombone,I-077,I-093,later,0.53,classifier score 0.33 to 0.41
+playable to I-093,bassoon,I-077,I-093,later,0.50,classifier scores nearly equal (0.10 and 0.08)
+playable to I-093,clarinet,I-077,I-093,earlier,0.59,classifier score 0.41 to 0.11
+playable to I-093,contrabass-clarinet,I-077,I-093,later,0.50,classifier scores nearly equal (0.01 and 0.00)
+playable to I-093,contrabassoon,I-077,I-093,later,0.50,classifier scores nearly equal (0.00 and 0.00)
+playable to I-093,cornet,I-077,I-093,earlier,0.51,classifier score 0.61 to 0.56
+playable to I-093,eb-clarinet,I-077,I-093,earlier,0.62,classifier score 0.41 to 0.01
+playable to I-093,english-horn,I-077,I-093,earlier,0.56,classifier score 0.43 to 0.23
+playable to I-093,euphonium,I-077,I-093,earlier,0.61,classifier score 0.40 to 0.02
+playable to I-093,flugelhorn,I-077,I-093,later,0.53,classifier score 0.20 to 0.30
+playable to I-093,flute,I-077,I-093,earlier,0.52,classifier score 0.86 to 0.81
+playable to I-093,harmonica,I-077,I-093,later,0.69,classifier score 0.02 to 0.64
+playable to I-093,hichiriki,I-077,I-093,later,0.60,classifier score 0.23 to 0.56
+playable to I-093,horn,I-077,I-093,earlier,0.65,classifier score 0.57 to 0.08
+playable to I-093,melodica,I-077,I-093,earlier,0.56,classifier score 0.80 to 0.61
+playable to I-093,oboe,I-077,I-093,earlier,0.57,classifier score 0.34 to 0.12
+playable to I-093,oboe-damore,I-077,I-093,earlier,0.63,classifier score 0.47 to 0.05
+playable to I-093,piccolo,I-077,I-093,later,0.59,classifier score 0.43 to 0.72
+playable to I-093,piccolo-trumpet,I-077,I-093,later,0.53,classifier score 0.09 to 0.20
+playable to I-093,pipe-organ,I-077,I-093,earlier,0.70,classifier score 0.77 to 0.02
+playable to I-093,recorder,I-077,I-093,later,0.53,classifier score 0.21 to 0.31
+playable to I-093,reed-organ,I-077,I-093,later,0.63,classifier score 0.20 to 0.62
+playable to I-093,shakuhachi,I-077,I-093,later,0.53,classifier score 0.84 to 0.93
+playable to I-093,shinobue,I-077,I-093,later,0.52,classifier score 0.81 to 0.88
+playable to I-093,sho,I-077,I-093,earlier,0.68,classifier score 0.63 to 0.03
+playable to I-093,soprano-saxophone,I-077,I-093,later,0.55,classifier score 0.19 to 0.37
+playable to I-093,sousaphone,I-077,I-093,earlier,0.51,classifier score 0.20 to 0.16
+playable to I-093,tenor-saxophone,I-077,I-093,later,0.59,classifier score 0.56 to 0.87
+playable to I-093,trombone,I-077,I-093,later,0.63,classifier score 0.17 to 0.60
+playable to I-093,trumpet,I-077,I-093,later,0.57,classifier score 0.35 to 0.58
+playable to I-093,tuba,I-077,I-093,earlier,0.57,classifier score 0.37 to 0.14
+playable to I-093,wagner-tuba,I-077,I-093,later,0.52,classifier score 0.42 to 0.50
