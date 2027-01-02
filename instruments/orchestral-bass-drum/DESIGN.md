@@ -1,4 +1,4 @@
-# コンサートバスドラム / Concert bass drum
+# コンサートバスドラム（グランカッサ） / Concert bass drum
 
 [楽器一覧](../) · 太鼓・膜鳴楽器 / Drums and membranes · `EXP-OBD` · 単音試作 / Single-note prototype
 

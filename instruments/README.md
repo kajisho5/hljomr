@@ -31,7 +31,7 @@ Open the [English design index](../docs/disclosure/I-074/) for the research orde
 |---|---|---|
 | [Concert harp / ハープ](harp/DESIGN.md) | HRP | [Design](harp/DESIGN.en.md) · [Build](harp/IMPLEMENTATION.md) · [Parameters](harp/voice.rs) |
 | [Classical guitar / クラシックギター](classical-guitar/DESIGN.md) | CGT | [Design](classical-guitar/DESIGN.en.md) · [Build](classical-guitar/IMPLEMENTATION.md) · [Parameters](classical-guitar/voice.rs) |
-| [Steel-string acoustic guitar / スチール弦アコースティックギター](acoustic-guitar/DESIGN.md) | AGT | [Design](acoustic-guitar/DESIGN.en.md) · [Build](acoustic-guitar/IMPLEMENTATION.md) · [Parameters](acoustic-guitar/voice.rs) |
+| [Steel-string acoustic guitar / アコースティックギター](acoustic-guitar/DESIGN.md) | AGT | [Design](acoustic-guitar/DESIGN.en.md) · [Build](acoustic-guitar/IMPLEMENTATION.md) · [Parameters](acoustic-guitar/voice.rs) |
 | [Electric guitar / エレキギター](electric-guitar/DESIGN.md) | EGT | [Design](electric-guitar/DESIGN.en.md) · [Build](electric-guitar/IMPLEMENTATION.md) · [Parameters](electric-guitar/voice.rs) |
 | [Electric bass / エレキベース](electric-bass/DESIGN.md) | EBS | [Design](electric-bass/DESIGN.en.md) · [Build](electric-bass/IMPLEMENTATION.md) · [Parameters](electric-bass/voice.rs) |
 | [Ukulele / ウクレレ](ukulele/DESIGN.md) | UKE | [Design](ukulele/DESIGN.en.md) · [Build](ukulele/IMPLEMENTATION.md) · [Parameters](ukulele/voice.rs) |
@@ -56,7 +56,7 @@ Open the [English design index](../docs/disclosure/I-074/) for the research orde
 | [Oboe d’amore / オーボエ・ダモーレ](oboe-damore/DESIGN.md) | ODA | [Design](oboe-damore/DESIGN.en.md) · [Build](oboe-damore/IMPLEMENTATION.md) · [Parameters](oboe-damore/voice.rs) |
 | [English horn / イングリッシュホルン](english-horn/DESIGN.md) | EHN | [Design](english-horn/DESIGN.en.md) · [Build](english-horn/IMPLEMENTATION.md) · [Parameters](english-horn/voice.rs) |
 | [Clarinet / クラリネット](clarinet/DESIGN.md) | CLR | [Design](clarinet/DESIGN.en.md) · [Build](clarinet/IMPLEMENTATION.md) · [Parameters](clarinet/voice.rs) |
-| [E-flat clarinet / 小クラリネット（E♭）](eb-clarinet/DESIGN.md) | ECL | [Design](eb-clarinet/DESIGN.en.md) · [Build](eb-clarinet/IMPLEMENTATION.md) · [Parameters](eb-clarinet/voice.rs) |
+| [E-flat clarinet / E♭クラリネット（エスクラ）](eb-clarinet/DESIGN.md) | ECL | [Design](eb-clarinet/DESIGN.en.md) · [Build](eb-clarinet/IMPLEMENTATION.md) · [Parameters](eb-clarinet/voice.rs) |
 | [Bass clarinet / バスクラリネット](bass-clarinet/DESIGN.md) | BCL | [Design](bass-clarinet/DESIGN.en.md) · [Build](bass-clarinet/IMPLEMENTATION.md) · [Parameters](bass-clarinet/voice.rs) |
 | [Contrabass clarinet / コントラバスクラリネット](contrabass-clarinet/DESIGN.md) | CCL | [Design](contrabass-clarinet/DESIGN.en.md) · [Build](contrabass-clarinet/IMPLEMENTATION.md) · [Parameters](contrabass-clarinet/voice.rs) |
 | [Bassoon / ファゴット](bassoon/DESIGN.md) | BSN | [Design](bassoon/DESIGN.en.md) · [Build](bassoon/IMPLEMENTATION.md) · [Parameters](bassoon/voice.rs) |
@@ -118,7 +118,7 @@ Open the [English design index](../docs/disclosure/I-074/) for the research orde
 
 | Instrument | ID | Model |
 |---|---|---|
-| [Concert bass drum / コンサートバスドラム](orchestral-bass-drum/DESIGN.md) | OBD | [Design](orchestral-bass-drum/DESIGN.en.md) · [Build](orchestral-bass-drum/IMPLEMENTATION.md) · [Parameters](orchestral-bass-drum/voice.rs) |
+| [Concert bass drum / コンサートバスドラム（グランカッサ）](orchestral-bass-drum/DESIGN.md) | OBD | [Design](orchestral-bass-drum/DESIGN.en.md) · [Build](orchestral-bass-drum/IMPLEMENTATION.md) · [Parameters](orchestral-bass-drum/voice.rs) |
 | [Kick drum / キックドラム](bass-drum/DESIGN.md) | KCK | [Design](bass-drum/DESIGN.en.md) · [Build](bass-drum/IMPLEMENTATION.md) · [Parameters](bass-drum/voice.rs) |
 | [Snare drum / スネアドラム](snare-drum/DESIGN.md) | SNR | [Design](snare-drum/DESIGN.en.md) · [Build](snare-drum/IMPLEMENTATION.md) · [Parameters](snare-drum/voice.rs) |
 | [Tom-tom / タムタム（ドラム）](tom-tom/DESIGN.md) | TOM | [Design](tom-tom/DESIGN.en.md) · [Build](tom-tom/IMPLEMENTATION.md) · [Parameters](tom-tom/voice.rs) |
@@ -136,11 +136,11 @@ Open the [English design index](../docs/disclosure/I-074/) for the research orde
 
 | Instrument | ID | Model |
 |---|---|---|
-| [Clash cymbals / 合わせシンバル](cymbals/DESIGN.md) | CYM | [Design](cymbals/DESIGN.en.md) · [Build](cymbals/IMPLEMENTATION.md) · [Parameters](cymbals/voice.rs) |
+| [Clash cymbals / ハンドシンバル](cymbals/DESIGN.md) | CYM | [Design](cymbals/DESIGN.en.md) · [Build](cymbals/IMPLEMENTATION.md) · [Parameters](cymbals/voice.rs) |
 | [Crash cymbal / クラッシュシンバル](crash-cymbal/DESIGN.md) | CRC | [Design](crash-cymbal/DESIGN.en.md) · [Build](crash-cymbal/IMPLEMENTATION.md) · [Parameters](crash-cymbal/voice.rs) |
 | [Ride cymbal / ライドシンバル](ride-cymbal/DESIGN.md) | RDC | [Design](ride-cymbal/DESIGN.en.md) · [Build](ride-cymbal/IMPLEMENTATION.md) · [Parameters](ride-cymbal/voice.rs) |
 | [Hi-hat / ハイハット](hi-hat/DESIGN.md) | HHT | [Design](hi-hat/DESIGN.en.md) · [Build](hi-hat/IMPLEMENTATION.md) · [Parameters](hi-hat/voice.rs) |
-| [Tam-tam / タムタム（銅鑼）](tam-tam/DESIGN.md) | TTM | [Design](tam-tam/DESIGN.en.md) · [Build](tam-tam/IMPLEMENTATION.md) · [Parameters](tam-tam/voice.rs) |
+| [Tam-tam / 銅鑼（タムタム）](tam-tam/DESIGN.md) | TTM | [Design](tam-tam/DESIGN.en.md) · [Build](tam-tam/IMPLEMENTATION.md) · [Parameters](tam-tam/voice.rs) |
 | [Triangle / トライアングル](triangle/DESIGN.md) | TRI | [Design](triangle/DESIGN.en.md) · [Build](triangle/IMPLEMENTATION.md) · [Parameters](triangle/voice.rs) |
 | [Castanets / カスタネット](castanets/DESIGN.md) | CST | [Design](castanets/DESIGN.en.md) · [Build](castanets/IMPLEMENTATION.md) · [Parameters](castanets/voice.rs) |
 | [Wood block / ウッドブロック](wood-block/DESIGN.md) | WBL | [Design](wood-block/DESIGN.en.md) · [Build](wood-block/IMPLEMENTATION.md) · [Parameters](wood-block/voice.rs) |

@@ -19,5 +19,5 @@ Two guitarists play separate parts. The drums and cymbals belong to one player.
 ## Optional instruments and doublings
 
 - [Electric piano / エレクトリックピアノ](../../instruments/electric-piano/DESIGN.md)
-- [Steel-string acoustic guitar / スチール弦アコースティックギター](../../instruments/acoustic-guitar/DESIGN.md)
+- [Steel-string acoustic guitar / アコースティックギター](../../instruments/acoustic-guitar/DESIGN.md)
 - [Piano / ピアノ](../../instruments/piano/PLAN.md)

@@ -1,4 +1,4 @@
-# 小クラリネット（E♭） / E-flat clarinet
+# E♭クラリネット（エスクラ） / E-flat clarinet
 
 [楽器一覧](../) · 木管楽器 / Woodwinds · `EXP-ECL` · 単音試作 / Single-note prototype
 

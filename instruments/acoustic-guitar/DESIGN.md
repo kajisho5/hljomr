@@ -1,4 +1,4 @@
-# スチール弦アコースティックギター / Steel-string acoustic guitar
+# アコースティックギター / Steel-string acoustic guitar
 
 [楽器一覧](../) · 撥弦楽器・ギター / Plucked strings and guitars · `EXP-AGT` · 単音試作 / Single-note prototype
 

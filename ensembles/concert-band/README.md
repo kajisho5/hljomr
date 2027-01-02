@@ -22,12 +22,12 @@ Several players can share a part. The exact lineup depends on the piece.
 - [Tuba / チューバ](../../instruments/tuba/DESIGN.md)
 - [Timpani / ティンパニ](../../instruments/timpani/DESIGN.md)
 - [Snare drum / スネアドラム](../../instruments/snare-drum/DESIGN.md)
-- [Concert bass drum / コンサートバスドラム](../../instruments/orchestral-bass-drum/DESIGN.md)
-- [Clash cymbals / 合わせシンバル](../../instruments/cymbals/DESIGN.md)
+- [Concert bass drum / コンサートバスドラム（グランカッサ）](../../instruments/orchestral-bass-drum/DESIGN.md)
+- [Clash cymbals / ハンドシンバル](../../instruments/cymbals/DESIGN.md)
 
 ## Optional instruments and doublings
 
-- [E-flat clarinet / 小クラリネット（E♭）](../../instruments/eb-clarinet/DESIGN.md)
+- [E-flat clarinet / E♭クラリネット（エスクラ）](../../instruments/eb-clarinet/DESIGN.md)
 - [Bass trombone / バストロンボーン](../../instruments/bass-trombone/DESIGN.md)
 - [Double bass / コントラバス](../../instruments/double-bass/DESIGN.md)
 - [Glockenspiel / グロッケンシュピール](../../instruments/glockenspiel/DESIGN.md)
