@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" width="400" height="440" fill="none" color="#eceef1" style="--alarm:#ff522e" font-family="Geist,'Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic UI',sans-serif" role="img">
+<title>リードの音を、正しい高さへ導くしくみ</title>
+<style>@keyframes go{to{offset-distance:100%}}.go{offset-rotate:0deg;animation:go linear infinite}@media(prefers-reduced-motion:reduce){.go{display:none}}</style>
+<defs>
+</defs>
+<path d="M36 44V420" stroke="currentColor" stroke-width="6.5"/>
+<circle cx="36" cy="70" r="7.5" fill="currentColor"/>
+<text x="62" y="75" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">息が入る</text>
+<text x="62" y="94" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">なめらかな息で、リードが動き出す</text>
+<circle cx="36" cy="142" r="7.5" fill="currentColor"/>
+<text x="62" y="147" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">音域を切り替える穴</text>
+<text x="62" y="166" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">低い方の共鳴を弱める。いちばん高い鍵にも開ける</text>
+<circle cx="36" cy="214" r="7.5" fill="currentColor"/>
+<text x="62" y="219" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">共鳴どうしの競争</text>
+<text x="62" y="238" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">数周期のうちに、いちばん強いものが残る</text>
+<circle cx="36" cy="286" r="7.5" fill="currentColor"/>
+<text x="62" y="291" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">息の雑音が入る</text>
+<text x="62" y="310" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">最初の12周期で、ゆっくり増やす</text>
+<circle cx="36" cy="372" r="7.5" fill="currentColor"/>
+<text x="62" y="377" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">音が続く</text>
+<text x="62" y="396" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">吹き方は、雑音と息を変えて試してある</text>
+<circle class="go" r="5" fill="currentColor" style="offset-path:path('M36 44V420');animation-duration:6s;animation-delay:-0s"/>
+</svg>

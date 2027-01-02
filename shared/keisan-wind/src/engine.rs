@@ -5,6 +5,7 @@ use grand_engine::conv::Conv;
 use grand_engine::design::room;
 use std::f32::consts::TAU;
 use std::f64::consts::PI;
+use std::ops::Range;
 
 pub const LANES: usize = 8;
 const SEAL: f32 = 0.12; // リードが閉じぎわに少しずつ閉じる幅。すき間に対する比
@@ -89,6 +90,7 @@ pub struct Make {
     pub vibrato: (f32, f32, f32), // Hz、高さ セント、息の揺れ
     pub noise: f32,               // 息の雑音
     pub reach: f32,               // 弱い音と強い音の差に足す dB
+    pub one_vent: bool,           // 入り口に近すぎる穴は開けず、先にある穴だけを使う
     pub steep: f32,               // 管の中で波が立つ長さ m
     pub edge: f32,                // ベルから出やすくなる Hz
     pub room: f32,
@@ -487,7 +489,17 @@ fn pieces(m: &Make, key: u8, long: f64) -> Vec<Piece> {
                         (2 * k - 1) as f64 / (2.0 * n - 1.0)
                     };
                     let mut left = share * full - apex + tip;
-                    if left < tip + 0.01 || left > long + tip - 0.02 {
+                    // 理想の位置が歌口の内側なら、管の始まりから 6 mm に開ける。
+                    // もっと奥だと、歌口と穴の間だけで高さが決まり、管の長さが合わなくなる
+                    let first = tip + 0.006;
+                    if left < first {
+                        let ahead = (k + 1) as f64 / n * full - apex + tip;
+                        if k + 1 < part.1.min(4) && (m.one_vent || ahead < first) {
+                            continue;
+                        }
+                        left = first;
+                    }
+                    if left > long + tip - 0.02 {
                         continue;
                     }
                     let i = all
@@ -658,8 +670,13 @@ impl Player {
             // 小さな穴を開けると高さが少し動くので、いちばん近い山を見て長さを直す
             let mut long = long;
             if let (Shape::Holes { .. } | Shape::Brass { .. }, true) = (m.shape, part.1 > 1) {
-                for _ in 0..4 {
-                    long *= bore::near(&make(long), first, hz, part.1) / hz;
+                // 入り口に近い穴があると、合うまでに回数がかかる
+                for i in 0..60 {
+                    let off = bore::near(&make(long), first, hz, part.1) / hz;
+                    if i >= 4 && (off - 1.0).abs() < 0.005 {
+                        break;
+                    }
+                    long *= off;
                 }
             }
             let all = make(long);
@@ -811,8 +828,34 @@ impl Player {
             t.w.iter().filter(|w| **w > 0.0).count()
         )
     }
+    /// 覚えてある吹き方を、息の雑音を noises の番号だけ、息の強さを 6% まで変えて鳴らす。鍵、正しく鳴った回数、1 音ずつの結果を返す
+    pub fn hear(&self, noises: Range<u32>, keys: (u8, u8)) -> Vec<(u8, usize, Vec<Heard>)> {
+        let all = self.tubes.iter().enumerate();
+        let all = all.filter(|(i, _)| (keys.0..=keys.1).contains(&(self.low + *i as u8)));
+        all.map(|(i, t)| {
+            let each = noises.clone().flat_map(|d| FORCES.map(|f| (d, f)));
+            let mut t = t.clone();
+            let air = t.skill.air;
+            let heard: Vec<Heard> = each
+                .map(|(d, f)| {
+                    t.skill.air = air * [0.94, 0.97, 1.0, 1.0, 1.03, 1.06][d as usize % 6];
+                    let h = try_note(&self.m, &t, self.rate, f, 301 + 41 * d);
+                    h.near()
+                })
+                .collect();
+            let good = heard.iter().filter(|h| h.good()).count();
+            (self.low + i as u8, good, heard)
+        })
+        .collect()
+    }
     /// 全部の鍵（または every 鍵おき）を練習し、吹き方と、強さごとの結果を返す
-    pub fn practice(&mut self, every: usize, tries: usize) -> Vec<(u8, Skill, [Heard; 4], f32)> {
+    /// from より低い鍵は、いまの吹き方のままにする
+    pub fn practice(
+        &mut self,
+        every: usize,
+        tries: usize,
+        from: u8,
+    ) -> Vec<(u8, Skill, [Heard; 4], f32)> {
         let (m, rate, low) = (&self.m, self.rate, self.low);
         // 倍の速さで計算しても同じ音で鳴るかを、いっしょに確かめる
         let mut twin = Player::new(*m, 2.0 * f64::from(rate));
@@ -820,6 +863,11 @@ impl Player {
         let mid = self.tubes.len() / 2 / every * every;
         let mut found = Vec::new();
         let mut one = |t: &mut Tube, i: usize, near: Option<Skill>| {
+            if low + (i as u8) < from {
+                let heard = FORCES.map(|f| try_note(m, t, rate, f, 5));
+                found.push((low + i as u8, t.skill, heard, 1.0));
+                return t.skill;
+            }
             let heard = practice(m, t, &mut twin.tubes[i], rate, tries, near);
             found.push((low + i as u8, t.skill, heard, t.grade));
             // うまく鳴らない吹き方を、次の鍵の出発点にしない
@@ -1071,6 +1119,11 @@ impl Heard {
             && self.same > 0.9
             && self.burst < 10.0
     }
+    /// 息の強さを変えて鳴らしたとき用。高さも少し動くので、30 セントまで許す
+    fn near(self) -> Self {
+        let cents = 0.5 * self.cents;
+        Heard { cents, ..self }
+    }
     /// 鳴り方のよさ。0〜1
     pub fn score(&self) -> f32 {
         let down = |x: f32, a: f32, b: f32| ((b - x) / (b - a)).clamp(0.0, 1.0);
@@ -1275,6 +1328,7 @@ fn practice(
     };
     let mut best = (f32::MIN, Skill::default(), [Heard::default(); 4], false);
     let mut grade = 0.0;
+    let mut sound = 0;
     let mut dice = 12345u32 ^ t.hz.to_bits();
     let mut chance = || {
         dice = dice.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
@@ -1288,7 +1342,7 @@ fn practice(
     };
     for i in 0..4 * tries {
         // はじめは広く、あとはよかった所の近くを試す
-        let well = best.3 && best.2.iter().all(Heard::good);
+        let well = best.3 && sound == 9 && best.2.iter().all(Heard::good);
         // うまく鳴らない鍵だけ、広く探し続ける
         if i >= tries && well {
             break;
@@ -1407,11 +1461,30 @@ fn practice(
             / 4.0;
         // 正しく鳴る強さの数を、音色より先に見る
         let right = all.iter().filter(|h| h.good()).count() + if steady { 1 } else { 0 };
-        let score = gleam + 0.5 * worst - far + 0.4 * right as f32;
+        // 2 つの鳴り方のどちらにも落ち着ける吹き方がある。よさそうなら、息の雑音をさらに替えて確かめる
+        let sure = if right == 5 {
+            // 曲の中では、息も数パーセント揺れている
+            let air = t.skill.air;
+            let each = [(101, 0.94), (138, 1.0), (175, 1.06)].into_iter();
+            let count = each
+                .flat_map(|(dice, k)| [0.2, 0.7, 0.95].map(|f| (dice, k, f)))
+                .filter(|&(dice, k, f)| {
+                    t.skill.air = air * k;
+                    let h = try_note(m, t, rate, f, dice);
+                    h.near().good()
+                })
+                .count();
+            t.skill.air = air;
+            count
+        } else {
+            0
+        };
+        let score = gleam + 0.5 * worst - far + 0.4 * right as f32 + 0.2 * sure as f32;
 
         if score > best.0 {
             best = (score, t.skill, all, steady);
             grade = gleam;
+            sound = sure;
         }
     }
     (t.skill, t.grade) = (best.1, grade);
@@ -1494,7 +1567,12 @@ fn run(v: &mut Voice, m: &Make, t: &Tube, rate: f32, out: &mut [f32]) {
         for _ in 0..n {
             v.breath += slow * (goal - v.breath);
             let r = v.noise() * (fs / 96_000.0).sqrt(); // 細かく刻んでも、低い音の雑音の大きさが変わらない
-            let rough = 1.0 + m.noise * v.hiss.low(r, soft) * 6.0;
+            // 雑音は、揺れが育つまでの数周期でゆっくり入れる。はじめから全部入れると、どの共鳴で鳴るかが運で決まる
+            let calm = match m.mouth {
+                Mouth::Reed { .. } => (v.age * t.hz / 12.0).min(1.0).powi(2),
+                _ => 1.0,
+            };
+            let rough = 1.0 + calm * m.noise * v.hiss.low(r, soft) * 6.0;
             let p = v.air.step();
             let press;
             match m.mouth {

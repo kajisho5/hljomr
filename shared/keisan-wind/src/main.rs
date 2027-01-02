@@ -2,7 +2,8 @@
 //!
 //! keisan-wind list
 //! keisan-wind 楽器 楽譜.txt 音.wav [--room 0〜1]
-//! keisan-wind 楽器 learn 回数 [--like 手本]   全部の鍵の吹き方を探し、skills.rs の 1 行を書き出す
+//! keisan-wind 楽器 learn 回数 [最低の鍵] [--like 手本]   全部の鍵（または、この鍵から上）の吹き方を探し、skills.rs の 1 行を書き出す
+//! keisan-wind 楽器 hear 回数 [最低の鍵 最高の鍵 [雑音の始めの番号]]   息の雑音を変えて、覚えてある吹き方で正しく鳴った数を CSV で出す
 //! keisan-wind 楽器 practice 鍵おき 回数 [-v] [値=数…]   探した吹き方の採点
 //! keisan-wind 楽器 slurs [-v]   つないだ音のうち、高さが外れた数
 //! keisan-wind 楽器 scan 出力.f32 ／ tube 鍵 ／ modes 鍵 ／ show   測定
@@ -138,7 +139,8 @@ fn main() {
     }
     let mut p = engine::Player::new(m, rate);
     if a[2] == "learn" {
-        let all = p.practice(1, a[3].parse().unwrap());
+        let from = a.get(4).and_then(|k| k.parse().ok()).unwrap_or(0);
+        let all = p.practice(1, a[3].parse().unwrap(), from);
         let text = |x: f32| (x.log2() * 1000.0).round() as i16;
         let rows: Vec<String> = all
             .iter()
@@ -161,10 +163,29 @@ fn main() {
         );
         return;
     }
+    if a[2] == "hear" {
+        let key = |i: usize, other: u8| a.get(i).map_or(other, |k| k.parse().unwrap());
+        println!("instrument,key,notes,right,higher_note,lower_note,off_pitch,unsteady");
+        let start = u32::from(key(6, 0));
+        let noises = start..start + a[3].parse::<u32>().unwrap();
+        for (at, right, all) in p.hear(noises, (key(4, 0), key(5, 127))) {
+            let count = |f: fn(&engine::Heard) -> bool| all.iter().filter(|h| f(h)).count();
+            println!(
+                "{},{at},{},{right},{},{},{},{}",
+                m.name,
+                all.len(),
+                count(|h| h.first < -22.0),
+                count(|h| h.sub > -25.0 || h.cents < -300.0),
+                count(|h| (15.0..300.0).contains(&h.cents.abs())),
+                count(|h| h.sway >= 0.15 || h.same <= 0.9)
+            );
+        }
+        return;
+    }
     if a[2] == "practice" {
         let (every, tries) = (a[3].parse().unwrap(), a[4].parse().unwrap());
         let (mut good, mut count, mut score) = (0, 0, 0.0);
-        for (key, s, heard, grade) in p.practice(every, tries) {
+        for (key, s, heard, grade) in p.practice(every, tries, 0) {
             if a.iter().any(|a| a == "-v") {
                 println!(
                     "{key} 締め {:.2} 息 {:.2} 高さ {:.3}",

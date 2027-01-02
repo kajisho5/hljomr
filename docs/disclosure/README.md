@@ -6,6 +6,7 @@ How can you check what a model did at a particular point in its development? Eac
 
 | Study | What it contains | Public record |
 | --- | --- | --- |
+| I-097 | [Reed notes that stay on the pitch of their key](I-097/) · [Each instrument](I-097/instruments.csv) · [Each key](I-097/notes.csv) · [Noise test](I-097/ramp.csv) | [Manifest](I-097.sha256) |
 | I-096 | [Fourteen contact models become playable instruments](I-096/) · [Cost](I-096/cost.csv) · [Comparison](I-096/match.csv) · [Plugins](I-096/builds.csv) | [Manifest](I-096.sha256) |
 | I-095 | [The first listening: one person, 58 instruments, two versions each](I-095/) · [Answers](I-095/answers.csv) · [Second round](I-095/round2.csv) · [Third round](I-095/round3.csv) · [Fourth round](I-095/round4.csv) | [Manifest](I-095.sha256) |
 | I-094 | [Electric guitar, electric bass, clavinet and clavichord calculated from the string and from what hears it](I-094/) · [Every key](I-094/keys.csv) · [Predictions](I-094/predictions.csv) | [Manifest](I-094.sha256) |
