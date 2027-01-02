@@ -68,11 +68,11 @@ The count is the one of I-097: pitch within 30 cents, a waveform that repeats, n
 
 <img src="figures/rise.en.png" width="760" alt="Time until each of 34 instruments reaches half its level. Breath alone takes 16 to 93 milliseconds, the soft tongue 6 to 77, the hard one up to 74. Reeds and brass become much faster, flutes only by about 10 to 25 milliseconds.">
 
-**How to read it.** Each row is one instrument, the middle value of all its keys and strengths. Further left is faster. Flutes gain less. The jet of air and the wave in the tube build each other up over many periods, and the tongue does not change that. The time is read in steps of one or a few periods, so 0 means “within the first step”.
+**How to read it.** Each row is one instrument. We took the median of the right notes of each key, separately for the two sets of noise, and then the median of those values. Wrong notes do not count, so a key with no right note (bass flute 48 and 49) has no time. Further left is faster. Flutes gain less. The jet of air and the wave in the tube build each other up over many periods, and the tongue does not change that. The time is read in steps of one or a few periods, so 0 means “within the first step”.
 
 <img src="figures/wave.en.png" width="760" alt="Waveform of the same alto saxophone note played twice without a gap. With breath alone the old note fades over 30 milliseconds and the new one is still growing after 150. With the soft tongue it is back after about 110 milliseconds, with the hard one after about 80.">
 
-**How to read it.** Alto saxophone, middle C twice; the dashed line is the second note. With breath alone the old note fades slowly and the new one is still growing after 150 ms. With the hard tongue the note is full again after about 80 ms. About 50 ms of that are nearly silent: this low note needs many periods to build up in the model.
+**How to read it.** Alto saxophone, middle C twice; the dashed line is the second note. With breath alone the old note fades slowly and the new one is still growing after 150 ms. With the hard tongue the note is full again after about 80 ms. About 50 ms of that are nearly silent: this note needs many periods to build up in the model.
 
 <img src="figures/floor.en.png" width="760" alt="Wrong notes with the hard tongue against the shortest time in which the breath returns. Contrabassoon falls from 29 to 18, 9 and 7 percent. Bassoon falls from 14 to 7 and 1 percent and rises to 2. Contrabass clarinet rises slowly from 0.7 to 1.5 percent. The tuba stays at zero.">
 
@@ -124,7 +124,7 @@ These parts can be used with each other, with recordings of the start of a note,
 - The tongue never touches the reed in the model. It only changes the breath. There is no sound of the tongue and no puff of air.
 - English horn (85 to 127 wrong notes), contrabass clarinet (4 to 144), contrabassoon (192 to 257), flute (79 to 99), alto flute (114 to 136) and shinobue (28 to 34) fail more often with the hard tongue than with breath alone. English horn 63, contrabassoon 23 and 36 and bass flute 48 and 49 fail in more than half of the notes.
 - The limit of one period does not help every instrument. With the old blowing and noises 1 to 24, the contrabass clarinet failed in 79 of 3,744 hard notes at 3 ms and in 176 with the limit. We kept one rule for all.
-- Low saxophone notes still take long to build up. We did not look for the cause.
+- Some alto saxophone notes still build up slowly. With the hard tongue, B-flat below middle C goes from 10 to 70 percent of its size in 17 to 18 ms, but the notes measured from middle C to the F above it (60, 61, 62, 64 and 65) take 35 to 50 ms, and one loud D takes 108. We did not find the cause.
 - One key for each instrument was tested for repeated notes. Fast passages, double tonguing and the change between slurred and tongued notes were not counted.
 - The count says nothing about tone or how natural the start sounds.
 
