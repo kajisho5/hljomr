@@ -3,7 +3,7 @@
 //! keisan-wind list
 //! keisan-wind 楽器 楽譜.txt 音.wav [--room 0〜1]
 //! keisan-wind 楽器 learn 回数 [最低の鍵] [--like 手本]   全部の鍵（または、この鍵から上）の吹き方を探し、skills.rs の 1 行を書き出す
-//! keisan-wind 楽器 hear 回数 [最低の鍵 最高の鍵]   息の雑音を変えて、覚えてある吹き方で正しく鳴った数を CSV で出す
+//! keisan-wind 楽器 hear 回数 [最低の鍵 最高の鍵 [雑音の始めの番号]]   息の雑音を変えて、覚えてある吹き方で正しく鳴った数を CSV で出す
 //! keisan-wind 楽器 practice 鍵おき 回数 [-v] [値=数…]   探した吹き方の採点
 //! keisan-wind 楽器 slurs [-v]   つないだ音のうち、高さが外れた数
 //! keisan-wind 楽器 scan 出力.f32 ／ tube 鍵 ／ modes 鍵 ／ show   測定
@@ -166,7 +166,9 @@ fn main() {
     if a[2] == "hear" {
         let key = |i: usize, other: u8| a.get(i).map_or(other, |k| k.parse().unwrap());
         println!("instrument,key,notes,right,higher_note,lower_note,off_pitch,unsteady");
-        for (at, right, all) in p.hear(a[3].parse().unwrap(), (key(4, 0), key(5, 127))) {
+        let start = u32::from(key(6, 0));
+        let noises = start..start + a[3].parse::<u32>().unwrap();
+        for (at, right, all) in p.hear(noises, (key(4, 0), key(5, 127))) {
             let count = |f: fn(&engine::Heard) -> bool| all.iter().filter(|h| f(h)).count();
             println!(
                 "{},{at},{},{right},{},{},{},{}",

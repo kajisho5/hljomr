@@ -5,6 +5,7 @@ use grand_engine::conv::Conv;
 use grand_engine::design::room;
 use std::f32::consts::TAU;
 use std::f64::consts::PI;
+use std::ops::Range;
 
 pub const LANES: usize = 8;
 const SEAL: f32 = 0.12; // リードが閉じぎわに少しずつ閉じる幅。すき間に対する比
@@ -488,8 +489,9 @@ fn pieces(m: &Make, key: u8, long: f64) -> Vec<Piece> {
                         (2 * k - 1) as f64 / (2.0 * n - 1.0)
                     };
                     let mut left = share * full - apex + tip;
-                    // 理想の位置が歌口より手前なら、開けられるいちばん手前に開ける
-                    let first = tip + 0.01;
+                    // 理想の位置が歌口の内側なら、管の始まりから 6 mm に開ける。
+                    // もっと奥だと、歌口と穴の間だけで高さが決まり、管の長さが合わなくなる
+                    let first = tip + 0.006;
                     if left < first {
                         let ahead = (k + 1) as f64 / n * full - apex + tip;
                         if k + 1 < part.1.min(4) && (m.one_vent || ahead < first) {
@@ -826,12 +828,12 @@ impl Player {
             t.w.iter().filter(|w| **w > 0.0).count()
         )
     }
-    /// 覚えてある吹き方を、息の雑音を count 通り、息の強さを 6% まで変えて鳴らす。鍵、正しく鳴った回数、1 音ずつの結果を返す
-    pub fn hear(&self, count: u32, keys: (u8, u8)) -> Vec<(u8, usize, Vec<Heard>)> {
+    /// 覚えてある吹き方を、息の雑音を noises の番号だけ、息の強さを 6% まで変えて鳴らす。鍵、正しく鳴った回数、1 音ずつの結果を返す
+    pub fn hear(&self, noises: Range<u32>, keys: (u8, u8)) -> Vec<(u8, usize, Vec<Heard>)> {
         let all = self.tubes.iter().enumerate();
         let all = all.filter(|(i, _)| (keys.0..=keys.1).contains(&(self.low + *i as u8)));
         all.map(|(i, t)| {
-            let each = (0..count).flat_map(|d| FORCES.map(|f| (d, f)));
+            let each = noises.clone().flat_map(|d| FORCES.map(|f| (d, f)));
             let mut t = t.clone();
             let air = t.skill.air;
             let heard: Vec<Heard> = each

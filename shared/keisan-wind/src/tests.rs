@@ -294,6 +294,22 @@ fn every_key_has_its_resonance() {
     });
 }
 
+/// 隣の鍵の管より、急に短くならない。穴が入口に近いと、穴のまわりだけの響きに合わせて、管がどこまでも短くなる
+#[test]
+fn tubes_shorten_step_by_step() {
+    each(|m| {
+        if !matches!(m.shape, Shape::Holes { .. }) {
+            return;
+        }
+        let p = Player::new(m, 48_000.0);
+        let long = |key| -> f32 { p.show(key).split(' ').nth(1).unwrap().parse().unwrap() };
+        for pair in p.keys().windows(2) {
+            let share = long(pair[1]) / long(pair[0]);
+            assert!(share > 0.78, "{} {} {share}", m.name, pair[1]);
+        }
+    });
+}
+
 /// 速いサンプルレートでも、同じ高さと大きさで鳴る
 #[test]
 fn rates_agree() {
@@ -392,7 +408,7 @@ fn reeds_speak_whatever_the_noise() {
         for (name, low, high) in cases {
             s.spawn(move || {
                 let m = ALL.iter().find(|m| m.name == name).unwrap();
-                for (key, right, all) in Player::new(*m, 48_000.0).hear(6, (low, high)) {
+                for (key, right, all) in Player::new(*m, 48_000.0).hear(0..6, (low, high)) {
                     assert!(
                         right + 2 >= all.len(),
                         "{name} {key}: {right}/{}",
