@@ -76,6 +76,14 @@ pub enum Shape {
     /// 舌の先の部屋や筒：長さ m（決まった分、1 周期の音の長さに対する分）、半径 mm
     Box { long: (f64, f64), wide: f64 },
 }
+/// 音の始め方。Breath は息だけで始め、Soft と Hard は舌で息をせき止めておいて放す（ドゥ、トゥ）
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Touch {
+    #[default]
+    Breath,
+    Soft,
+    Hard,
+}
 #[derive(Clone, Copy, Debug)]
 pub struct Make {
     pub name: &'static str,
@@ -242,6 +250,8 @@ impl Lag {
     }
 }
 
+/// 舌で息をせき止めるのにかかる時間 ms
+const TONGUE: f32 = 5.0;
 const LINE: usize = 1 << 11; // 48 kHz のときの長さ。速いサンプルレートでは長くする
 struct Voice {
     air: Air,
@@ -259,6 +269,8 @@ struct Voice {
     last: bool,        // 前の管。消えていくところ
     loud: Option<f32>, // いまの倍率
     hold: f32,         // 入れ替えを始めるまでの秒数
+    up: f32,           // 息が届くまで ms
+    stop: f32,         // 息が止まるまで ms
     held: bool,
     on: bool,
     age: f32,
@@ -308,6 +320,8 @@ impl Voice {
             last: false,
             loud: None,
             hold: 0.0,
+            up: 1.0,
+            stop: 1.0,
             held: false,
             on: false,
             age: 0.0,
@@ -346,6 +360,19 @@ impl Voice {
         (self.fix, self.run, self.calm, self.was, self.quiet) = (0.0, 0.0, 0.0, 0.0, 1.0);
         (self.fade, self.last, self.hold) = (1.0, false, 0.0);
         self.loud = None;
+    }
+    /// 息の入り方と止まり方を、舌の使い方で決める
+    fn breathe(&mut self, m: &Make, touch: Touch) {
+        // オルガンの風は送風機が一定に保つので、弾く強さでは変わらない
+        let e = if m.machine() { 0.5 } else { self.force };
+        let quick = match touch {
+            _ if !m.tongued() => mix(m.start, e),
+            Touch::Breath => mix(m.start, e),
+            Touch::Soft => 8.0,
+            Touch::Hard => 3.0,
+        };
+        let cut = m.tongued() && touch == Touch::Hard;
+        (self.up, self.stop) = (quick, if cut { TONGUE } else { m.stop });
     }
     /// from の空気と口の動きを、そのまま引き継ぐ
     fn follow(&mut self, from: &Voice) {
@@ -414,6 +441,8 @@ pub struct Player {
     pub vibrato: f32,
     count: usize,
     pub ear: bool,
+    /// これから鳴らす音の始め方
+    pub touch: Touch,
 }
 fn mix(p: (f32, f32), x: f32) -> f32 {
     p.0 + (p.1 - p.0) * x
@@ -768,6 +797,7 @@ impl Player {
             vibrato: 1.0,
             count: 0,
             ear: true,
+            touch: Touch::Breath,
         }
     }
     pub fn keys(&self) -> Vec<u8> {
@@ -839,7 +869,7 @@ impl Player {
             let heard: Vec<Heard> = each
                 .map(|(d, f)| {
                     t.skill.air = air * [0.94, 0.97, 1.0, 1.0, 1.03, 1.06][d as usize % 6];
-                    let h = try_note(&self.m, &t, self.rate, f, 301 + 41 * d);
+                    let h = try_note(&self.m, &t, self.rate, f, 301 + 41 * d, self.touch);
                     h.near()
                 })
                 .collect();
@@ -864,7 +894,7 @@ impl Player {
         let mut found = Vec::new();
         let mut one = |t: &mut Tube, i: usize, near: Option<Skill>| {
             if low + (i as u8) < from {
-                let heard = FORCES.map(|f| try_note(m, t, rate, f, 5));
+                let heard = FORCES.map(|f| try_note(m, t, rate, f, 5, Touch::Breath));
                 found.push((low + i as u8, t.skill, heard, 1.0));
                 return t.skill;
             }
@@ -924,6 +954,7 @@ impl Player {
                 .unwrap();
             self.tail += v.last();
             v.start(i, force);
+            v.breathe(&self.m, self.touch);
             (v.rank, v.by, v.off, v.part) = (r, key, rank.1, rank.2);
         }
     }
@@ -939,7 +970,9 @@ impl Player {
         // 音域を切り替えると、前の共鳴が残って鳴り続けることがある。前の音を止めながら吹き直す。唇は、そのままで移れる
         let lips = matches!(self.m.mouth, Mouth::Lip { .. });
         let same = lips || self.m.part(v.key as u8 + self.low).1 == self.m.part(key).1;
-        if v.held && v.on && same {
+        // 舌で切るときは、前の音を舌で止め、次の管を初めから鳴らす。管の空気の計算は足し算なので、前の響きはそのまま重ねられる
+        let tongue = self.touch != Touch::Breath && self.m.tongued();
+        if v.held && v.on && same && !tongue {
             // 次の管が、前の管の空気と口の動きを引き継ぐ。出る音は、前の管から次の管へ数ミリ秒で入れ替える
             self.tail += next.last();
             // 引き継いだ揺れが次の管になじむまで、数ミリ秒は前の管だけを聞かせる
@@ -949,19 +982,33 @@ impl Player {
             self.lead = 1 - self.lead;
             let v = next;
             (v.key, v.force, v.mix, v.fix, v.run, v.heard) = (i, force, 0.0, 0.0, 0.0, 0.0);
+            v.breathe(&self.m, self.touch);
             v.fade = 0.0;
             v.air.turn_to(&self.tubes[i]);
             // 歌口の寸法は鍵ごとに違う。寸法が替わった分を、流れの急な変化として数えない
             v.was_jet = None;
             return;
         }
+        // 前の音が鳴っている分だけ、舌を当てておく
+        let rest = if v.on && tongue { v.breath } else { 0.0 };
         if v.on {
             v.held = false;
+            if tongue {
+                v.stop = TONGUE;
+            }
             self.lead = 1 - self.lead;
         }
         let v = &mut self.voices[self.lead];
         self.tail += v.last();
         v.start(i, force);
+        v.breathe(&self.m, self.touch);
+        if rest > 0.0 {
+            let contact = match self.touch {
+                Touch::Hard => 0.025,
+                _ => 0.012,
+            };
+            v.age = -rest * contact;
+        }
     }
     /// 音を全部止める。同じ演奏なら、そのあとは同じ音になる
     pub fn reset(&mut self) {
@@ -1140,7 +1187,7 @@ impl Heard {
     }
 }
 /// 1 音を鳴らして聞く。揺らさず、耳で直さない
-fn try_note(m: &Make, t: &Tube, rate: f32, force: f32, dice: u32) -> Heard {
+fn try_note(m: &Make, t: &Tube, rate: f32, force: f32, dice: u32, touch: Touch) -> Heard {
     let set = Set {
         bend: 0.0,
         vibrato: 0.0,
@@ -1148,6 +1195,7 @@ fn try_note(m: &Make, t: &Tube, rate: f32, force: f32, dice: u32) -> Heard {
     };
     let mut v = Voice::new(t.w.len(), dice, rate);
     v.start(0, force);
+    v.breathe(m, touch);
     // 低い音ほど長く聞く。短いと、すぐ下の共鳴の音と見分けられない
     let (from, half) = (
         (rate * 0.16) as usize,
@@ -1310,7 +1358,7 @@ fn practice(
         level: 1.0,
         ..s
     });
-    let listen = |t: &Tube| FORCES.map(|f| try_note(m, t, rate, f, 5));
+    let listen = |t: &Tube| FORCES.map(|f| try_note(m, t, rate, f, 5, Touch::Breath));
     // 息が少し強くても弱くても、間の強さでも、同じ音で鳴るか。ぎりぎりの吹き方を選ばない
     let near_by = |t: &mut Tube| {
         let air = t.skill.air;
@@ -1324,7 +1372,7 @@ fn practice(
         ]
         .map(|(k, f, dice)| {
             t.skill.air = air * k;
-            try_note(m, t, rate, f, dice)
+            try_note(m, t, rate, f, dice, Touch::Breath)
         });
         t.skill.air = air;
         all
@@ -1384,7 +1432,7 @@ fn practice(
         };
         // 高さは、2 番目の強さで合わせる
         for _ in 0..2 {
-            let h = try_note(m, t, rate, FORCES[1], 5);
+            let h = try_note(m, t, rate, FORCES[1], 5, Touch::Breath);
             if h.cents.abs() < 300.0 {
                 t.skill.tune *= (-h.cents / 1200.0).exp2();
             }
@@ -1394,7 +1442,7 @@ fn practice(
         // 息を変えると高さも少し動く。別の音に飛んでいないかだけを見る
         twin.skill = t.skill;
         // 息の雑音しだいで別の鳴り方に落ち着く吹き方があるので、雑音も替えて聞く
-        let fast = [79, 77].map(|dice| try_note(m, twin, 2.0 * rate, 0.6, dice));
+        let fast = [79, 77].map(|dice| try_note(m, twin, 2.0 * rate, 0.6, dice, Touch::Breath));
         let same_size = fast
             .iter()
             .chain([&side[5]])
@@ -1468,12 +1516,18 @@ fn practice(
         let sure = if right == 5 {
             // 曲の中では、息も数パーセント揺れている
             let air = t.skill.air;
-            let each = [(101, 0.94), (138, 1.0), (175, 1.06)].into_iter();
+            // 舌で始めた音でも、同じ高さで鳴るか
+            let each = [
+                (101, 0.94, Touch::Soft),
+                (138, 1.0, Touch::Breath),
+                (175, 1.06, Touch::Hard),
+            ];
             let count = each
-                .flat_map(|(dice, k)| [0.2, 0.7, 0.95].map(|f| (dice, k, f)))
-                .filter(|&(dice, k, f)| {
+                .into_iter()
+                .flat_map(|(dice, k, touch)| [0.2, 0.7, 0.95].map(|f| (dice, k, touch, f)))
+                .filter(|&(dice, k, touch, f)| {
                     t.skill.air = air * k;
-                    let h = try_note(m, t, rate, f, dice);
+                    let h = try_note(m, t, rate, f, dice, touch);
                     h.near().good()
                 })
                 .count();
@@ -1533,6 +1587,10 @@ impl Make {
             .copied()
             .unwrap_or((key, 1, 0))
     }
+    /// 舌で息を切れる楽器か。自由リードの楽器とオルガンには、舌を使わない
+    fn tongued(&self) -> bool {
+        !self.machine() && !matches!(self.mouth, Mouth::Tongue { .. })
+    }
     /// 人の息ではなく、送風機で鳴らすか
     fn machine(&self) -> bool {
         matches!(self.shape, Shape::Pipe { .. })
@@ -1555,7 +1613,7 @@ fn run(v: &mut Voice, m: &Make, t: &Tube, rate: f32, out: &mut [f32]) {
     let dt = 1.0 / fs;
     // オルガンの風は送風機が一定に保つので、弾く強さでは変わらない
     let e = if m.machine() { 0.5 } else { v.force };
-    let up = if v.held { mix(m.start, e) } else { m.stop };
+    let up = if v.held { v.up } else { v.stop };
     let slow = 1.0 - (-2.2 / (up * 0.001 * fs)).exp();
     let shut = 1.0 - (-2.2 / (m.stop * 0.001 * rate)).exp();
     let gain = v.part * t.skill.level * 10.0f32.powf(m.reach * (e - 0.6) / 20.0);
@@ -1569,15 +1627,19 @@ fn run(v: &mut Voice, m: &Make, t: &Tube, rate: f32, out: &mut [f32]) {
     let base = 1.0 - (-TAU * 0.05 * t.hz * dt).exp();
     let Skill { grip, air, .. } = t.skill;
     for y in out {
-        // 区切りの長さで変わらないように、1 サンプルごとに決める
-        let goal = if v.held || v.hold > 0.0 { 1.0 } else { 0.0 };
+        // 区切りの長さで変わらないように、1 サンプルごとに決める。舌が当たっている間は、息が届かない
+        let goal = if (v.held || v.hold > 0.0) && v.age >= 0.0 {
+            1.0
+        } else {
+            0.0
+        };
         let mut mean = 0.0;
         for _ in 0..n {
             v.breath += slow * (goal - v.breath);
             let r = v.noise() * (fs / 96_000.0).sqrt(); // 細かく刻んでも、低い音の雑音の大きさが変わらない
             // 雑音は、揺れが育つまでの数周期でゆっくり入れる。はじめから全部入れると、どの共鳴で鳴るかが運で決まる
             let calm = match m.mouth {
-                Mouth::Reed { .. } => (v.age * t.hz / 12.0).min(1.0).powi(2),
+                Mouth::Reed { .. } => (v.age * t.hz / 12.0).clamp(0.0, 1.0).powi(2),
                 _ => 1.0,
             };
             let rough = 1.0 + calm * m.noise * v.hiss.low(r, soft) * 6.0;

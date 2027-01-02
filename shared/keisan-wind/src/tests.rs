@@ -1,5 +1,5 @@
 use crate::bore::{self, C, Gate, Piece};
-use crate::engine::{Make, Mouth, Player, Shape};
+use crate::engine::{Make, Mouth, Player, Shape, Touch};
 use crate::makes::ALL;
 use std::f64::consts::TAU;
 
@@ -433,4 +433,53 @@ fn organ_wind_is_steady() {
     };
     let (soft, loud) = (size(&play(0.2)), size(&play(0.95)));
     assert!((soft / loud - 1.0).abs() < 0.01, "{soft} {loud}");
+}
+/// 舌を使うと、息だけより速く立ち上がる。舌を使わない楽器は変わらない
+#[test]
+fn the_tongue_starts_notes_faster() {
+    let rise = |name: &str, key: u8, touch: Touch| {
+        let m = ALL.iter().find(|m| m.name == name).unwrap();
+        let mut p = Player::new(*m, 48_000.0);
+        p.touch = touch;
+        let (_, right, all) = p.hear(0..3, (key, key)).remove(0);
+        assert!(right + 1 >= all.len(), "{name} {touch:?} {right}");
+        all.iter().map(|h| h.wait).sum::<f32>() / all.len() as f32
+    };
+    for (name, key) in [
+        ("alto-saxophone", 65),
+        ("clarinet", 60),
+        ("oboe", 70),
+        ("trumpet", 67),
+        ("trombone", 58),
+    ] {
+        let all = [Touch::Breath, Touch::Soft, Touch::Hard].map(|t| rise(name, key, t));
+        assert!(all[1] < 0.8 * all[0] && all[2] < all[1], "{name} {all:?}");
+    }
+    for (name, key) in [("pipe-organ", 60), ("accordion", 65)] {
+        assert_eq!(
+            rise(name, key, Touch::Breath),
+            rise(name, key, Touch::Hard),
+            "{name}"
+        );
+    }
+}
+/// 同じ音を舌でくり返すと、間に切れ目ができる。息だけでつないだ音にはできない
+#[test]
+fn the_tongue_separates_repeated_notes() {
+    let m = ALL.iter().find(|m| m.name == "trumpet").unwrap();
+    let dip = |touch: Touch| {
+        let mut p = Player::new(*m, 48_000.0);
+        (p.room, p.touch) = (0.0, touch);
+        p.on(70, 0.7);
+        let before = size(&sound(&mut p, 0.5, 48_000.0, &[32])[14_400..]);
+        p.on(72, 0.7);
+        let x = sound(&mut p, 0.2, 48_000.0, &[32]);
+        let low = x.chunks(240).map(size).fold(f32::MAX, f32::min);
+        20.0 * (low / before).log10()
+    };
+    let all = [Touch::Breath, Touch::Soft, Touch::Hard].map(dip);
+    assert!(
+        all[0] > -6.0 && all[1] < -10.0 && all[2] < all[1],
+        "{all:?}"
+    );
 }

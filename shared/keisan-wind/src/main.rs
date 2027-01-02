@@ -3,7 +3,7 @@
 //! keisan-wind list
 //! keisan-wind 楽器 楽譜.txt 音.wav [--room 0〜1]
 //! keisan-wind 楽器 learn 回数 [最低の鍵] [--like 手本]   全部の鍵（または、この鍵から上）の吹き方を探し、skills.rs の 1 行を書き出す
-//! keisan-wind 楽器 hear 回数 [最低の鍵 最高の鍵 [雑音の始めの番号]]   息の雑音を変えて、覚えてある吹き方で正しく鳴った数を CSV で出す
+//! keisan-wind 楽器 hear 回数 [最低の鍵 最高の鍵 [雑音の始めの番号 [breath か soft か hard]]]   息の雑音を変えて、覚えてある吹き方で正しく鳴った数を CSV で出す
 //! keisan-wind 楽器 practice 鍵おき 回数 [-v] [値=数…]   探した吹き方の採点
 //! keisan-wind 楽器 slurs [-v]   つないだ音のうち、高さが外れた数
 //! keisan-wind 楽器 scan 出力.f32 ／ tube 鍵 ／ modes 鍵 ／ show   測定
@@ -13,6 +13,7 @@ mod makes;
 mod skills;
 #[cfg(test)]
 mod tests;
+use engine::Touch;
 /// 「名前=値」で、値を変える
 fn change(m: &mut engine::Make, word: &str) {
     use engine::{Mouth::*, Shape::*};
@@ -100,6 +101,15 @@ fn slurs(p: &mut engine::Player, jumps: &[i32]) -> (Vec<(u8, i32, f32, f32, f32)
     }
     (bad, count)
 }
+/// 楽譜と測定で使う、舌の使い方の名前
+fn touch(word: &str) -> Touch {
+    match word {
+        "breath" => Touch::Breath,
+        "soft" => Touch::Soft,
+        "hard" => Touch::Hard,
+        _ => panic!("舌の使い方は breath、soft、hard です：{word}"),
+    }
+}
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     if a[1] == "list" {
@@ -165,19 +175,25 @@ fn main() {
     }
     if a[2] == "hear" {
         let key = |i: usize, other: u8| a.get(i).map_or(other, |k| k.parse().unwrap());
-        println!("instrument,key,notes,right,higher_note,lower_note,off_pitch,unsteady");
+        println!("instrument,key,notes,right,higher_note,lower_note,off_pitch,unsteady,rise_ms");
         let start: u32 = a.get(6).map_or(0, |k| k.parse().unwrap());
         let noises = start..start + a[3].parse::<u32>().unwrap();
+        p.touch = a.get(7).map_or(Touch::Breath, |w| touch(w));
         for (at, right, all) in p.hear(noises, (key(4, 0), key(5, 127))) {
             let count = |f: fn(&engine::Heard) -> bool| all.iter().filter(|h| f(h)).count();
+            let mut waits: Vec<f32> = all.iter().filter(|h| h.good()).map(|h| h.wait).collect();
+            waits.sort_by(f32::total_cmp);
             println!(
-                "{},{at},{},{right},{},{},{},{}",
+                "{},{at},{},{right},{},{},{},{},{}",
                 m.name,
                 all.len(),
                 count(|h| h.first < -22.0),
                 count(|h| h.sub > -25.0 || h.cents < -300.0),
                 count(|h| (15.0..300.0).contains(&h.cents.abs())),
-                count(|h| h.sway >= 0.15 || h.same <= 0.9)
+                count(|h| h.sway >= 0.15 || h.same <= 0.9),
+                waits
+                    .get(waits.len() / 2)
+                    .map_or(String::new(), |w| format!("{w:.1}"))
             );
         }
         return;
@@ -276,6 +292,7 @@ fn main() {
             "on" => p.on(v(1) as u8, v(2) / 127.0),
             "off" => p.off(v(1) as u8),
             "bend" => p.bend = v(1),
+            "tongue" => p.touch = touch(&w[1]),
             _ => {}
         }
     }
