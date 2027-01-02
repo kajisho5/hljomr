@@ -258,7 +258,7 @@ fn slurs_do_not_click() {
             let turn = (after[0] - before[before.len() - 1])
                 .abs()
                 .max(step(&after[..480]));
-            assert!(turn < 4.0 * calm, "{name} {a} {b} {turn} {calm}");
+            assert!(turn < 2.5 * calm, "{name} {a} {b} {turn} {calm}");
         }
     }
 }

@@ -251,11 +251,12 @@ struct Voice {
     flow: [f32; 2],
     room: f32, // 手前の部屋の圧力
     force: f32,
-    breath: f32, // 今の息
-    lid: f32,    // 舌の音が出る穴の開き方。鍵を離すとふさがる
-    fade: f32,   // つないだ音で、前の管と次の管を入れ替える倍率
-    last: bool,  // 前の管。消えていくところ
-    hold: f32,   // 入れ替えを始めるまでの秒数
+    breath: f32,       // 今の息
+    lid: f32,          // 舌の音が出る穴の開き方。鍵を離すとふさがる
+    fade: f32,         // つないだ音で、前の管と次の管を入れ替える倍率
+    last: bool,        // 前の管。消えていくところ
+    loud: Option<f32>, // いまの倍率
+    hold: f32,         // 入れ替えを始めるまでの秒数
     held: bool,
     on: bool,
     age: f32,
@@ -303,6 +304,7 @@ impl Voice {
             lid: 1.0,
             fade: 1.0,
             last: false,
+            loud: None,
             hold: 0.0,
             held: false,
             on: false,
@@ -341,6 +343,7 @@ impl Voice {
         (self.key, self.force, self.held, self.on) = (key, force, true, true);
         (self.fix, self.run, self.calm, self.was, self.quiet) = (0.0, 0.0, 0.0, 0.0, 1.0);
         (self.fade, self.last, self.hold) = (1.0, false, 0.0);
+        self.loud = None;
     }
     /// from の空気と口の動きを、そのまま引き継ぐ
     fn follow(&mut self, from: &Voice) {
@@ -1476,13 +1479,17 @@ fn run(v: &mut Voice, m: &Make, t: &Tube, rate: f32, out: &mut [f32]) {
     let shut = 1.0 - (-2.2 / (m.stop * 0.001 * rate)).exp();
     let gain = v.part * t.skill.level * 10.0f32.powf(m.reach * (e - 0.6) / 20.0);
     let turn = 1.0 - (-1.0 / (0.003 * rate)).exp();
+    // つないだ音は、前の管の空気を引き継いで始まる。前の管の方が強く鳴っていたときは、その揺れが収まるまで、倍率をゆっくり上げる
+    let mut loud = v.loud.unwrap_or(gain).min(gain);
+    let rise = 1.0 - (-1.0 / (0.03 * rate)).exp();
     let show = if v.last { 0.0 } else { 1.0 };
     let soft = 1.0 - (-TAU * 1800.0 * dt).exp();
     let heard = 1.0 - (-TAU * 1.2 * t.hz * dt).exp();
     let base = 1.0 - (-TAU * 0.05 * t.hz * dt).exp();
-    let goal = if v.held || v.hold > 0.0 { 1.0 } else { 0.0 };
     let Skill { grip, air, .. } = t.skill;
     for y in out {
+        // 区切りの長さで変わらないように、1 サンプルごとに決める
+        let goal = if v.held || v.hold > 0.0 { 1.0 } else { 0.0 };
         let mut mean = 0.0;
         for _ in 0..n {
             v.breath += slow * (goal - v.breath);
@@ -1638,11 +1645,13 @@ fn run(v: &mut Voice, m: &Make, t: &Tube, rate: f32, out: &mut [f32]) {
         } else {
             v.fade += turn * (show - v.fade);
         }
-        let x = mean / n as f32 * gain * v.lid * v.fade;
+        loud += rise * (gain - loud);
+        let x = mean / n as f32 * loud * v.lid * v.fade;
         v.quiet = (v.quiet * 0.9995).max(x.abs());
         v.end = x;
         *y += x;
     }
+    v.loud = Some(loud);
 }
 /// すき間を通る流れ。圧力の差 d は流れ自身でも変わるので、合わせて解く（now は流れ 1 が変える圧力）
 fn flow(d: f32, area: f32, now: f32) -> f32 {
