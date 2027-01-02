@@ -6,7 +6,7 @@
 
 The wind instruments of [I-093](../I-093/) calculate the air in the tube and the reed, lips or jet of air that drives it. After [I-097](../I-097/), 1,170 of the 2,699 notes that still failed belonged to one instrument, the pipe organ. The program blew its pipes as a person blows a flute: harder for a stronger key stroke, and with a slow unsteadiness. An organ gets its wind from a blower at one pressure. This study gives it that wind. It also moves the point where three reed instruments change to the next resonance.
 
-Of 73,872 test notes on 41 instruments, 2,699 were wrong before and 1,482 are wrong now. On the organ 1,170 became 152 of 4,080. Five instruments were changed. With breath noise that had played no part in choosing the blowing, their wrong notes fell from 1,638 to 579 of 10,944. No key got worse. The other 36 instruments give exactly the same samples as before.
+Of 73,872 test notes on 41 instruments, 2,699 were wrong before and 1,482 are wrong now. On the organ 1,170 became 152 of 4,080; with the steady wind the four strengths sound the same, so these are 38 of 1,020 different notes, each counted four times. Five instruments were changed. With breath noise that had played no part in choosing the blowing, their wrong notes fell from 1,638 to 579 of 10,944. On the organ, pipe 37 went from 43 to 44 wrong notes of 48 with the noises used for the choice, and pipes 68 and 71 from 3 to 4 with the others. No other key got worse. The other 36 instruments give exactly the same samples as before.
 
 **Prototype. Nobody has listened to this version when this is written.** A note on the right pitch is not yet a good sound. The instruments on the website and in the plugins have not changed.
 
@@ -14,7 +14,7 @@ Of 73,872 test notes on 41 instruments, 2,699 were wrong before and 1,482 are wr
 | --- | --- | --- | --- |
 | A stronger key stroke blew the organ harder | The wind has one speed | Keys 48 to 96 with the old blowing: 276 of 2,352 wrong | 60 |
 | The slow unsteadiness of a player moved the pitch of the organ | None for the organ. The fine noise of the air stays | Pitch of key 72 moves by 5.8 cents | 0.3 cents, and steady after 0.8 s |
-| The wind came in at a speed that depended on the key stroke | The valve opens with a time constant of 20 ms | Keys 48 to 63, after the two changes above: 36 of 768 wrong | 0 |
+| The wind came in at a speed that depended on the key stroke | The valve opens in 20 ms, from 10 to 90 % | Keys 48 to 63, after the two changes above: 36 of 768 wrong | 0 |
 | The contrabassoon overblew from key 42 up, on a resonance it did not hold | It stays on the first resonance up to key 46 | Keys 42 to 46: 240 of 480 wrong | 20 |
 | Soprano saxophone 68 was the highest key of the first register | It is now the lowest of the second | 68 of 96 wrong | 18 |
 | Clarinet 91 had no stable blowing on the third resonance | It uses the fourth | 73 of 96 wrong | 21 |
@@ -32,7 +32,7 @@ Of 73,872 test notes on 41 instruments, 2,699 were wrong before and 1,482 are wr
 | $`U(t)`$ | speed of the jet | m/s |
 | $`\theta`$ | speed of the jet in units of $`fW`$ | – |
 | $`b(t)`$ | wind in the pipe, 0 to 1 | – |
-| $`\tau`$ | time constant of the valve | s |
+| $`\tau`$ | time constant of the valve; it opens from 10 to 90 % in $`\tau\ln 9`$ | s |
 | $`s`$ | strength of the key stroke, 0 to 1 | – |
 | $`d(t)`$ | slow random drift, below about 2.5 Hz | – |
 | $`n,\ L`$ | number of the resonance that is played, length of the tube | –, m |
@@ -48,7 +48,7 @@ and $`d(t)`$ also bent the wanted pitch by $`2\,d(t)`$ cents. For a flute both b
 **Now, for pipes.** Strength and drift are gone:
 
 ```math
-U(t)=\theta_0\,f\,W\,\sqrt{b(t)},\qquad b(t)=1-e^{-t/\tau},\qquad \tau=20\ \text{ms}
+U(t)=\theta_0\,f\,W\,\sqrt{b(t)},\qquad b(t)=1-e^{-t/\tau},\qquad \tau=\frac{20\ \text{ms}}{\ln 9}\approx 9.1\ \text{ms}
 ```
 
 $`\theta_0`$ is the middle of the old range. The jet needs the time $`W/(0.4\,U)`$ to reach the edge, so one value of $`\theta_0`$ means the same share of a period on every pipe. Each pipe then has its own factor, found by the search of I-097. The fast noise of the air is unchanged. The key stroke no longer changes loudness or tone: a soft and a hard stroke give the same level within 1 %.
@@ -63,11 +63,11 @@ $`\theta_0`$ is the middle of the old range. The jet needs the time $`W/(0.4\,U)
 
 These counts come from the search with noises 1 to 24. This is a choice for the model. It is not a fingering chart.
 
-**Choice for each pipe.** Three ways of blowing were ready for each pipe: the one of I-093 and new ones from 24 and 48 rounds of the search. Each played 48 notes with the new wind. The one from 24 rounds was replaced where another had at least two fewer wrong notes.
+**Choice for each pipe.** Three ways of blowing were ready for each pipe: the one of I-093 and new ones from 24 and 48 rounds of the search. Each played 24 noises with the new wind. The one from 24 rounds was replaced where another failed with fewer of them.
 
 ## Results
 
-The count is the one of I-097: 12 noises, four strengths and breath up to 6 % weaker or stronger for every key. A note is right if its pitch is within 30 cents, its waveform repeats, no lower resonance sounds and its level is steady. It listens from 0.16 s after the start. Noises 1 to 24 helped to choose the blowing, 25 to 36 did not. The charts show 25 to 36.
+The count is the one of I-097: 12 noises, four strengths and breath up to 6 % weaker or stronger for every key. A note is right if its pitch is within 30 cents, its waveform repeats, no lower resonance sounds and its level is steady. It listens from 0.16 s after the start. Noises 1 to 24 helped to choose the blowing, 25 to 36 did not. The charts show 25 to 36. An organ pipe now gives the same note at all four strengths, so each of its results counts four times and its numbers are multiples of four. We kept this to compare with the old program on the same scale.
 
 <img src="figures/organ.en.png" width="760" alt="Wrong notes of each organ pipe. Before, many of the low pipes fail in half of the notes, the middle ones in about 6 percent and the highest ones in up to 100 percent. Now only pipes 36 to 41 fail often, and 36 to 38 in more than half.">
 
@@ -100,7 +100,7 @@ Eight organ notes of half a second, in turn soft and strong key strokes.
 | Part | Built here | Run, not used | Described | Range |
 | --- | --- | --- | --- | --- |
 | Wind pressure | One speed for all pipes, with a factor for each | Strength at its lowest or highest value | Pressure that sags when many pipes sound, a tremulant that shakes the wind on purpose, one pressure for each row, a swell box for loudness | 200 to 5,000 Pa |
-| Valve | Exponential, 20 ms | 5 and 15 ms | Opening that follows the travel of the key, a puff when the valve opens, electric action | 2 to 200 ms |
+| Valve | Exponential, 20 ms from 10 to 90 % | 5 and 15 ms | Opening that follows the travel of the key, a puff when the valve opens, electric action | 2 to 200 ms |
 | Slow drift | None | The drift of a player | Drift shared by all pipes, slow detuning by temperature | 0 to 10 cents |
 | Change of register | One key, chosen by counting wrong notes | Change at other keys | Two fingerings for one key, chosen by the note before; change by breath | 1 to 5 registers |
 | Counting | From 0.16 s | From 0.4 s | From a fixed number of periods, a measure of the build-up time itself | 0.05 to 2 s |

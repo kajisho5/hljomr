@@ -419,7 +419,7 @@ fn reeds_speak_whatever_the_noise() {
         }
     });
 }
-/// オルガンの風は、弾く強さでも、音の途中でも変わらない。変わると高さがずれ、管が鳴らなくなる
+/// オルガンの風は、弾く強さでも、音の途中でも変わらない。変わると、同じ波がくり返さなくなる
 #[test]
 fn organ_wind_is_steady() {
     let m = ALL.iter().find(|m| m.name == "pipe-organ").unwrap();
