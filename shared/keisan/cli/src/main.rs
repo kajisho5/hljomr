@@ -26,7 +26,7 @@ else a clone in ~/.cache/hljomr. The other commands need no checkout.";
 
 const URL: &str = "https://github.com/kajisho5/hljomr";
 const COMMIT: &str = env!("HLJOMR_COMMIT"); // 作ったときのコミット（build.rs）
-const MARK: &str = "shared/keisan/Cargo.toml";
+const MARK: &str = "shared/keisan/cli/Cargo.toml";
 
 type Fail = Box<dyn std::error::Error>;
 
@@ -160,25 +160,45 @@ fn home() -> Result<PathBuf, Fail> {
     if let Some(root) = here.ancestors().find(|p| p.join(MARK).is_file()) {
         return Ok(root.into());
     }
-    let root = match env::var_os("HLJOMR_HOME") {
-        Some(p) => PathBuf::from(p),
-        None => env::home_dir()
-            .ok_or("no home folder. Set HLJOMR_HOME")?
-            .join(".cache/hljomr"),
-    };
+    if let Some(p) = env::var_os("HLJOMR_HOME") {
+        // あとで別のフォルダから使うので、絶対パスにする
+        let root = std::path::absolute(p)?;
+        if !root.join(MARK).is_file() {
+            clone(&root)?;
+        }
+        return Ok(root);
+    }
+    let root = env::home_dir()
+        .ok_or("no home folder. Set HLJOMR_HOME")?
+        .join(".cache/hljomr");
+    if !root.join(".git").exists() {
+        clone(&root)?;
+    } else if let Err(e) = renew(&root) {
+        // 通信できないときは、前に取ってきたものを使う
+        eprintln!("Using the copy in {} as it is. {e}", root.display());
+    }
     if !root.join(MARK).is_file() {
-        eprintln!("Cloning {URL} to {}", root.display());
-        fs::create_dir_all(root.parent().unwrap_or(Path::new(".")))?;
-        git(&[
-            "clone",
-            "--quiet",
-            "--depth",
-            "1",
-            URL,
-            &root.display().to_string(),
-        ])?;
+        return Err(format!("{} has no {MARK}", root.display()).into());
     }
     Ok(root)
+}
+
+fn clone(root: &Path) -> Result<(), Fail> {
+    eprintln!("Cloning {URL} to {}", root.display());
+    fs::create_dir_all(root.parent().unwrap_or(Path::new(".")))?;
+    let to = root.display().to_string();
+    git(&["clone", "--quiet", "--depth", "1", URL, &to])?;
+    Ok(())
+}
+
+/// 前に取ってきたリポジトリを、最新にする。手を入れたファイルとぶつかるときは、上書きせずに失敗する
+fn renew(root: &Path) -> Result<(), Fail> {
+    let at = root.display().to_string();
+    git(&[
+        "-C", &at, "fetch", "--quiet", "--depth", "1", "origin", "HEAD",
+    ])?;
+    git(&["-C", &at, "checkout", "--quiet", "--detach", "FETCH_HEAD"])?;
+    Ok(())
 }
 
 fn git(args: &[&str]) -> Result<String, Fail> {

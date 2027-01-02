@@ -229,6 +229,52 @@ fn slurs() {
     });
 }
 
+/// つないだ音に移るとき、ぷつっと鳴らない。1 サンプルでの飛びを、のばした所と比べる。直す前は 190 倍を超えた
+#[test]
+fn slurs_do_not_click() {
+    let step = |x: &[f32]| {
+        x.windows(2)
+            .map(|w| (w[1] - w[0]).abs())
+            .fold(0.0, f32::max)
+    };
+    for (name, from, to) in [
+        ("soprano-saxophone", 61, 63),
+        ("english-horn", 63, 65),
+        ("clarinet", 62, 63),
+        ("bass-flute", 48, 49),
+        ("alto-trombone", 52, 54),
+        ("flugelhorn", 58, 60),
+    ] {
+        let m = *ALL.iter().find(|m| m.name == name).unwrap();
+        let mut p = Player::new(m, 48_000.0);
+        p.room = 0.0;
+        for (a, b) in [(from, to), (to, from)] {
+            p.reset();
+            p.on(a, 0.6);
+            let before = sound(&mut p, 0.8, 48_000.0, &[32]);
+            p.on(b, 0.6);
+            let after = sound(&mut p, 0.8, 48_000.0, &[32]);
+            let calm = step(&before[24_000..]).max(step(&after[24_000..]));
+            let turn = (after[0] - before[before.len() - 1])
+                .abs()
+                .max(step(&after[..480]));
+            assert!(turn < 4.0 * calm, "{name} {a} {b} {turn} {calm}");
+        }
+    }
+}
+
+/// 鳴らない管の息の雑音を、隣の鍵より大きく増幅しない
+#[test]
+fn noise_is_not_boosted() {
+    each(|m| {
+        let all = Player::new(m, 48_000.0).levels();
+        for (i, w) in all.windows(2).enumerate() {
+            let far = (w[1] / w[0]).log2().abs();
+            assert!(far < 4.0, "{} {i} {far}", m.name);
+        }
+    });
+}
+
 /// どの鍵の管にも、鍵の高さの共鳴がある。サンプルレートが違っても同じ
 #[test]
 fn every_key_has_its_resonance() {

@@ -152,7 +152,8 @@ impl Air {
             for k in 0..2 {
                 self.turn[k][i] = go(self.turn[k][i], turn[k]);
                 self.feed[k][i] = go(self.feed[k][i], feed[k]);
-                self.out[k][i] = go(self.out[k][i], t.out[k][i]);
+                // 外に出る割合は混ぜない。高い共鳴は番号がずれることがあり、混ぜると足し合わせが壊れる
+                self.out[k][i] = t.out[k][i];
             }
             self.push[i] = go(self.push[i], t.push[i]);
             now += self.push[i] * self.feed[0][i];
@@ -198,6 +199,29 @@ impl Air {
         }
         sum.iter().sum()
     }
+    fn copy(&mut self, from: &Air) {
+        self.re.copy_from_slice(&from.re);
+        self.im.copy_from_slice(&from.im);
+        self.push.copy_from_slice(&from.push);
+        for k in 0..2 {
+            self.turn[k].copy_from_slice(&from.turn[k]);
+            self.feed[k].copy_from_slice(&from.feed[k]);
+            self.out[k].copy_from_slice(&from.out[k]);
+        }
+        self.now = from.now;
+    }
+    /// 管 t に持ち替える。外への出方がまるで違う共鳴は、同じ番号でも別の揺れなので、引き継がない
+    fn turn_to(&mut self, t: &Tube) {
+        for i in 0..self.re.len() {
+            let (a, b) = (self.out[0][i], self.out[1][i]);
+            if (t.out[0][i] - a).hypot(t.out[1][i] - b) > a.hypot(b) {
+                (self.re[i], self.im[i]) = (0.0, 0.0);
+            }
+        }
+        for k in 0..2 {
+            self.out[k].copy_from_slice(&t.out[k]);
+        }
+    }
     fn clear(&mut self) {
         self.re.fill(0.0);
         self.im.fill(0.0);
@@ -229,6 +253,9 @@ struct Voice {
     force: f32,
     breath: f32, // 今の息
     lid: f32,    // 舌の音が出る穴の開き方。鍵を離すとふさがる
+    fade: f32,   // つないだ音で、前の管と次の管を入れ替える倍率
+    last: bool,  // 前の管。消えていくところ
+    hold: f32,   // 入れ替えを始めるまでの秒数
     held: bool,
     on: bool,
     age: f32,
@@ -238,7 +265,7 @@ struct Voice {
     // 空気の流れ
     line: Vec<f32>, // ふちまで届く前の揺れ
     at: usize,
-    was_jet: f32,
+    was_jet: Option<f32>,
     end: f32, // 最後に出した値
     // ベルまでの波
     wave: Vec<f32>,
@@ -274,6 +301,9 @@ impl Voice {
             force: 0.0,
             breath: 0.0,
             lid: 1.0,
+            fade: 1.0,
+            last: false,
+            hold: 0.0,
             held: false,
             on: false,
             age: 0.0,
@@ -281,7 +311,7 @@ impl Voice {
             v: 0.0,
             line: vec![0.0; long],
             at: 0,
-            was_jet: 0.0,
+            was_jet: Some(0.0),
             end: 0.0,
             wave: vec![0.0; long],
             bell: 0.0,
@@ -305,11 +335,27 @@ impl Voice {
         self.air.clear();
         self.line.fill(0.0);
         self.wave.fill(0.0);
-        (self.x, self.v, self.was_jet, self.bell) = (0.0, 0.0, 0.0, 0.0);
+        (self.x, self.v, self.was_jet, self.bell) = (0.0, 0.0, Some(0.0), 0.0);
         (self.breath, self.age, self.heard, self.mix) = (0.0, 0.0, 0.0, 1.0);
         (self.flow, self.room, self.lid) = ([0.0; 2], 0.0, 1.0);
         (self.key, self.force, self.held, self.on) = (key, force, true, true);
         (self.fix, self.run, self.calm, self.was, self.quiet) = (0.0, 0.0, 0.0, 0.0, 1.0);
+        (self.fade, self.last, self.hold) = (1.0, false, 0.0);
+    }
+    /// from の空気と口の動きを、そのまま引き継ぐ
+    fn follow(&mut self, from: &Voice) {
+        let take = std::mem::take::<Vec<f32>>;
+        let (mut line, mut wave) = (take(&mut self.line), take(&mut self.wave));
+        let mut air = std::mem::take(&mut self.air);
+        line.copy_from_slice(&from.line);
+        wave.copy_from_slice(&from.wave);
+        air.copy(&from.air);
+        *self = Voice {
+            air,
+            line,
+            wave,
+            ..*from
+        };
     }
     /// wait 刻み前の揺れ
     fn late(&self, wait: f32) -> f32 {
@@ -707,6 +753,11 @@ impl Player {
     pub fn keys(&self) -> Vec<u8> {
         (self.m.keys.0..=self.m.keys.1).collect()
     }
+    /// 鍵ごとの大きさの倍率
+    #[cfg(test)]
+    pub fn levels(&self) -> Vec<f32> {
+        self.tubes.iter().map(|t| t.skill.level).collect()
+    }
     /// 共鳴の山の大きさ
     pub fn peaks(&self, key: u8) -> Vec<f32> {
         let t = &self.tubes[usize::from(key - self.low)];
@@ -828,12 +879,29 @@ impl Player {
     /// 1 本で 1 音の楽器の音を、key に移す
     fn slur(&mut self, key: u8, force: f32) {
         let i = usize::from(key - self.low);
-        let v = &mut self.voices[self.lead];
+        let (a, b) = self.voices.split_at_mut(1);
+        let (v, next) = if self.lead == 0 {
+            (&mut a[0], &mut b[0])
+        } else {
+            (&mut b[0], &mut a[0])
+        };
         // 音域を切り替えると、前の共鳴が残って鳴り続けることがある。前の音を止めながら吹き直す。唇は、そのままで移れる
         let lips = matches!(self.m.mouth, Mouth::Lip { .. });
         let same = lips || self.m.part(v.key as u8 + self.low).1 == self.m.part(key).1;
         if v.held && v.on && same {
+            // 次の管が、前の管の空気と口の動きを引き継ぐ。出る音は、前の管から次の管へ数ミリ秒で入れ替える
+            self.tail += next.last();
+            // 引き継いだ揺れが次の管になじむまで、数ミリ秒は前の管だけを聞かせる
+            v.hold = 0.004;
+            next.follow(v);
+            (v.held, v.last) = (false, true);
+            self.lead = 1 - self.lead;
+            let v = next;
             (v.key, v.force, v.mix, v.fix, v.run, v.heard) = (i, force, 0.0, 0.0, 0.0, 0.0);
+            v.fade = 0.0;
+            v.air.turn_to(&self.tubes[i]);
+            // 歌口の寸法は鍵ごとに違う。寸法が替わった分を、流れの急な変化として数えない
+            v.was_jet = None;
             return;
         }
         if v.on {
@@ -950,7 +1018,7 @@ fn plan(v: &mut Voice, m: &Make, t: &Tube, rate: f32, set: Set) {
     v.air
         .set(t, v.ratio, dt, if v.mix >= 1.0 { 1.0 } else { 0.25 });
     v.shake = 1.0 + m.vibrato.2 * shake + 0.03 * v.drift;
-    if !v.held && v.breath < 1.0e-3 && v.quiet < 1.0e-5 {
+    if !v.held && v.breath < 1.0e-3 && v.quiet < 1.0e-5 || v.last && v.fade < 1.0e-5 {
         v.on = false;
     }
     v.age += step;
@@ -1344,11 +1412,14 @@ fn practice(
         }
     }
     (t.skill, t.grade) = (best.1, grade);
-    // すぐに消える音を、大きくして補わない
+    // 強く吹いたときだけ鳴る鍵が、急に大きくならないようにする
+    let level = 0.1 / best.2[2].level.max(0.4 * best.2[3].level).max(1.0e-9);
     t.skill.level = match near {
+        // すぐに消える音を、大きくして補わない
         Some(last) if best.2[2].sway > 0.5 => last.level,
-        // 強く吹いたときだけ鳴る鍵が、急に大きくならないようにする
-        _ => 0.1 / best.2[2].level.max(0.4 * best.2[3].level).max(1.0e-9),
+        // 鳴らない管に残った息の雑音も、補わない。隣の鍵の 8 倍（18 dB）までにする
+        Some(last) => level.min(8.0 * last.level),
+        None => level,
     };
     best.2
 }
@@ -1404,10 +1475,12 @@ fn run(v: &mut Voice, m: &Make, t: &Tube, rate: f32, out: &mut [f32]) {
     let slow = 1.0 - (-2.2 / (up * 0.001 * fs)).exp();
     let shut = 1.0 - (-2.2 / (m.stop * 0.001 * rate)).exp();
     let gain = v.part * t.skill.level * 10.0f32.powf(m.reach * (e - 0.6) / 20.0);
+    let turn = 1.0 - (-1.0 / (0.003 * rate)).exp();
+    let show = if v.last { 0.0 } else { 1.0 };
     let soft = 1.0 - (-TAU * 1800.0 * dt).exp();
     let heard = 1.0 - (-TAU * 1.2 * t.hz * dt).exp();
     let base = 1.0 - (-TAU * 0.05 * t.hz * dt).exp();
-    let goal = if v.held { 1.0 } else { 0.0 };
+    let goal = if v.held || v.hold > 0.0 { 1.0 } else { 0.0 };
     let Skill { grip, air, .. } = t.skill;
     for y in out {
         let mut mean = 0.0;
@@ -1532,8 +1605,8 @@ fn run(v: &mut Voice, m: &Make, t: &Tube, rate: f32, out: &mut [f32]) {
                     let sway = grow * v.late(wait) + b * (rough - 1.0);
                     let now = b * real * ((sway / b) - skew).tanh();
                     let gap = 4.0 / std::f32::consts::PI * (2.0 * thick * far).sqrt();
-                    let push = RHO as f32 * gap / far * (now - v.was_jet) * fs;
-                    v.was_jet = now;
+                    let push = RHO as f32 * gap / far * (now - v.was_jet.unwrap_or(now)) * fs;
+                    v.was_jet = Some(now);
                     let drag = -0.5 * RHO as f32 * past * past.abs() / 0.36;
                     mean += v.air.add(push + drag) * 1.0e-3;
                     press = p;
@@ -1560,7 +1633,12 @@ fn run(v: &mut Voice, m: &Make, t: &Tube, rate: f32, out: &mut [f32]) {
         if !v.held && matches!(m.mouth, Mouth::Tongue { .. }) {
             v.lid -= shut * v.lid;
         }
-        let x = mean / n as f32 * gain * v.lid;
+        if v.hold > 0.0 {
+            v.hold -= 1.0 / rate;
+        } else {
+            v.fade += turn * (show - v.fade);
+        }
+        let x = mean / n as f32 * gain * v.lid * v.fade;
         v.quiet = (v.quiet * 0.9995).max(x.abs());
         v.end = x;
         *y += x;

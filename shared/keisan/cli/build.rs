@@ -13,6 +13,31 @@ fn main() {
     {
         println!("cargo::rerun-if-changed={log}");
     }
-    let commit = git(&["rev-parse", "HEAD"]).unwrap_or_default();
+    // cargo install --git は git コマンドがなくても動くので、ないときは .git を直接読む
+    let commit = git(&["rev-parse", "HEAD"]).or_else(read);
+    if commit.is_none() {
+        println!("cargo::warning=no Git commit found. `hljomr source` will not work");
+    }
+    let commit = commit.unwrap_or_default();
     println!("cargo::rustc-env=HLJOMR_COMMIT={commit}");
+}
+
+/// .git の HEAD が指すコミット
+fn read() -> Option<String> {
+    let here = std::env::current_dir().ok()?;
+    let git = here
+        .ancestors()
+        .map(|p| p.join(".git"))
+        .find(|p| p.is_dir())?;
+    let text = |name: &str| std::fs::read_to_string(git.join(name)).ok();
+    let head = text("HEAD")?;
+    let Some(name) = head.trim().strip_prefix("ref: ") else {
+        return Some(head.trim().into());
+    };
+    if let Some(id) = text(name) {
+        return Some(id.trim().into());
+    }
+    let all = text("packed-refs")?;
+    let row = all.lines().find(|l| l.ends_with(&format!(" {name}")))?;
+    Some(row.split(' ').next()?.into())
 }
