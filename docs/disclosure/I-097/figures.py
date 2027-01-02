@@ -25,7 +25,7 @@ NAMES = {"clarinet": ("Clarinet", "クラリネット"), "eb-clarinet": ("E♭ c
          "tenor-saxophone": ("Tenor saxophone", "テナーサックス"), "baritone-saxophone": ("Baritone saxophone", "バリトンサックス"),
          "oboe": ("Oboe", "オーボエ"), "oboe-damore": ("Oboe d'amore", "オーボエ・ダモーレ"), "english-horn": ("Cor anglais", "コーラングレ"),
          "bassoon": ("Bassoon", "ファゴット"), "contrabassoon": ("Contrabassoon", "コントラファゴット"), "bass-flute": ("Bass flute", "バスフルート"),
-         "recorder": ("Recorder", "リコーダー"), "shakuhachi": ("Shakuhachi", "尺八"), "shinobue": ("Shinobue", "篠笛")}
+         "recorder": ("Recorder", "リコーダー"), "shakuhachi": ("Shakuhachi", "尺八"), "shinobue": ("Shinobue", "篠笛"), "hichiriki": ("Hichiriki", "篳篥")}
 
 
 def read(name):
@@ -43,7 +43,7 @@ def clean(axes, grid="both"):
 
 def instruments(say):
     """Share of wrong notes with noises that were not used to choose the blowing."""
-    rows = [r for r in read("instruments.csv") if r["blowing"] == "changed"]
+    rows = [r for r in read("instruments.csv") if r["change"] != "as before"]
     share = lambda r, when: 100 * int(r[f"fresh_wrong_{when}"]) / int(r["notes"])
     rows.sort(key=lambda r: share(r, "before"))
     figure, axes = plt.subplots(figsize=(10, 8.6))

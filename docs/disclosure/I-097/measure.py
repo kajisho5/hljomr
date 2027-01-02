@@ -14,13 +14,15 @@ import io
 import os
 import subprocess
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-# Reed instruments and three flutes with new ways of blowing. The other 24 sound exactly as before.
+# Reed instruments and four flutes with new ways of blowing, some also with new tubes.
 CHANGED = ("clarinet eb-clarinet bass-clarinet contrabass-clarinet soprano-saxophone alto-saxophone tenor-saxophone "
-           "baritone-saxophone oboe oboe-damore english-horn bassoon contrabassoon bass-flute recorder shakuhachi shinobue").split()
+           "baritone-saxophone oboe oboe-damore english-horn bassoon bass-flute recorder shakuhachi shinobue").split()
+NOISE_ONLY = ("contrabassoon", "hichiriki")  # They keep tube and blowing, but the noise comes in slowly. The other 23 sound exactly as before.
 RAMPS = {"0": "-1", "3": "3", "6": "6", "12": "12", "24": "24", "48": "48", "no noise": "-0.0"}
 SWEPT = ("clarinet", "alto-saxophone", "oboe", "bassoon")
 KINDS = ("higher_note", "lower_note", "off_pitch", "unsteady")
@@ -32,13 +34,13 @@ def run(program, *words, **more):
     return subprocess.run([program, *map(str, words)], check=True, capture_output=True, text=True, **more).stdout
 
 
-def hear(program, name, count, cache, label, **more):
-    """Play every key with count noises at four strengths. Returns {key: row}."""
-    path = cache / f"{label}-{name}-{count}.csv" if cache else None
+def hear(program, name, start, cache, label, **more):
+    """Play every key with 12 noises, from number start on, at four strengths. Returns {key: row}."""
+    path = cache / f"{label}-{name}-{start}.csv" if cache else None
     if path and path.exists():
         text = path.read_text()
     else:
-        text = run(program, name, "hear", count, **more)
+        text = run(program, name, "hear", 12, 0, 127, start, **more)
         if path:
             path.write_text(text)
     return {int(r["key"]): {k: int(v) for k, v in r.items() if k != "instrument"} for r in csv.DictReader(io.StringIO(text))}
@@ -55,33 +57,40 @@ def wrong(row):
     return row["notes"] - row["right"]
 
 
+def identical(old, new, name):
+    """Compare every sample of a short note on each key."""
+    with tempfile.TemporaryDirectory() as folder:
+        paths = [Path(folder) / part for part in ("old", "new")]
+        for program, path in zip((old, new), paths):
+            run(program, name, "scan", path)
+        return paths[0].read_bytes() == paths[1].read_bytes()
+
+
 def compare(old, new, cache):
     names = [line.split()[0] for line in run(new, "list").splitlines()]
+    groups = {n: "new blowing" if n in CHANGED else "noise only" if n in NOISE_ONLY else "as before" for n in names}
     with ThreadPoolExecutor(4) as pool:
-        job = lambda program, label, name, count: pool.submit(hear, program, name, count, cache, label)
-        twelve = {n: (job(old, "old", n, 12), job(new, "new", n, 12)) for n in names}
-        full = {n: (job(old, "old", n, 24), job(new, "new", n, 24)) for n in CHANGED}
-        twelve = {n: [f.result() for f in pair] for n, pair in twelve.items()}
-        full = {n: [f.result() for f in pair] for n, pair in full.items()}
+        for name, same in zip(names, pool.map(lambda n: identical(old, new, n), names)):
+            assert same == (groups[name] == "as before"), name
+        job = lambda program, label, name, start: pool.submit(hear, program, name, start, cache, label)
+        first = {n: (job(old, "old", n, 0), job(new, "new", n, 0)) for n in names}
+        later = {n: (job(old, "old", n, 24), job(new, "new", n, 24)) for n in names if groups[n] != "as before"}
+        first = {n: [f.result() for f in pair] for n, pair in first.items()}
+        later = {n: [f.result() for f in pair] for n, pair in later.items()}
     notes, table = [], []
     for name in names:
-        before, after = twelve[name]
-        same = before == after
-        assert same == (name not in CHANGED), name
-        row = dict(instrument=name, blowing="as before" if same else "changed", notes=sum(r["notes"] for r in after.values()),
+        before, after = first[name]
+        row = dict(instrument=name, change=groups[name], notes=sum(r["notes"] for r in after.values()),
                    wrong_before=sum(map(wrong, before.values())), wrong_after=sum(map(wrong, after.values())))
         for kind in KINDS:
             row[f"{kind}_before"], row[f"{kind}_after"] = (sum(r[kind] for r in part.values()) for part in (before, after))
         row["keys_mostly_wrong_before"], row["keys_mostly_wrong_after"] = (
             " ".join(str(k) for k, r in part.items() if 2 * r["right"] < r["notes"]) for part in (before, after))
-        # The first 12 noises helped to choose the blowing. Noises 13 to 24 did not.
-        if not same:
-            fresh = [sum(wrong(full[name][i][k]) - wrong(part[k]) for k in part) for i, part in enumerate((before, after))]
-            for key in before:
-                notes.append(dict(instrument=name, key=key, notes=before[key]["notes"], wrong_before=wrong(before[key]), wrong_after=wrong(after[key]),
-                                  fresh_wrong_before=wrong(full[name][0][key]) - wrong(before[key]),
-                                  fresh_wrong_after=wrong(full[name][1][key]) - wrong(after[key])))
-        row["fresh_wrong_before"], row["fresh_wrong_after"] = ("", "") if same else fresh
+        # Noises 1 to 24 helped to choose the blowing. Noises 25 to 36 did not.
+        row["fresh_wrong_before"], row["fresh_wrong_after"] = (sum(map(wrong, part.values())) for part in later[name]) if name in later else ("", "")
+        if name in later:
+            notes += [dict(instrument=name, key=key, notes=before[key]["notes"], wrong_before=wrong(before[key]), wrong_after=wrong(after[key]),
+                           fresh_wrong_before=wrong(later[name][0][key]), fresh_wrong_after=wrong(later[name][1][key])) for key in before]
         table.append(row)
     write("instruments.csv", table)
     write("notes.csv", notes)
@@ -92,7 +101,7 @@ def compare(old, new, cache):
 
 def ramp(program, cache):
     with ThreadPoolExecutor(4) as pool:
-        jobs = {(n, r): pool.submit(hear, program, n, 12, cache, f"ramp{v}", env={**os.environ, "RAMP": v})
+        jobs = {(n, r): pool.submit(hear, program, n, 0, cache, f"ramp{v}", env={**os.environ, "RAMP": v})
                 for r, v in RAMPS.items() for n in SWEPT}
         write("ramp.csv", [dict(instrument=n, periods=r, notes=sum(x["notes"] for x in f.result().values()),
                                 wrong=sum(map(wrong, f.result().values()))) for (n, r), f in jobs.items()])
@@ -100,16 +109,16 @@ def ramp(program, cache):
 
 def mixed(program, cache):
     with ThreadPoolExecutor(4) as pool:
-        rows = zip(CHANGED, pool.map(lambda n: hear(program, n, 12, cache, "mixed"), CHANGED))
+        rows = zip(CHANGED, pool.map(lambda n: hear(program, n, 0, cache, "mixed"), CHANGED))
         write("mixed.csv", [dict(instrument=n, notes=sum(r["notes"] for r in part.values()), wrong=sum(map(wrong, part.values()))) for n, part in rows])
 
 
 def slurs(old, new):
     count = lambda job: [int(w) for w in run(job[0], job[1], "slurs").split() if w.isdigit()]
     with ThreadPoolExecutor(4) as pool:
-        found = list(pool.map(count, [(program, n) for n in CHANGED for program in (old, new)]))
+        found = list(pool.map(count, [(program, n) for n in (*CHANGED, *NOISE_ONLY) for program in (old, new)]))
         write("slurs.csv", [dict(instrument=n, slurs=found[2 * i][0], wrong_before=found[2 * i][1], wrong_after=found[2 * i + 1][1])
-                            for i, n in enumerate(CHANGED)])
+                            for i, n in enumerate((*CHANGED, *NOISE_ONLY))])
 
 
 def pieces(old, new, out):
