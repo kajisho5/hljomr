@@ -3,8 +3,9 @@ class Voice{
  constructor(bytes,rate,tell){this.x=new WebAssembly.Instance(new WebAssembly.Module(bytes),{}).exports;this.rate=rate;this.tell=tell;this.now=0;this.todo=[];this.live=new Set();this.next=null;this.fade=1;this.n=0;this.born={};this.idle=0;
   this.heard=[new Float32Array(1024),new Float32Array(1024),new Float32Array(32)]}
  make(i){this.x.a_make(i,this.rate);this.at=this.x.sound();this.on=true;this.idle=0;this.tell(['ready',i])}
- press(k,f){if(!this.on)return;f>0?this.live.add(k):this.live.delete(k);if(f>0){this.born[k]=this.now;this.idle=0}this.x.a_note(k,f)}
- hush(){this.todo=[];for(const k of this.live)this.x.a_note(k,0);this.live.clear()}
+ // 曲が終わっても、余韻が跳ばないように音程はそのままにし、次に弾くときに戻す
+ press(k,f){if(!this.on)return;if(f>0&&this.bent){this.bent=false;this.x.a_bend(0)}f>0?this.live.add(k):this.live.delete(k);if(f>0){this.born[k]=this.now;this.idle=0}this.x.a_note(k,f)}
+ hush(){this.todo=[];for(const k of this.live)this.x.a_note(k,0);this.live.clear();this.bent=true;if(this.on)this.x.a_pedal(0)}
  told([what,a,b,c,d,e]){
   if(what=='pick'){if(this.on){this.hush();this.next=a}else this.make(a)}
   // すぐ離しても鳴るように、鍵は 0.09 秒は押したままにする
@@ -16,7 +17,7 @@ class Voice{
  // N は 32 の倍数で、1024 以下。1 秒無音が続いたら、次に弾かれるまで計算を休む
  run(N,left,right){
   if(!this.on)return;
-  if(this.next===null)while(this.todo.length&&this.todo[0][0]<this.now+N){const[,k,f]=this.todo.shift();if(k<0)this.tell(['done']);else{this.press(k,f);this.tell(['lit',k,f])}}
+  if(this.next===null)while(this.todo.length&&this.todo[0][0]<this.now+N){const[,k,f]=this.todo.shift();if(k==-1){this.bent=true;this.tell(['done'])}else if(k==-2){this.bent=false;this.x.a_bend(f)}else if(k==-4)this.x.a_grab();else if(k==-3)this.x.a_pedal(f);else{this.press(k,f);this.tell(['lit',k,f])}}
   if(this.next===null)this.now+=N;
   if(this.idle>this.rate&&!this.live.size&&this.next===null){left.fill(0);right.fill(0);return}
   this.x.a_run(N);const m=new Float32Array(this.x.memory.buffer,this.at,8192),s=new Float32Array(this.x.memory.buffer,this.x.shown(),N/32);let top=0;

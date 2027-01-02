@@ -17,6 +17,7 @@
 | `page/index.html` | 本文。日本語 |
 | `page/words.js` | 英語の文。片方だけ直すと、ビルドが止まる場合がある |
 | `page/page.js` | 音、鍵盤、図、つまみ、楽器選び |
+| `page/tunes.js` | 自動で弾く曲。100 種類それぞれに、その楽器らしい弾き方を 1 つずつ書く |
 | `page/sand.js` | 背景の砂（WebGL） |
 | `page/voice.js` `worklet.js` `worker.js` | 音の計算を動かす部分。音声スレッドが使えなければ裏のスレッド、それも使えなければ画面のスレッドで動かす |
 | `engine/` | 音と図をブラウザで動く形にするRustのコード |
