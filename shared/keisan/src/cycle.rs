@@ -191,6 +191,7 @@ pub struct Bank {
     seeds: Vec<u32>,
     first: usize,
     hiss: f32,
+    lifts: Vec<f32>, // 鍵の音量をそろえる倍率
     base: f32,
 }
 const ROW: usize = SIZE + 3;
@@ -202,8 +203,10 @@ impl Bank {
         let low = (f64::from(keys.0) + reach(f64::min, 0.0)).floor() as usize;
         let high = (f64::from(keys.1) + reach(f64::max, 0.0)).ceil() as usize + 1;
         let fft = Fft::new(SIZE);
+        let ear = &ear.facing(0.5, rate);
         let mut tables = Vec::with_capacity((high - low + 1) * LEVELS * ROW);
-        let part = |key: f64, e: f64| -> (Vec<C>, f64) {
+        let mut heard = Vec::with_capacity(high - low + 1); // 表ごとの、実際に届く強さの 2 乗
+        let part = |key: f64, e: f64| -> (Vec<C>, [f64; 2]) {
             let hz = 440.0 * ((key - 69.0) / 12.0).exp2();
             let count = (((0.43 * rate).min(15_000.0) / hz) as usize).clamp(1, SIZE / 3);
             let wide = set.bright.0 * (set.bright.1 / set.bright.0).powf(e);
@@ -217,16 +220,23 @@ impl Bank {
             // 波の大きさをそろえてから、強さに合わせる
             let size = db(set.range * (e - 1.0)) / power.sqrt().max(1.0e-12);
             parts.iter_mut().for_each(|p| *p = p.map(|x| x * size));
-            let loud = parts
-                .iter()
-                .enumerate()
-                .map(|(i, p)| (p[0] * p[0] + p[1] * p[1]) * ear.at(hz * (i + 1) as f64).powi(2))
-                .sum::<f64>()
-                .sqrt();
+            let loud = [Ear::exact, Ear::at].map(|ear_at| {
+                parts
+                    .iter()
+                    .enumerate()
+                    .map(|(i, p)| {
+                        (p[0] * p[0] + p[1] * p[1]) * ear_at(ear, hz * (i + 1) as f64).powi(2)
+                    })
+                    .sum::<f64>()
+                    .sqrt()
+                    .max(1.0e-9)
+            });
             (parts, loud)
         };
         for key in low..=high {
-            let level = 1.0 / part(key as f64, MID).1.max(1.0e-9);
+            let [exact, wide] = part(key as f64, MID).1;
+            let level = 1.0 / wide;
+            heard.push((exact / wide).powi(2));
             for l in 0..LEVELS {
                 let (parts, _) = part(key as f64, l as f64 / (LEVELS - 1) as f64);
                 let (mut re, mut im) = (vec![0.0f32; SIZE], vec![0.0f32; SIZE]);
@@ -245,6 +255,17 @@ impl Bank {
         let seeds: Vec<u32> = (first..=usize::from(keys.1))
             .map(|key| (seed as u32).wrapping_mul(2_654_435_761) ^ (key as u32 * 7919 + 1))
             .collect();
+        let lifts = (first..=usize::from(keys.1))
+            .map(|key| {
+                let (mut all, mut sum) = (0.0, 0.0);
+                for &(tune, strong) in set.ranks.iter().take(6) {
+                    let at = ((key as f64 + tune).round() as usize).saturating_sub(low);
+                    all += strong * strong;
+                    sum += strong * strong * heard[at];
+                }
+                (all / sum.max(1.0e-9)).sqrt() as f32
+            })
+            .collect();
         let voices = seeds.iter().map(|&seed| Voice::new(seed)).collect();
         Bank {
             set: Cycle {
@@ -258,6 +279,7 @@ impl Bank {
             seeds,
             first,
             hiss: (1.0 / ear.at(set.noise.hz).max(1.0e-3) * (rate / 48_000.0).sqrt()) as f32,
+            lifts,
             base: f32::from(base),
         }
     }
@@ -321,6 +343,7 @@ impl Bank {
         for (i, v) in self.voices.iter_mut().enumerate().filter(|(_, v)| v.on) {
             let key = self.first + i;
             let hz = 440.0 * ((key as f32 - 69.0) / 12.0).exp2();
+            let even = self.lifts[i];
             // 低い音ほど、立ち上がりに時間がかかる
             let slow = ((self.base - key as f32) / 24.0).exp2().clamp(0.5, 2.5);
             let soft = 1.0 - v.goal;
@@ -391,7 +414,7 @@ impl Bank {
                     * v.e
                     * (1.0 + set.noise.pulse as f32 * y.clamp(-1.0, 1.0));
                 let burst = set.noise.chiff as f32 * v.burst * v.burst;
-                out[0][i] += y * v.gate + hiss * (amount * v.gate + burst);
+                out[0][i] += even * (y * v.gate + hiss * (amount * v.gate + burst));
             }
         }
     }

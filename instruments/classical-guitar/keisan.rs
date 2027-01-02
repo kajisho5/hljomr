@@ -3,6 +3,6 @@ Instrument {
     name: "Keisan Classical Guitar",
     base: 55,
     keys: (40, 84),
-    trim: 7.5,
+    trim: 3.6,
     ..pluck(NYLON, GUITAR)
 }

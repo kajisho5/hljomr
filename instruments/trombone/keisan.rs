@@ -4,7 +4,7 @@ Instrument {
     base: 55,
     keys: (40, 74),
     hall: 2.0,
-    trim: 1.5,
+    trim: 1.0,
     ..cycle(
         Cycle {
             source: Source::Lip {

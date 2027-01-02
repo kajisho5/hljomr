@@ -21,6 +21,7 @@ Base URL: https://raw.githubusercontent.com/kajisho5/hljomr/main/
 - [Koto calculated from its dimensions](docs/disclosure/I-083/README.md): strings, movable bridges, wooden body and pressing hand, with measurements and limits
 - [Fourteen contact models become playable](docs/disclosure/I-096/README.md): how models built from dimensions join a polyphonic engine, rest when silent, limit ringing cymbals and start in time
 - [Wind instruments from their bore](docs/disclosure/I-093/README.md): reeds, lips, free reeds and jets coupled to the resonances of the tube, steepening in brass, learning to play each key
+- [Evening out the keys behind a body](docs/disclosure/I-102/README.md): how the level of each key is set from the sum of the paths through the body, with their phases, so that neighbours are equally loud
 - [Choosing the blowing of each key](docs/disclosure/I-101/README.md): how reed opening and breath are chosen for saxophones and clarinets so that notes start soon, stay on pitch and do not jump in tone between neighbours
 - [Tonguing](docs/disclosure/I-099/README.md): how the tongue starts, stops and separates the notes of reeds, brass and flutes, and why the breath should not return faster than in one period of a low note
 - [Organ on a steady wind](docs/disclosure/I-098/README.md): why organ pipes of a jet model fail when they are blown like a flute, and how the key of the register change decides whether a reed note holds

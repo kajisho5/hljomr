@@ -539,3 +539,48 @@ fn built_instruments_sound_on_every_key_and_then_rest() {
         assert!(rests, "{name}：鳴り終わっても計算を続ける");
     });
 }
+/// 胴の中で打ち消し合う高さに当たった鍵だけが、小さく聞こえてはいけない
+#[test]
+fn neighbouring_keys_are_equally_loud() {
+    each(|i, name| {
+        if !["cello", "viola", "erhu", "accordion", "lute"].contains(&name) {
+            return;
+        }
+        let (low, high) = BANK[i].1.keys;
+        let mut p = player(i, 48_000.0);
+        p.room = 0.0;
+        let loud: Vec<f64> = (low..=high)
+            .map(|key| {
+                p.cut(None, None);
+                p.on(key, 0.7, 1.0, 0);
+                let x = run(&mut p, 28_800, 32);
+                let heard = (0..2).map(|c| heard(x.iter().map(|x| f64::from(x[c]))));
+                10.0 * heard.sum::<f64>().log10()
+            })
+            .collect();
+        for (k, pair) in loud.windows(2).enumerate() {
+            let step = (pair[1] - pair[0]).abs();
+            assert!(
+                step < 5.0,
+                "{name} の {} と次の鍵の差が {step:.1} dB",
+                usize::from(low) + k
+            );
+        }
+    });
+}
+/// 48 kHz の音の、ITU-R BS.1770 の重みを付けたエネルギー
+fn heard(x: impl Iterator<Item = f64>) -> f64 {
+    let mut a = [0.0; 4];
+    let mut b = [0.0; 4];
+    x.map(|x| {
+        let y = 1.53512485958697 * x - 2.69169618940638 * a[0]
+            + 1.19839281085285 * a[1]
+            + 1.69065929318241 * a[2]
+            - 0.73248077421585 * a[3];
+        a = [x, a[0], y, a[2]];
+        let z = y - 2.0 * b[0] + b[1] + 1.99004745483398 * b[2] - 0.99007225036621 * b[3];
+        b = [y, b[0], z, b[2]];
+        z * z
+    })
+    .sum()
+}

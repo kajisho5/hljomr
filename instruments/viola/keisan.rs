@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Viola",
     base: 62,
     keys: (48, 91),
-    trim: 1.3,
+    trim: -1.8,
     ..cycle(
         Cycle {
             bright: (1500.0, 5200.0),

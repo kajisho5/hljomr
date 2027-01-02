@@ -142,6 +142,8 @@ pub fn sounds(body: &Body, seed: u64, rate: f64) -> [Vec<Vec<f32>>; 2] {
 pub struct Ear {
     size: Vec<f64>,
     step: f64,
+    paths: [Vec<[f64; 2]>; 4], // 左の出口へ（左寄り・右寄りの入口から）、右の出口へ（同じ順）
+    fine: Vec<f64>,
 }
 impl Ear {
     pub fn new(sounds: &[Vec<Vec<f32>>; 2], rate: f64) -> Ear {
@@ -171,7 +173,57 @@ impl Ear {
                 ((sum[b] - sum[a]) / (b - a) as f64).sqrt() * ear(hz)
             })
             .collect();
-        Ear { size, step }
+        let length = sounds[0][0].len().next_power_of_two();
+        let fft = Fft::new(length);
+        let mut paths = sounds.iter().flatten().map(|sound| {
+            let (mut re, mut im) = (vec![0.0f32; length], vec![0.0f32; length]);
+            re[..sound.len()].copy_from_slice(sound);
+            fft.run(&mut re, &mut im);
+            re.iter()
+                .zip(&im)
+                .take(length / 2 + 1)
+                .map(|(a, b)| [f64::from(*a), f64::from(*b)])
+                .collect()
+        });
+        Ear {
+            size,
+            step,
+            paths: std::array::from_fn(|_| paths.next().unwrap_or_default()),
+            fine: Vec::new(),
+        }
+    }
+    /// 音を入れる場所を決めた耳。2 つの入口から入った音が、胴の中で強め合ったり打ち消し合ったりするところまで見る
+    pub fn facing(&self, right: f64, rate: f64) -> Ear {
+        let count = self.paths[0].len();
+        let step = 0.5 * rate / (count - 1) as f64;
+        let mut sum = vec![0.0; count + 1];
+        for i in 0..count {
+            let side = |a: [f64; 2], b: [f64; 2]| {
+                let mix = |j: usize| (1.0 - right) * a[j] + right * b[j];
+                mix(0).powi(2) + mix(1).powi(2)
+            };
+            let [a, b, c, d] = &self.paths;
+            sum[i + 1] = sum[i] + side(a[i], b[i]) + side(c[i], d[i]);
+        }
+        let fine = (0..count)
+            .map(|i| {
+                // ビブラートと音程のゆれで動く幅。およそ ±17 セント
+                let a = (i as f64 / 1.01) as usize;
+                let b = ((i as f64 * 1.01) as usize + 1).min(count);
+                ((sum[b] - sum[a]) / (b - a) as f64).sqrt() * ear((i as f64 * step).max(10.0))
+            })
+            .collect();
+        Ear {
+            size: self.size.clone(),
+            step: self.step,
+            paths: Default::default(),
+            fine,
+        }
+    }
+    /// 鍵の音量をそろえるための、耳に届く強さ
+    pub fn exact(&self, hz: f64) -> f64 {
+        let i = hz / self.step * self.fine.len() as f64 / self.size.len() as f64;
+        self.fine.get(i as usize).copied().unwrap_or(0.0)
     }
     pub fn at(&self, hz: f64) -> f64 {
         self.size

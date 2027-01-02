@@ -54,6 +54,11 @@ fn guard(x: f32) -> f32 {
     }
 }
 
+/// 右寄りの入口へ入れる割合。低い鍵ほど左に寄る
+fn aside(place: f32) -> f32 {
+    0.3 + 0.4 * place
+}
+
 impl Player {
     pub fn new(set: &'static Instrument) -> Player {
         Player {
@@ -110,25 +115,26 @@ impl Player {
         let shape = sounds(&set.body, seed, rate);
         let ear = Ear::new(&shape, rate);
         let (low, high) = set.keys;
-        let modal = |make: &dyn Fn(u8) -> Course| {
+        let modal = |make: &dyn Fn(u8, &Ear) -> Course| {
             Tone::Modal(
                 (low..=high)
                     .map(|key| {
-                        let mut course = make(key);
-                        course.place = f32::from(key - low) / f32::from((high - low).max(1));
+                        let place = f32::from(key - low) / f32::from((high - low).max(1));
+                        let mut course = make(key, &ear.facing(f64::from(aside(place)), rate));
+                        course.place = place;
                         course
                     })
                     .collect(),
             )
         };
         self.tone = Some(match &set.sound {
-            Sound::Pluck(p) => modal(&|key| Course::pluck(p, set.base, key, &ear, seed, rate)),
+            Sound::Pluck(p) => modal(&|key, ear| Course::pluck(p, set.base, key, ear, seed, rate)),
             Sound::Strike(s) => {
                 let zeros = match s.shape {
                     Shape::Skin { .. } => zeros(30.0),
                     _ => Vec::new(),
                 };
-                modal(&|key| Course::strike(s, set.base, key, &ear, &zeros, seed, rate))
+                modal(&|key, ear| Course::strike(s, set.base, key, ear, &zeros, seed, rate))
             }
             Sound::Cycle(c) => Tone::Cycle(Bank::new(c, set.keys, set.base, &ear, seed, rate)),
             Sound::Koto | Sound::Live(_) => unreachable!("上で用意した"),
@@ -388,7 +394,7 @@ impl Player {
                         0.0
                     };
                     c.next(n, self.bend, ring, choke, &mut y);
-                    let right = 0.3 + 0.4 * c.place;
+                    let right = aside(c.place);
                     for i in 0..n {
                         bus[0][i] += y[0][i] * (1.0 - right) + y[1][i];
                         bus[1][i] += y[0][i] * right + y[2][i];

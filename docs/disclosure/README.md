@@ -6,6 +6,7 @@ How can you check what a model did at a particular point in its development? Eac
 
 | Study | What it contains | Public record |
 | --- | --- | --- |
+| I-102 | [Evening out the loudness of neighbouring keys behind a resonant body](I-102/) · [Each key](I-102/levels.csv) | [Manifest](I-102.sha256) |
 | I-101 | [Choosing how to blow each key of the saxophones and clarinets, with the start of the note in view](I-101/) · [Each instrument](I-101/instruments.csv) · [Each key](I-101/keys.csv) · [All candidates](I-101/candidates.csv) | [Manifest](I-101.sha256) |
 | I-100 | [Japanese names of five instruments](I-100/) | [Manifest](I-100.sha256) |
 | I-099 | [Starting and stopping the notes of a wind instrument with the tongue](I-099/) · [Each instrument](I-099/touches.csv) · [Each key](I-099/notes.csv) · [Repeated notes](I-099/repeats.csv) · [Time of the release](I-099/floor.csv) | [Manifest](I-099.sha256) |

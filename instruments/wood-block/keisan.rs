@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Wood Block",
     base: 79,
     keys: (67, 91),
-    trim: 2.0,
+    trim: 1.5,
     ..strike(
         Strike {
             shape: Shape::Bars(&[

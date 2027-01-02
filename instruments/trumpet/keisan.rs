@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Trumpet",
     base: 67,
     keys: (54, 86),
-    trim: 3.2,
+    trim: 2.7,
     ..cycle(
         Cycle {
             source: Source::Lip {

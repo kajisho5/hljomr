@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Shakuhachi",
     base: 69,
     keys: (62, 93),
-    trim: 2.5,
+    trim: 1.9,
     ..cycle(
         Cycle {
             source: Source::Jet {

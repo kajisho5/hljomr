@@ -181,6 +181,7 @@ enum Pickup {
 pub struct Course {
     groups: Vec<Group>,
     level: f32,
+    lift: f32, // 鍵の音量をそろえた分。打つ雑音と響き線にも掛けて、音との割合を変えない
     damper: f32,
     pace: f32, // 48 kHz のときの 1 サンプルが、いまの何サンプルにあたるか
     push: [Push; 3],
@@ -481,15 +482,18 @@ impl Course {
     fn new(plan: Plan, ear: &Ear, spread: bool, rate: f64) -> Course {
         // 打ってから 0.15 秒の、耳に届く強さをそろえる
         let middle = plan.touch.0 + 0.6 * (plan.touch.1 - plan.touch.0);
-        let loud: f64 = plan
-            .rows
-            .iter()
-            .map(|r| {
-                let last = (1.0 - (-2.0 * r.loss * 0.15).exp()) / (2.0 * r.loss * 0.15).max(1.0e-9);
-                (r.gain * soft(r.hz, middle) * ear.at(r.hz)).powi(2) * last
-            })
-            .sum::<f64>()
-            .sqrt();
+        let [loud, wide] = [Ear::exact, Ear::at].map(|ear_at| {
+            plan.rows
+                .iter()
+                .map(|r| {
+                    let fade = 2.0 * r.loss * 0.15;
+                    let last = (1.0 - (-fade).exp()) / fade.max(1.0e-9);
+                    (r.gain * soft(r.hz, middle) * ear_at(ear, r.hz)).powi(2) * last
+                })
+                .sum::<f64>()
+                .sqrt()
+                .max(1.0e-9)
+        });
         let whole: f64 = plan
             .rows
             .iter()
@@ -497,7 +501,8 @@ impl Course {
             .sum::<f64>();
         Course {
             groups: Group::pack(&plan.rows, rate, spread),
-            level: (1.0 / loud.max(1.0e-9)) as f32,
+            level: (1.0 / loud) as f32,
+            lift: (wide / loud) as f32,
             damper: 0.0,
             pace: (rate / 48_000.0) as f32,
             push: [Push::default(); 3],
@@ -563,8 +568,8 @@ impl Course {
                 size,
             };
         }
-        self.knock[0] = self.knock_set.0 * strong / self.level;
-        self.wires[0] = self.wires[0].max(self.wires_set.0 * strong / self.level);
+        self.knock[0] = self.knock_set.0 * strong * self.lift / self.level;
+        self.wires[0] = self.wires[0].max(self.wires_set.0 * strong * self.lift / self.level);
         let grow = self.grow_set.0 * v * v * strong;
         for (b, g) in self.grow.iter_mut().enumerate() {
             *g += grow * (0.35 + 0.13 * b as f32);

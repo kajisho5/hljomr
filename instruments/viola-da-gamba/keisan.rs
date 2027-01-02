@@ -7,7 +7,7 @@ Instrument {
         keys: &[38, 43, 48, 52, 57, 62],
         gain: 0.5,
     },
-    trim: 1.0,
+    trim: -3.7,
     ..cycle(
         Cycle {
             source: Source::Bow { point: 0.09 },

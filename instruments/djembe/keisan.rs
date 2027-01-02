@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Djembe",
     base: 52,
     keys: (40, 67),
-    trim: -9.7,
+    trim: -10.2,
     ..strike(
         Strike {
             shape: Shape::Skin {

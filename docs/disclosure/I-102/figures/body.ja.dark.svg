@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" width="400" height="520" fill="none" color="#eceef1" style="--alarm:#ff522e" font-family="Geist,'Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic UI',sans-serif" role="img">
+<title>隣の鍵より小さく聞こえる鍵があった理由</title>
+<style>@keyframes go{to{offset-distance:100%}}.go{offset-rotate:0deg;animation:go linear infinite}@media(prefers-reduced-motion:reduce){.go{display:none}}</style>
+<defs>
+</defs>
+<path d="M36 40V150C36 176 96 176 96 202V300C96 326 36 326 36 352V500" stroke="currentColor" stroke-width="6.5"/>
+<path d="M36 150C36 176 240 176 240 202V300C240 326 36 326 36 352" stroke="currentColor" stroke-width="6.5"/>
+<circle cx="36" cy="64" r="7.5" fill="currentColor"/>
+<text x="62" y="69" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">鍵を1つ</text>
+<text x="62" y="88" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">倍音の高さと強さ</text>
+<circle cx="36" cy="122" r="7.5" fill="currentColor"/>
+<text x="62" y="127" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">胴へ2か所から入る</text>
+<text x="62" y="146" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">低い鍵は左寄り、高い鍵は右寄り</text>
+<circle cx="96" cy="236" r="7.5" fill="currentColor"/>
+<text x="114" y="241" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">左の入口</text>
+<text x="114" y="260" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">入口ごとの響き方</text>
+<circle cx="240" cy="236" r="7.5" fill="currentColor"/>
+<text x="258" y="241" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">右の入口</text>
+<text x="258" y="260" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">入口ごとの響き方</text>
+<circle cx="36" cy="384" r="7.5" fill="currentColor"/>
+<text x="62" y="389" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">耳の所で重なる</text>
+<text x="62" y="408" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">強め合う高さと、打ち消し合う高さがある</text>
+<circle cx="36" cy="452" r="7.5" fill="currentColor"/>
+<text x="62" y="457" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">耳に届く音量</text>
+<text x="62" y="476" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">弾く前に計算して、鍵ごとにそろえる</text>
+<circle class="go" r="5" fill="currentColor" style="offset-path:path('M36 40V150C36 176 96 176 96 202V300C96 326 36 326 36 352V500');animation-duration:6s;animation-delay:-0s"/>
+<circle class="go" r="5" fill="currentColor" style="offset-path:path('M36 150C36 176 240 176 240 202V300C240 326 36 326 36 352');animation-duration:6s;animation-delay:-1.5s"/>
+</svg>
