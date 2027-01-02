@@ -2,13 +2,13 @@
 
 **HLJOMR · Defensive publication I-102 · 3 January 2027 (JST)**
 
-[日本語](README.ja.md) · [Program](../../../shared/keisan/) · [Every key](levels.csv) · [Manifest](../I-102.sha256) · [Verify the evidence](../#verify-the-publication-history)
+[日本語](README.ja.md) · [Program](../../../shared/keisan/) · [Every key](levels.csv) · [Bent keys](bends.csv) · [Manifest](../I-102.sha256) · [Verify the evidence](../#verify-the-publication-history)
 
 The instruments of the website, the plugins and the command line calculate strings, bars, skins, bows and reeds, and send the result through a body: a few hundred resonances of wood, skin or metal with two entries and two exits. Before a key is played, the program predicts how loud it will be and sets its level. This prediction looked at the body in bands of ±9 % in frequency and added the power of the four paths as if they were independent.
 
 They are not. Both entries get the same signal, and at each exit the two paths add up at some pitches and cancel at others. A key whose strong partials fall on a cancellation came out much weaker than its neighbour. On the cello two neighbouring keys differed by up to 9.5 dB, on the viola by 9.0 dB.
 
-The program now works out the sum of the two paths for the position of each key, in bands of ±1 %, and sets the level from that. The largest step between neighbours falls to 3.2 dB on the cello and 1.6 dB on the viola. Of the 84 instruments measured with this program, 26 had a step of 4 dB or more before and 15 have one now. Each key is multiplied by one number. Its waveform does not change apart from that.
+The program now works out the sum of the two paths for the position of each key, in bands of ±1 %, and sets the level from that. The largest step between neighbours falls to 3.2 dB on the cello and 1.6 dB on the viola. Of the 84 instruments measured with this program, 26 had a step of 4 dB or more before and 15 have one now. Each key is multiplied by one number. Its waveform does not change apart from that. When the pitch is bent, the number follows the pitch, so that a bent key is as loud as the key it reaches.
 
 **In use.** The website, the plugins and the command line use this version after the merge. Nobody has compared the two versions by ear when this is written.
 
@@ -27,6 +27,8 @@ The program now works out the sum of the two paths for the position of each key,
 | $`f_n,\ a_n,\ \sigma_n`$ | frequency, strength and decay of partial $`n`$ | Hz, –, 1/s |
 | $`T`$ | time over which the loudness is taken, 0.15 s | s |
 | $`g`$ | level of the key | – |
+| $`b`$ | bend of the pitch | semitones |
+| $`q(b)`$ | further factor while the pitch is bent | – |
 
 **Before.** The powers of the four paths were added:
 
@@ -52,6 +54,14 @@ Here $`a_n`$ includes the softness of the hand or hammer. For bowed and blown in
 
 **The same number for everything in the key.** The noise of the stroke, the bow or the breath and the snares of a drum had their own levels. They are now multiplied by the same correction, $`\sum(a_nW)^2`$ against $`\sum(a_nG_r)^2`$, so that the balance between tone and noise of a key stays as it was.
 
+**Bending the pitch.** A key whose level was raised because its partials lie on a cancellation would become far too loud once a bend moves them away from it. The level therefore follows the bend $`b`$. With $`L(b)`$ for the square root of the sum above taken at the frequencies $`2^{b/12}f_n`$:
+
+```math
+q(b)=\frac{L(0)}{L(b)},\qquad 0.1\le q\le 10
+```
+
+Each key keeps $`q`$ for ±12 semitones in steps of a quarter of a semitone. Between the steps the program interpolates, and it moves to a new value with a time constant of 5 ms. Without a bend $`q=1`$. Vibrato does not change $`q`$, so the body still colours it.
+
 **The instrument as a whole.** Evening out made 32 instruments louder or softer by 0.5 dB or more on average. Their fixed level was set back by the same amount.
 
 ## Results
@@ -68,6 +78,10 @@ Every key was played alone for 0.6 s at strength 89 with the usual room. Its lou
 
 **One number for each key.** For the cello, viola, reed organ, classical guitar, harp and mandolin we compared every third key before and after. After scaling by the best single factor, the difference was at least 73 dB below the sound on all of these keys but one. The exception is the highest mandolin key we tried (91), where it was 41 dB below; we did not look for the reason. So only the level has changed, not the tone.
 
+**Bent keys.** We bent every key up by two semitones and compared it with the key it reaches. Over 2,943 keys of 84 instruments the median difference is 0.2 dB (0.5 before this study). It exceeds 6 dB on 6 keys instead of 23. The largest are 6.6 dB on the zither and 6.5 dB on the harp, 9.2 and 8.6 dB before.
+
+**Plugins.** The check of the plugins on Windows and macOS compares the peak of one note with a published value. The levels of 84 instruments changed on purpose, so [peaks.csv](peaks.csv) gives their new values. They come from the program `render`, not from the plugins. With the version before this study the same program gives the published peaks of all 99 instruments within 0.0005.
+
 ## Other ways to do it
 
 | Part | Built here | Run, not used | Described | Range |
@@ -75,7 +89,7 @@ Every key was played alone for 0.6 s at strength 89 with the usual room. Its lou
 | Prediction at the ear | Sum of the two paths with phase, for the position of the key | Power of the four paths in bands of ±1 %: the step of the cello stayed at 10.1 dB | Play every key once in silence and measure it; a table made in advance; a model of loudness with masking | 1 to 64 paths |
 | Width of the bands | ±1 % | ±9 %, ±0.3 % and single lines; below 1 % little changed | Width taken from the vibrato of the instrument or from the critical bands of hearing | 0 to 30 % |
 | How much is evened out | All | 70 % of the way: 8.1 dB on the cello | A share for each instrument or register, a curve over the keys taken from real instruments | 0 to 100 % |
-| When | Once for each key, before playing | – | While playing, with a slow control of the level; at the press of the key for its strength | – |
+| When | Once for each key, before playing, as a curve over the bend | One number for each key. Bent by two semitones, key 65 of the classical guitar then came out 17.3 dB louder than key 67 | While playing, with a slow control of the level; at the press of the key for its strength | Bend ±1 to ±48 semitones, steps of 0.05 to 1 |
 | Where | One factor on the whole key | – | On single partials, which also changes the tone; by moving the entry into the body; by moving a resonance | – |
 
 The parts can be used with each other, for synthesis with modes, waveguides or finite differences, for sampled or recorded sources behind a calculated or measured body or room, in hardware or software.
@@ -102,11 +116,13 @@ git worktree add --detach OLD b388510
 for tree in OLD .; do (cd $tree/shared/keisan && cargo build --release --locked); done
 p=shared/keisan/target/release/render
 python3 docs/disclosure/I-102/measure.py OLD/$p $p docs/disclosure/I-102/levels.csv
+python3 docs/disclosure/I-102/measure.py OLD/$p $p docs/disclosure/I-102/levels.csv docs/disclosure/I-102/bends.csv
+python3 docs/disclosure/I-102/peaks.py OLD/$p $p docs/disclosure/I-102/peaks.csv
 python3 docs/disclosure/I-102/figures.py docs/disclosure/I-102/figures
 (cd shared/keisan && cargo test --release --locked)
 ```
 
-The test `neighbouring_keys_are_equally_loud` plays every key of five instruments and asks for steps below 5 dB. With the program before this study it fails for all five.
+The test `neighbouring_keys_are_equally_loud` plays every key of five instruments and asks for steps below 5 dB. With the program before this study it fails for all five. The test `a_bent_key_is_as_loud_as_the_key_it_reaches` bends the keys of four instruments and asks for less than 7 dB. Before this study it fails on the classical guitar.
 
 To undo this study, revert its commits. The levels of the keys return to what they were.
 

@@ -548,16 +548,7 @@ fn neighbouring_keys_are_equally_loud() {
         }
         let (low, high) = BANK[i].1.keys;
         let mut p = player(i, 48_000.0);
-        p.room = 0.0;
-        let loud: Vec<f64> = (low..=high)
-            .map(|key| {
-                p.cut(None, None);
-                p.on(key, 0.7, 1.0, 0);
-                let x = run(&mut p, 28_800, 32);
-                let heard = (0..2).map(|c| heard(x.iter().map(|x| f64::from(x[c]))));
-                10.0 * heard.sum::<f64>().log10()
-            })
-            .collect();
+        let loud: Vec<f64> = (low..=high).map(|key| alone(&mut p, key, 0.0)).collect();
         for (k, pair) in loud.windows(2).enumerate() {
             let step = (pair[1] - pair[0]).abs();
             assert!(
@@ -567,6 +558,34 @@ fn neighbouring_keys_are_equally_loud() {
             );
         }
     });
+}
+/// 音程を曲げた先で、その高さの鍵より飛び出したり引っ込んだりしてはいけない
+#[test]
+fn a_bent_key_is_as_loud_as_the_key_it_reaches() {
+    each(|i, name| {
+        if !["viola-da-gamba", "erhu", "viola", "classical-guitar"].contains(&name) {
+            return;
+        }
+        let (low, high) = BANK[i].1.keys;
+        let mut p = player(i, 48_000.0);
+        for key in low..=high - 2 {
+            let (bent, there) = (alone(&mut p, key, 2.0), alone(&mut p, key + 2, 0.0));
+            let step = (bent - there).abs();
+            assert!(
+                step < 7.0,
+                "{name} の {key} を 2 半音上げると、その高さの鍵との差が {step:.1} dB"
+            );
+        }
+    });
+}
+/// 1 つの鍵を、部屋の響きなしで 0.6 秒鳴らした大きさ（dB）
+fn alone(p: &mut Player, key: u8, bend: f32) -> f64 {
+    p.cut(None, None);
+    (p.room, p.bend) = (0.0, bend);
+    p.on(key, 0.7, 1.0, 0);
+    let x = run(p, 28_800, 32);
+    let heard = (0..2).map(|c| heard(x.iter().map(|x| f64::from(x[c]))));
+    10.0 * heard.sum::<f64>().log10()
 }
 /// 48 kHz の音の、ITU-R BS.1770 の重みを付けたエネルギー
 fn heard(x: impl Iterator<Item = f64>) -> f64 {

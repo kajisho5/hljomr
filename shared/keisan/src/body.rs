@@ -145,6 +145,37 @@ pub struct Ear {
     paths: [Vec<[f64; 2]>; 4], // 左の出口へ（左寄り・右寄りの入口から）、右の出口へ（同じ順）
     fine: Vec<f64>,
 }
+/// 音程を曲げたときの、鍵の音量の倍率。曲げた先の高さに合わせて、胴の打ち消し合いをならす
+pub struct Even(Vec<f32>);
+impl Even {
+    const REACH: f32 = 12.0; // 半音。これより先は、端の値のまま
+    const FINE: f32 = 4.0; // 半音あたりの数
+    /// loud は、高さを何倍かにしたときに耳へ届く強さ
+    pub fn new(loud: impl Fn(f64) -> f64) -> Even {
+        let usual = loud(1.0);
+        let end = (Self::REACH * Self::FINE) as i32;
+        let gain = |i| {
+            let ratio = (f64::from(i) / f64::from(12.0 * Self::FINE)).exp2();
+            (usual / loud(ratio).max(1.0e-9)).clamp(0.1, 10.0) as f32
+        };
+        Even((-end..=end).map(gain).collect())
+    }
+    pub fn at(&self, bend: f32) -> f32 {
+        let x = (bend.clamp(-Self::REACH, Self::REACH) + Self::REACH) * Self::FINE;
+        let i = (x as usize).min(self.0.len() - 2);
+        let u = x - i as f32;
+        self.0[i] * (1.0 - u) + self.0[i + 1] * u
+    }
+    /// now を goal へ 5 ミリ秒ほどで寄せる。0 は鳴り始めで、すぐに合わせる
+    pub fn follow(now: &mut f32, goal: f32, rate: f32) -> f32 {
+        *now = if *now == 0.0 || (goal - *now).abs() < 1.0e-5 {
+            goal
+        } else {
+            *now + (goal - *now) * (200.0 / rate)
+        };
+        *now
+    }
+}
 impl Ear {
     pub fn new(sounds: &[Vec<Vec<f32>>; 2], rate: f64) -> Ear {
         let n = 16_384;

@@ -1,5 +1,5 @@
 //! 弾いた弦と、打った板・棒・膜。たくさんの減っていく振動を足す
-use crate::body::{Ear, curve, db};
+use crate::body::{Ear, Even, curve, db};
 use crate::set::{Pluck, Shape, Strike};
 use grand_engine::keys::chance;
 use std::f64::consts::{PI, TAU};
@@ -182,6 +182,7 @@ pub struct Course {
     groups: Vec<Group>,
     level: f32,
     lift: f32, // 鍵の音量をそろえた分。打つ雑音と響き線にも掛けて、音との割合を変えない
+    even: (Even, f32), // 音程を曲げたときの倍率と、いまの値
     damper: f32,
     pace: f32, // 48 kHz のときの 1 サンプルが、いまの何サンプルにあたるか
     push: [Push; 3],
@@ -482,18 +483,20 @@ impl Course {
     fn new(plan: Plan, ear: &Ear, spread: bool, rate: f64) -> Course {
         // 打ってから 0.15 秒の、耳に届く強さをそろえる
         let middle = plan.touch.0 + 0.6 * (plan.touch.1 - plan.touch.0);
-        let [loud, wide] = [Ear::exact, Ear::at].map(|ear_at| {
-            plan.rows
-                .iter()
-                .map(|r| {
-                    let fade = 2.0 * r.loss * 0.15;
-                    let last = (1.0 - (-fade).exp()) / fade.max(1.0e-9);
-                    (r.gain * soft(r.hz, middle) * ear_at(ear, r.hz)).powi(2) * last
-                })
-                .sum::<f64>()
-                .sqrt()
-                .max(1.0e-9)
-        });
+        let parts: Vec<[f64; 2]> = plan
+            .rows
+            .iter()
+            .map(|r| {
+                let fade = 2.0 * r.loss * 0.15;
+                let last = (1.0 - (-fade).exp()) / fade.max(1.0e-9);
+                [r.hz, r.gain * soft(r.hz, middle) * last.sqrt()]
+            })
+            .collect();
+        let heard = |ear_at: fn(&Ear, f64) -> f64, ratio: f64| {
+            let one = |p: &[f64; 2]| (p[1] * ear_at(ear, p[0] * ratio)).powi(2);
+            parts.iter().map(one).sum::<f64>().sqrt().max(1.0e-9)
+        };
+        let (loud, wide) = (heard(Ear::exact, 1.0), heard(Ear::at, 1.0));
         let whole: f64 = plan
             .rows
             .iter()
@@ -503,6 +506,7 @@ impl Course {
             groups: Group::pack(&plan.rows, rate, spread),
             level: (1.0 / loud) as f32,
             lift: (wide / loud) as f32,
+            even: (Even::new(|ratio| heard(Ear::exact, ratio)), 0.0),
             damper: 0.0,
             pace: (rate / 48_000.0) as f32,
             push: [Push::default(); 3],
@@ -589,6 +593,7 @@ impl Course {
         (self.knock[0], self.knock[1], self.knock[2]) = (0.0, 0.0, 0.0);
         self.wires = [0.0; 4];
         (self.grow, self.grown, self.growing, self.high) = Default::default();
+        self.even.1 = 0.0;
         (self.on, self.held, self.heat, self.fading) = (false, false, 0.0, 0);
         self.rest();
     }
@@ -693,9 +698,11 @@ impl Course {
                 *y += self.knock[1] - self.knock[2];
             }
         }
-        for (out, y) in out.iter_mut().zip(&y) {
-            for (out, y) in out[..n].iter_mut().zip(y) {
-                *out += y * self.level;
+        let (goal, rate) = (self.even.0.at(bend), 48_000.0 * self.pace);
+        for i in 0..n {
+            let level = self.level * Even::follow(&mut self.even.1, goal, rate);
+            for (out, y) in out.iter_mut().zip(&y) {
+                out[i] += y[i] * level;
             }
         }
     }
