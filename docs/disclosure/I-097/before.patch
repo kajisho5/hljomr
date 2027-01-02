@@ -1,0 +1,61 @@
+diff --git a/shared/keisan-wind/src/engine.rs b/shared/keisan-wind/src/engine.rs
+index 7a69bf1..d22d5c5 100644
+--- a/shared/keisan-wind/src/engine.rs
++++ b/shared/keisan-wind/src/engine.rs
+@@ -812,6 +812,28 @@ impl Player {
+         )
+     }
+     /// 全部の鍵（または every 鍵おき）を練習し、吹き方と、強さごとの結果を返す
++    pub fn hear(&self, count: u32, keys: (u8, u8)) -> Vec<(u8, usize, Vec<Heard>)> {
++        let all = self.tubes.iter().enumerate();
++        let all = all.filter(|(i, _)| (keys.0..=keys.1).contains(&(self.low + *i as u8)));
++        all.map(|(i, t)| {
++            let each = (0..count).flat_map(|d| FORCES.map(|f| (d, f)));
++            let mut t = t.clone();
++            let air = t.skill.air;
++            let heard: Vec<Heard> = each
++                .map(|(d, f)| {
++                    t.skill.air = air * [0.94, 0.97, 1.0, 1.0, 1.03, 1.06][d as usize % 6];
++                    let h = try_note(&self.m, &t, self.rate, f, 301 + 41 * d);
++                    Heard {
++                        cents: 0.5 * h.cents,
++                        ..h
++                    }
++                })
++                .collect();
++            let good = heard.iter().filter(|h| h.good()).count();
++            (self.low + i as u8, good, heard)
++        })
++        .collect()
++    }
+     pub fn practice(&mut self, every: usize, tries: usize) -> Vec<(u8, Skill, [Heard; 4], f32)> {
+         let (m, rate, low) = (&self.m, self.rate, self.low);
+         // 倍の速さで計算しても同じ音で鳴るかを、いっしょに確かめる
+diff --git a/shared/keisan-wind/src/main.rs b/shared/keisan-wind/src/main.rs
+index 32e943d..a10dc3b 100644
+--- a/shared/keisan-wind/src/main.rs
++++ b/shared/keisan-wind/src/main.rs
+@@ -161,6 +161,23 @@ fn main() {
+         );
+         return;
+     }
++    if a[2] == "hear" {
++        let key = |i: usize, other: u8| a.get(i).map_or(other, |k| k.parse().unwrap());
++        println!("instrument,key,notes,right,higher_note,lower_note,off_pitch,unsteady");
++        for (at, right, all) in p.hear(a[3].parse().unwrap(), (key(4, 0), key(5, 127))) {
++            let count = |f: fn(&engine::Heard) -> bool| all.iter().filter(|h| f(h)).count();
++            println!(
++                "{},{at},{},{right},{},{},{},{}",
++                m.name,
++                all.len(),
++                count(|h| h.first < -22.0),
++                count(|h| h.sub > -25.0 || h.cents < -300.0),
++                count(|h| (15.0..300.0).contains(&h.cents.abs())),
++                count(|h| h.sway >= 0.15 || h.same <= 0.9)
++            );
++        }
++        return;
++    }
+     if a[2] == "practice" {
+         let (every, tries) = (a[3].parse().unwrap(), a[4].parse().unwrap());
+         let (mut good, mut count, mut score) = (0, 0, 0.0);

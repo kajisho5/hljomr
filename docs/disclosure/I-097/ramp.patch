@@ -1,0 +1,23 @@
+diff --git a/shared/keisan-wind/src/engine.rs b/shared/keisan-wind/src/engine.rs
+index e507cd3..213d7cd 100644
+--- a/shared/keisan-wind/src/engine.rs
++++ b/shared/keisan-wind/src/engine.rs
+@@ -1567,7 +1567,8 @@ fn run(v: &mut Voice, m: &Make, t: &Tube, rate: f32, out: &mut [f32]) {
+             let r = v.noise() * (fs / 96_000.0).sqrt(); // 細かく刻んでも、低い音の雑音の大きさが変わらない
+             // 雑音は、揺れが育つまでの数周期でゆっくり入れる。はじめから全部入れると、どの共鳴で鳴るかが運で決まる
+             let calm = match m.mouth {
+-                Mouth::Reed { .. } => (v.age * t.hz / 12.0).min(1.0).powi(2),
++                Mouth::Reed { .. } if ramp() > 0.0 => (v.age * t.hz / ramp()).min(1.0).powi(2),
++                Mouth::Reed { .. } => -ramp(),
+                 _ => 1.0,
+             };
+             let rough = 1.0 + calm * m.noise * v.hiss.low(r, soft) * 6.0;
+@@ -1734,3 +1735,8 @@ fn flow(d: f32, area: f32, now: f32) -> f32 {
+     let g = now * area;
+     area * 0.5 * ((g * g + 4.0 * d.abs()).sqrt() - g) * d.signum()
+ }
++/// Measurement only. RAMP: number of periods over which the noise comes in; -1 is all at once, -0 is no noise
++fn ramp() -> f32 {
++    static RAMP: std::sync::OnceLock<f32> = std::sync::OnceLock::new();
++    *RAMP.get_or_init(|| std::env::var("RAMP").map_or(12.0, |r| r.parse().unwrap()))
++}

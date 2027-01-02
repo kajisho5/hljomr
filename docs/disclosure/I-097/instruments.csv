@@ -1,0 +1,42 @@
+instrument,blowing,notes,wrong_before,wrong_after,higher_note_before,higher_note_after,lower_note_before,lower_note_after,off_pitch_before,off_pitch_after,unsteady_before,unsteady_after,keys_mostly_wrong_before,keys_mostly_wrong_after,fresh_wrong_before,fresh_wrong_after
+clarinet,changed,2016,112,47,12,3,42,41,1,2,99,38,68 91,91,124,55
+eb-clarinet,changed,2016,151,94,1,3,45,49,10,4,125,77,83,,113,110
+bass-clarinet,changed,2112,102,16,7,0,16,2,3,2,96,15,,,115,29
+contrabass-clarinet,changed,1872,30,2,0,0,17,0,3,0,27,2,,,34,7
+soprano-saxophone,changed,1536,320,84,130,38,112,8,87,3,207,50,68 69 70 71 86 87,68,319,108
+alto-saxophone,changed,1536,353,63,61,25,49,0,1,0,329,39,57 59 62 63 64 80,,371,89
+tenor-saxophone,changed,1536,176,50,75,30,49,0,1,2,53,18,75,,186,55
+baritone-saxophone,changed,1584,204,79,26,13,59,46,32,21,177,61,56,50,204,88
+oboe,changed,1632,311,34,74,2,102,10,46,1,262,26,65 74 81,,327,43
+oboe-damore,changed,1584,237,37,11,8,134,0,7,4,221,32,87 88,,243,48
+english-horn,changed,1440,189,40,17,12,23,3,53,5,160,24,53 63,,178,65
+bassoon,changed,1968,401,111,134,57,151,8,16,1,278,58,42 72 73 74,,392,138
+contrabassoon,changed,1536,232,205,56,61,87,77,41,53,200,153,23 42 43 44,23 42 43 44,240,224
+hichiriki,as before,816,16,16,0,0,0,0,0,0,16,16,,,,
+flute,as before,1872,36,36,0,0,3,3,6,6,36,36,,,,
+piccolo,as before,1680,88,88,0,0,28,28,26,26,66,66,,,,
+alto-flute,as before,1776,44,44,0,0,3,3,10,10,44,44,,,,
+bass-flute,changed,1776,225,211,42,1,2,1,48,46,224,211,48 49 50,48 49 50,226,217
+recorder,changed,1632,103,10,0,0,2,0,0,0,103,10,91,,98,13
+shakuhachi,changed,1536,214,64,0,0,19,1,11,8,213,63,68,,208,65
+shinobue,changed,1440,147,22,0,0,12,4,0,0,144,20,,,146,8
+pipe-organ,as before,4080,1170,1170,3,3,40,40,85,85,1170,1170,36 37 38 39 40 44 45 46 110 111 112 113 114 115 116 117 118 119 120,36 37 38 39 40 44 45 46 110 111 112 113 114 115 116 117 118 119 120,,
+trumpet,as before,1584,8,8,0,0,0,0,0,0,8,8,,,,
+cornet,as before,1488,0,0,0,0,0,0,0,0,0,0,,,,
+flugelhorn,as before,1488,6,6,0,0,0,0,0,0,6,6,,,,
+piccolo-trumpet,as before,1440,1,1,0,0,0,0,0,0,1,1,,,,
+alto-trombone,as before,1680,15,15,0,0,0,0,0,0,15,15,,,,
+trombone,as before,1680,1,1,0,0,0,0,0,0,0,0,,,,
+bass-trombone,as before,1680,1,1,0,0,0,0,0,0,1,1,,,,
+horn,as before,1776,5,5,0,0,0,0,0,0,5,5,,,,
+wagner-tuba,as before,1680,0,0,0,0,0,0,0,0,0,0,,,,
+baritone-horn,as before,1680,5,5,0,0,0,0,0,0,4,4,,,,
+euphonium,as before,1776,17,17,0,0,0,0,0,0,17,17,,,,
+tuba,as before,1680,0,0,0,0,0,0,0,0,0,0,,,,
+sousaphone,as before,1680,5,5,0,0,0,0,0,0,5,5,,,,
+accordion,as before,2544,0,0,0,0,0,0,0,0,0,0,,,,
+bandoneon,as before,3264,95,95,0,0,54,54,0,0,58,58,105,105,,
+harmonica,as before,1776,0,0,0,0,0,0,0,0,0,0,,,,
+melodica,as before,1776,0,0,0,0,0,0,0,0,0,0,,,,
+reed-organ,as before,3168,13,13,0,0,3,3,0,0,10,10,,,,
+sho,as before,1056,0,0,0,0,0,0,0,0,0,0,,,,

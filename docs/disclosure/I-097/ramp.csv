@@ -1,0 +1,29 @@
+instrument,periods,notes,wrong
+clarinet,0,2016,67
+alto-saxophone,0,1536,94
+oboe,0,1632,44
+bassoon,0,1968,205
+clarinet,3,2016,63
+alto-saxophone,3,1536,91
+oboe,3,1632,49
+bassoon,3,1968,158
+clarinet,6,2016,64
+alto-saxophone,6,1536,66
+oboe,6,1632,44
+bassoon,6,1968,124
+clarinet,12,2016,47
+alto-saxophone,12,1536,63
+oboe,12,1632,34
+bassoon,12,1968,111
+clarinet,24,2016,43
+alto-saxophone,24,1536,139
+oboe,24,1632,38
+bassoon,24,1968,120
+clarinet,48,2016,51
+alto-saxophone,48,1536,189
+oboe,48,1632,51
+bassoon,48,1968,126
+clarinet,no noise,2016,146
+alto-saxophone,no noise,1536,240
+oboe,no noise,1632,76
+bassoon,no noise,1968,118
