@@ -231,6 +231,7 @@ Good places to start:
 - [I-087](docs/disclosure/I-087/): equations for struck, plucked and bowed strings
 - [I-091](docs/disclosure/I-091/): equations for drums, bars, cymbals, steelpan and electric piano
 - [I-093](docs/disclosure/I-093/): equations for reeds, brass, free reeds, flutes and organ
+- [I-101](docs/disclosure/I-101/): the blowing of saxophones and clarinets chosen key by key, with the start of the note in view
 - [I-099](docs/disclosure/I-099/): notes of wind instruments started and stopped by the tongue
 - [I-098](docs/disclosure/I-098/): an organ blown by a steady wind, and where a wind instrument changes register
 - [I-097](docs/disclosure/I-097/): why reed notes jump to another register, and how to make it rarer
