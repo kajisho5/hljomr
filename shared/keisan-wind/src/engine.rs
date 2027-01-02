@@ -228,6 +228,7 @@ struct Voice {
     room: f32, // 手前の部屋の圧力
     force: f32,
     breath: f32, // 今の息
+    lid: f32,    // 舌の音が出る穴の開き方。鍵を離すとふさがる
     held: bool,
     on: bool,
     age: f32,
@@ -272,6 +273,7 @@ impl Voice {
             room: 0.0,
             force: 0.0,
             breath: 0.0,
+            lid: 1.0,
             held: false,
             on: false,
             age: 0.0,
@@ -305,7 +307,7 @@ impl Voice {
         self.wave.fill(0.0);
         (self.x, self.v, self.was_jet, self.bell) = (0.0, 0.0, 0.0, 0.0);
         (self.breath, self.age, self.heard, self.mix) = (0.0, 0.0, 0.0, 1.0);
-        (self.flow, self.room) = ([0.0; 2], 0.0);
+        (self.flow, self.room, self.lid) = ([0.0; 2], 0.0, 1.0);
         (self.key, self.force, self.held, self.on) = (key, force, true, true);
         (self.fix, self.run, self.calm, self.was, self.quiet) = (0.0, 0.0, 0.0, 0.0, 1.0);
     }
@@ -1191,6 +1193,7 @@ fn practice(
             (1.0, 0.6, 79),
             (1.0, 0.35, 80),
             (1.0, 0.75, 81),
+            (1.0, 0.6, 77),
         ]
         .map(|(k, f, dice)| {
             t.skill.air = air * k;
@@ -1262,10 +1265,14 @@ fn practice(
         let side = near_by(t);
         // 息を変えると高さも少し動く。別の音に飛んでいないかだけを見る
         twin.skill = t.skill;
-        let fast = try_note(m, twin, 2.0 * rate, 0.6, 79);
-        let same_size = (fast.level / side[2].level.max(1.0e-9)).log2().abs() < 0.4;
+        // 息の雑音しだいで別の鳴り方に落ち着く吹き方があるので、雑音も替えて聞く
+        let fast = [79, 77].map(|dice| try_note(m, twin, 2.0 * rate, 0.6, dice));
+        let same_size = fast
+            .iter()
+            .chain([&side[5]])
+            .all(|h| (h.level / side[2].level.max(1.0e-9)).log2().abs() < 0.4);
         let steady = same_size
-            && side.iter().chain([&fast]).all(|h| {
+            && side.iter().chain(&fast).all(|h| {
                 h.cents.abs() < 60.0 && h.sub < -20.0 && h.first > -22.0 && h.burst < 12.0
             });
         let far = ((t.skill.grip / home.grip).log2().abs() + (t.skill.air / home.air).log2().abs())
@@ -1395,6 +1402,7 @@ fn run(v: &mut Voice, m: &Make, t: &Tube, rate: f32, out: &mut [f32]) {
     let e = v.force;
     let up = if v.held { mix(m.start, e) } else { m.stop };
     let slow = 1.0 - (-2.2 / (up * 0.001 * fs)).exp();
+    let shut = 1.0 - (-2.2 / (m.stop * 0.001 * rate)).exp();
     let gain = v.part * t.skill.level * 10.0f32.powf(m.reach * (e - 0.6) / 20.0);
     let soft = 1.0 - (-TAU * 1800.0 * dt).exp();
     let heard = 1.0 - (-TAU * 1.2 * t.hz * dt).exp();
@@ -1548,7 +1556,11 @@ fn run(v: &mut Voice, m: &Make, t: &Tube, rate: f32, out: &mut [f32]) {
             v.run += 1.0;
             v.was = x;
         }
-        let x = mean / n as f32 * gain;
+        // 鍵を離すと穴がふさがるので、舌がまだ揺れていても、外には聞こえない
+        if !v.held && matches!(m.mouth, Mouth::Tongue { .. }) {
+            v.lid -= shut * v.lid;
+        }
+        let x = mean / n as f32 * gain * v.lid;
         v.quiet = (v.quiet * 0.9995).max(x.abs());
         v.end = x;
         *y += x;
