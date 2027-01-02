@@ -231,7 +231,7 @@ cd shared/keisan && cargo test --release --locked
 - [I-087](docs/disclosure/I-087/README.ja.md)：叩く弦・はじく弦・弓の弦の式
 - [I-091](docs/disclosure/I-091/README.ja.md)：太鼓、棒、シンバル、スチールパン、エレクトリックピアノの式
 - [I-093](docs/disclosure/I-093/README.ja.md)：リード、金管、自由リード、笛、オルガンの式
-- [I-097](docs/disclosure/I-097/README.ja.md)：リードの音が別の高さに裏返る原因と、防ぎ方
+- [I-097](docs/disclosure/I-097/README.ja.md)：リードの音が別の高さに裏返る原因と、減らし方
 - [I-095](docs/disclosure/I-095/README.ja.md)：I-090・I-091・I-094の予想と、人が聴いた答え
 - [I-094](docs/disclosure/I-094/README.ja.md)：エレキギター、エレキベース、クラヴィネット、クラヴィコードの式
 - [I-089](docs/disclosure/I-089/README.ja.md)：測定で見つかった間違いと、その直し方

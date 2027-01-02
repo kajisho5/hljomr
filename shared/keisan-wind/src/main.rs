@@ -166,7 +166,7 @@ fn main() {
     if a[2] == "hear" {
         let key = |i: usize, other: u8| a.get(i).map_or(other, |k| k.parse().unwrap());
         println!("instrument,key,notes,right,higher_note,lower_note,off_pitch,unsteady");
-        let start = u32::from(key(6, 0));
+        let start: u32 = a.get(6).map_or(0, |k| k.parse().unwrap());
         let noises = start..start + a[3].parse::<u32>().unwrap();
         for (at, right, all) in p.hear(noises, (key(4, 0), key(5, 127))) {
             let count = |f: fn(&engine::Heard) -> bool| all.iter().filter(|h| f(h)).count();
