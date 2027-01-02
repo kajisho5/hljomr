@@ -72,6 +72,7 @@ fn change(m: &mut engine::Make, word: &str) {
 /// 鳴っている音から、つないで次の鍵へ移る。0.35 秒後の高さが 40 セントより外れた組と、試した数
 fn slurs(p: &mut engine::Player, jumps: &[i32]) -> (Vec<(u8, i32, f32, f32, f32)>, usize) {
     let keys = p.keys();
+    p.vibrato = 0.0; // 揺れている途中の高さを、ずれとして数えない
     let (mut bad, mut count) = (Vec::new(), 0);
     for jump in jumps {
         for &from in &keys {
@@ -193,8 +194,8 @@ fn main() {
         return;
     }
     if a[2] == "scan" {
-        // どの鍵も、弱く・中くらい・強く 1 秒ずつ。部屋の響きなし、片側の音だけ
-        p.room = 0.0;
+        // どの鍵も、弱く・中くらい・強く 1 秒ずつ。部屋の響きとビブラートなし、片側の音だけ
+        (p.room, p.vibrato) = (0.0, 0.0);
         let mut out = Vec::new();
         for key in p.keys() {
             for force in [0.24, 0.6, 0.94] {
