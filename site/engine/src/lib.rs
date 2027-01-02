@@ -18,6 +18,7 @@ static mut PLAY: Option<(Engine, Fingers, f32, f32)> = None;
 static mut GAIN: f32 = 1.0;
 /// 手で止めている途中の大きさ。1 なら触れていない
 static mut GRAB: f32 = 1.0;
+static mut RATE: f32 = 48_000.0;
 static mut SEEN: [Option<(usize, Preview)>; 2] = [None, None];
 static mut WORDS: Vec<u8> = Vec::new();
 
@@ -69,7 +70,7 @@ pub extern "C" fn a_make(i: usize, rate: f64) {
             (Engine::Grand(grand), (21, 108))
         }
     };
-    unsafe { (PLAY, GAIN, GRAB) = (Some((engine, Fingers::new(keys), 1.0, 1.0)), 1.0, 1.0) }
+    unsafe { (PLAY, GAIN, GRAB, RATE) = (Some((engine, Fingers::new(keys), 1.0, 1.0)), 1.0, 1.0, rate as f32) }
 }
 /// つまみの値。窓が示す数のまま受け取る
 #[unsafe(no_mangle)]
@@ -140,7 +141,7 @@ pub extern "C" fn a_run(n: usize) {
             for i in 0..32 {
                 GAIN += (*gain - GAIN) * 0.003;
                 if GRAB < 1.0 {
-                    GRAB = (GRAB - 1.0 / 3840.0).max(0.0);
+                    GRAB = (GRAB - 1.0 / (0.08 * RATE)).max(0.0);
                 }
                 for c in 0..2 {
                     SOUND[c][block * 32 + i] = y[c][i] * GAIN * GRAB;

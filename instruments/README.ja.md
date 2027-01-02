@@ -31,7 +31,7 @@ Piano and violin have separate engines. The other 98 instruments now have [playa
 |---|---|---|
 | [ハープ / Concert harp](harp/DESIGN.md) | HRP | [単音試作 / Voice](harp/voice.rs) |
 | [クラシックギター / Classical guitar](classical-guitar/DESIGN.md) | CGT | [単音試作 / Voice](classical-guitar/voice.rs) |
-| [スチール弦アコースティックギター / Steel-string acoustic guitar](acoustic-guitar/DESIGN.md) | AGT | [単音試作 / Voice](acoustic-guitar/voice.rs) |
+| [アコースティックギター / Steel-string acoustic guitar](acoustic-guitar/DESIGN.md) | AGT | [単音試作 / Voice](acoustic-guitar/voice.rs) |
 | [エレキギター / Electric guitar](electric-guitar/DESIGN.md) | EGT | [単音試作 / Voice](electric-guitar/voice.rs) |
 | [エレキベース / Electric bass](electric-bass/DESIGN.md) | EBS | [単音試作 / Voice](electric-bass/voice.rs) |
 | [ウクレレ / Ukulele](ukulele/DESIGN.md) | UKE | [単音試作 / Voice](ukulele/voice.rs) |
@@ -56,7 +56,7 @@ Piano and violin have separate engines. The other 98 instruments now have [playa
 | [オーボエ・ダモーレ / Oboe d’amore](oboe-damore/DESIGN.md) | ODA | [単音試作 / Voice](oboe-damore/voice.rs) |
 | [イングリッシュホルン / English horn](english-horn/DESIGN.md) | EHN | [単音試作 / Voice](english-horn/voice.rs) |
 | [クラリネット / Clarinet](clarinet/DESIGN.md) | CLR | [単音試作 / Voice](clarinet/voice.rs) |
-| [小クラリネット（E♭） / E-flat clarinet](eb-clarinet/DESIGN.md) | ECL | [単音試作 / Voice](eb-clarinet/voice.rs) |
+| [E♭クラリネット（エスクラ） / E-flat clarinet](eb-clarinet/DESIGN.md) | ECL | [単音試作 / Voice](eb-clarinet/voice.rs) |
 | [バスクラリネット / Bass clarinet](bass-clarinet/DESIGN.md) | BCL | [単音試作 / Voice](bass-clarinet/voice.rs) |
 | [コントラバスクラリネット / Contrabass clarinet](contrabass-clarinet/DESIGN.md) | CCL | [単音試作 / Voice](contrabass-clarinet/voice.rs) |
 | [ファゴット / Bassoon](bassoon/DESIGN.md) | BSN | [単音試作 / Voice](bassoon/voice.rs) |
@@ -118,7 +118,7 @@ Piano and violin have separate engines. The other 98 instruments now have [playa
 
 | 楽器 / Instrument | ID | 段階 / Status |
 |---|---|---|
-| [コンサートバスドラム / Concert bass drum](orchestral-bass-drum/DESIGN.md) | OBD | [単音試作 / Voice](orchestral-bass-drum/voice.rs) |
+| [コンサートバスドラム（グランカッサ） / Concert bass drum](orchestral-bass-drum/DESIGN.md) | OBD | [単音試作 / Voice](orchestral-bass-drum/voice.rs) |
 | [キックドラム / Kick drum](bass-drum/DESIGN.md) | KCK | [単音試作 / Voice](bass-drum/voice.rs) |
 | [スネアドラム / Snare drum](snare-drum/DESIGN.md) | SNR | [単音試作 / Voice](snare-drum/voice.rs) |
 | [タムタム（ドラム） / Tom-tom](tom-tom/DESIGN.md) | TOM | [単音試作 / Voice](tom-tom/voice.rs) |
@@ -136,11 +136,11 @@ Piano and violin have separate engines. The other 98 instruments now have [playa
 
 | 楽器 / Instrument | ID | 段階 / Status |
 |---|---|---|
-| [合わせシンバル / Clash cymbals](cymbals/DESIGN.md) | CYM | [単音試作 / Voice](cymbals/voice.rs) |
+| [ハンドシンバル / Clash cymbals](cymbals/DESIGN.md) | CYM | [単音試作 / Voice](cymbals/voice.rs) |
 | [クラッシュシンバル / Crash cymbal](crash-cymbal/DESIGN.md) | CRC | [単音試作 / Voice](crash-cymbal/voice.rs) |
 | [ライドシンバル / Ride cymbal](ride-cymbal/DESIGN.md) | RDC | [単音試作 / Voice](ride-cymbal/voice.rs) |
 | [ハイハット / Hi-hat](hi-hat/DESIGN.md) | HHT | [単音試作 / Voice](hi-hat/voice.rs) |
-| [タムタム（銅鑼） / Tam-tam](tam-tam/DESIGN.md) | TTM | [単音試作 / Voice](tam-tam/voice.rs) |
+| [銅鑼（タムタム） / Tam-tam](tam-tam/DESIGN.md) | TTM | [単音試作 / Voice](tam-tam/voice.rs) |
 | [トライアングル / Triangle](triangle/DESIGN.md) | TRI | [単音試作 / Voice](triangle/voice.rs) |
 | [カスタネット / Castanets](castanets/DESIGN.md) | CST | [単音試作 / Voice](castanets/voice.rs) |
 | [ウッドブロック / Wood block](wood-block/DESIGN.md) | WBL | [単音試作 / Voice](wood-block/voice.rs) |

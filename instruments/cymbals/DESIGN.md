@@ -1,4 +1,4 @@
-# 合わせシンバル / Clash cymbals
+# ハンドシンバル / Clash cymbals
 
 [楽器一覧](../) · シンバル・小物打楽器 / Cymbals and auxiliary percussion · `EXP-CYM` · 単音試作 / Single-note prototype
 

@@ -1,4 +1,4 @@
-# タムタム（銅鑼） / Tam-tam
+# 銅鑼（タムタム） / Tam-tam
 
 [楽器一覧](../) · シンバル・小物打楽器 / Cymbals and auxiliary percussion · `EXP-TTM` · 単音試作 / Single-note prototype
 
