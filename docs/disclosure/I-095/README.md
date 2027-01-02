@@ -67,7 +67,7 @@ The draft of [I-093](../I-093/) was compared with I-077 in the same way. The lis
 
 The predictions of I-093 were right for 3 of the 7 choices, and 4.1 were expected from their confidence. They were based on the classifier. It had preferred the earlier clarinet, flute and pipe organ, and the listener chose the later ones. The page was made nine minutes before the predictions were stored in the version history, and we wrote them without having seen an answer.
 
-The remark about the saxophones is the most useful one: “there is no breath in it”. The tenor saxophone of I-093 was heard as a string instrument. Oboe, accordion, melodica and reed organ were changed after this round for other reasons, so the answers about them do not describe the final I-093.
+The remark about the saxophones is the most useful one: “there is no breath in it”. The tenor saxophone of I-093 was heard as a string instrument. All ten instruments were changed after this round. The fingering and blowing of every wind instrument were learned again, and some dimensions were searched again. The answers therefore do not describe the final I-093. Playing the same passage with both, scaled to equal energy, bands of about one octave differ by up to 6 dB for the shakuhachi and 4 dB for the clarinet.
 
 ## Fourth round: familiar tunes
 
