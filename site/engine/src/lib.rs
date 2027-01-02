@@ -16,6 +16,8 @@ static mut SHOWN: [f32; MOST / 32] = [0.0; MOST / 32];
 static mut PLAY: Option<(Engine, Fingers, f32, f32)> = None;
 /// いま掛かっている音量。つまみを動かしたときに段差の音が出ないよう、目標へ少しずつ近づける
 static mut GAIN: f32 = 1.0;
+/// 手で止めている途中の大きさ。1 なら触れていない
+static mut GRAB: f32 = 1.0;
 static mut SEEN: [Option<(usize, Preview)>; 2] = [None, None];
 static mut WORDS: Vec<u8> = Vec::new();
 
@@ -67,7 +69,7 @@ pub extern "C" fn a_make(i: usize, rate: f64) {
             (Engine::Grand(grand), (21, 108))
         }
     };
-    unsafe { (PLAY, GAIN) = (Some((engine, Fingers::new(keys), 1.0, 1.0)), 1.0) }
+    unsafe { (PLAY, GAIN, GRAB) = (Some((engine, Fingers::new(keys), 1.0, 1.0)), 1.0, 1.0) }
 }
 /// つまみの値。窓が示す数のまま受け取る
 #[unsafe(no_mangle)]
@@ -83,6 +85,7 @@ pub extern "C" fn a_set(touch: f32, extra: f32, room: f32, output: f32, bypass: 
 pub extern "C" fn a_note(key: u8, force: f32) {
     let Some((engine, fingers, touch, _)) = (unsafe { &mut PLAY }) else { return };
     if force > 0.0 {
+        let_go(engine);
         fingers.on(key, force, 0);
         match engine {
             Engine::Grand(grand) => grand.note_on(key, force, *touch),
@@ -110,6 +113,19 @@ pub extern "C" fn a_pedal(depth: f32) {
         grand.pedal(depth);
     }
 }
+/// 鳴っている物を手でつかんで止める。0.08 秒で小さくし、そのあと揺れと部屋の響きを消す
+#[unsafe(no_mangle)]
+pub extern "C" fn a_grab() {
+    unsafe { GRAB = GRAB.min(0.999) }
+}
+fn let_go(engine: &mut Engine) {
+    if unsafe { GRAB } < 1.0 {
+        unsafe { GRAB = 1.0 }
+        if let Engine::Player(player) = engine {
+            player.reset();
+        }
+    }
+}
 /// n は 32 の倍数
 #[unsafe(no_mangle)]
 pub extern "C" fn a_run(n: usize) {
@@ -123,11 +139,17 @@ pub extern "C" fn a_run(n: usize) {
         unsafe {
             for i in 0..32 {
                 GAIN += (*gain - GAIN) * 0.003;
+                if GRAB < 1.0 {
+                    GRAB = (GRAB - 1.0 / 3840.0).max(0.0);
+                }
                 for c in 0..2 {
-                    SOUND[c][block * 32 + i] = y[c][i] * GAIN;
+                    SOUND[c][block * 32 + i] = y[c][i] * GAIN * GRAB;
                 }
             }
             SHOWN[block] = fingers.show();
+            if GRAB <= 0.0 {
+                let_go(engine);
+            }
         }
     }
 }
