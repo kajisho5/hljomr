@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" width="400" height="520" fill="none" color="#eceef1" style="--alarm:#ff522e" font-family="Geist,'Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic UI',sans-serif" role="img">
+<title>鍵ごとに吹き方を1つ選ぶ手順</title>
+<style>@keyframes go{to{offset-distance:100%}}.go{offset-rotate:0deg;animation:go linear infinite}@media(prefers-reduced-motion:reduce){.go{display:none}}</style>
+<defs>
+</defs>
+<path d="M36 44V500" stroke="currentColor" stroke-width="6.5"/>
+<path d="M36 420H374A14 14 0 0 0 388 406V130A14 14 0 0 0 374 116H36" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
+<circle cx="36" cy="70" r="7.5" fill="currentColor"/>
+<text x="62" y="75" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">鍵を1つ</text>
+<text x="62" y="94" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">リードの開きと息の強さを変えられる</text>
+<circle cx="36" cy="142" r="7.5" fill="currentColor"/>
+<text x="62" y="147" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">候補は5つ</text>
+<text x="62" y="166" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">前の吹き方、探索が1つ、132通りの格子から3つ</text>
+<circle cx="36" cy="214" r="7.5" fill="currentColor"/>
+<text x="62" y="219" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">始め方ごとに192音を鳴らす</text>
+<text x="62" y="238" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">外れた音、鳴り始めの時間、倍音を調べる</text>
+<circle cx="36" cy="286" r="7.5" fill="currentColor"/>
+<text x="62" y="291" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">前より悪いものを外す</text>
+<text x="62" y="310" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">外れが増える、または遅い候補。外れが5%減れば残す</text>
+<circle cx="36" cy="372" r="7.5" fill="currentColor"/>
+<text x="62" y="377" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">点数を足す</text>
+<text x="62" y="396" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">外れた音、倍音の差、鳴り始めの時間</text>
+<circle cx="36" cy="452" r="7.5" fill="currentColor"/>
+<text x="62" y="457" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">全部の鍵で、合計が最小の並び</text>
+<text x="62" y="476" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">隣の鍵と音色が跳ぶと、点数が増える</text>
+<text x="374" y="440" font-size="13" font-weight="400" text-anchor="end" fill="currentColor" fill-opacity="0.6">次の鍵</text>
+<circle class="go" r="5" fill="currentColor" style="offset-path:path('M36 44V500');animation-duration:6s;animation-delay:-0s"/>
+<circle class="go" r="3.5" fill="currentColor" style="offset-path:path('M36 420H374A14 14 0 0 0 388 406V130A14 14 0 0 0 374 116H36');animation-duration:4s;animation-delay:-0s"/>
+</svg>

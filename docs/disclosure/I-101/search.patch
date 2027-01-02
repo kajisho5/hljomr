@@ -1,0 +1,331 @@
+diff --git a/shared/keisan-wind/src/engine.rs b/shared/keisan-wind/src/engine.rs
+index 408da77..f42145b 100644
+--- a/shared/keisan-wind/src/engine.rs
++++ b/shared/keisan-wind/src/engine.rs
+@@ -930,6 +930,99 @@ impl Player {
+         found.sort_by_key(|f| f.0);
+         found
+     }
++    /// 吹き方を全部の鍵でいっしょに選ぶ。組み合わせを全部測ってから、鍵のつながりも含めて合計がいちばん小さい並びを求める
++    pub fn route(&mut self) -> Vec<(u8, Skill, f32, f32, f32, f32)> {
++        let (m, rate) = (&self.m, self.rate);
++        let all: Vec<Vec<Spot>> = std::thread::scope(|s| {
++            let jobs: Vec<_> = self
++                .tubes
++                .chunks_mut(1)
++                .enumerate()
++                .fold(
++                    (0..4)
++                        .map(|_| Vec::new())
++                        .collect::<Vec<Vec<(usize, &mut Tube)>>>(),
++                    |mut a, (i, t)| {
++                        a[i % 4].push((i, &mut t[0]));
++                        a
++                    },
++                )
++                .into_iter()
++                .map(|part| {
++                    s.spawn(move || {
++                        part.into_iter()
++                            .map(|(i, t)| (i, spots(m, t, rate)))
++                            .collect::<Vec<_>>()
++                    })
++                })
++                .collect();
++            let mut all: Vec<(usize, Vec<Spot>)> =
++                jobs.into_iter().flat_map(|j| j.join().unwrap()).collect();
++            all.sort_by_key(|x| x.0);
++            all.into_iter().map(|x| x.1).collect()
++        });
++        for (i, s) in all.iter().enumerate() {
++            for s in s {
++                let k = s.skill;
++                println!(
++                    "{} {} {} {} {} {} {} {}",
++                    usize::from(self.low) + i,
++                    k.grip,
++                    k.air,
++                    k.tune,
++                    k.level,
++                    s.fails,
++                    s.rise,
++                    s.off
++                );
++            }
++        }
++        let jump = |a: &Spot, b: &Spot, same: bool| {
++            let d = (a.skill.grip / b.skill.grip).log2().abs()
++                + (a.skill.air / b.skill.air).log2().abs();
++            d * if same { 2.0 } else { 0.5 }
++        };
++        let mut sums = vec![all[0].iter().map(|s| (s.cost(), 0)).collect::<Vec<_>>()];
++        for i in 1..all.len() {
++            let same = m.part(self.low + i as u8).1 == m.part(self.low + i as u8 - 1).1;
++            let last = &sums[i - 1];
++            let row = all[i]
++                .iter()
++                .map(|b| {
++                    let (j, c) = all[i - 1]
++                        .iter()
++                        .enumerate()
++                        .map(|(j, a)| (j, last[j].0 + jump(a, b, same)))
++                        .min_by(|a, b| a.1.total_cmp(&b.1))
++                        .unwrap();
++                    (c + b.cost(), j)
++                })
++                .collect();
++            sums.push(row);
++        }
++        let mut at = (0..all.last().unwrap().len())
++            .min_by(|a, b| {
++                sums.last().unwrap()[*a]
++                    .0
++                    .total_cmp(&sums.last().unwrap()[*b].0)
++            })
++            .unwrap();
++        let mut found = Vec::new();
++        for i in (0..all.len()).rev() {
++            let s = all[i][at];
++            found.push((
++                self.low + i as u8,
++                s.skill,
++                s.fails,
++                s.rise,
++                s.off,
++                s.cost(),
++            ));
++            at = sums[i][at].1;
++        }
++        found.reverse();
++        found
++    }
+     pub fn on(&mut self, key: u8, force: f32) {
+         if key < self.m.keys.0 || key > self.m.keys.1 {
+             return;
+@@ -1171,6 +1264,7 @@ pub struct Heard {
+     pub first: f32,       // 基音 dB（同上）
+     pub even: f32,        // 2 番目の倍音 dB（同上）
+     pub wait: f32,        // 大きさが半分に届くまで ms
++    pub rise: f32,        // 大きさが 10% から 70% になるまで ms
+     pub level: f32,       // 大きさ（実効値）
+     pub bright: f32,      // 倍音の重心（番号）
+     pub sway: f32,        // 大きさの揺れ
+@@ -1314,6 +1408,7 @@ fn try_note(m: &Make, t: &Tube, rate: f32, force: f32, dice: u32, touch: Touch)
+         even: 20.0 * (parts[1] / top).log10(),
+         wait: size.iter().position(|x| *x > 0.5 * mean).unwrap_or(0) as f32 * slot as f32 / rate
+             * 1000.0,
++        rise: rise_of(&all, mean, rate, t.hz),
+         level: mean,
+         bright: parts
+             .iter()
+@@ -1341,6 +1436,29 @@ fn try_note(m: &Make, t: &Tube, rate: f32, force: f32, dice: u32, touch: Touch)
+         },
+     }
+ }
++/// 大きさが 10% から 70% になるまでの時間 ms。1 周期か 10 ミリ秒の長いほうの幅で大きさを見る
++fn rise_of(x: &[f32], mean: f32, rate: f32, hz: f32) -> f32 {
++    let wide = (rate / hz).max(0.01 * rate) as usize;
++    let step = (0.001 * rate) as usize;
++    let mut sum = vec![0.0f64; x.len() + 1];
++    for (i, x) in x.iter().enumerate() {
++        sum[i + 1] = sum[i] + f64::from(*x) * f64::from(*x);
++    }
++    let size =
++        |i: usize| ((sum[i + 1] - sum[(i + 1).saturating_sub(wide)]) / wide as f64).sqrt() as f32;
++    let (mut low, mut at) = (0, x.len());
++    for i in (0..x.len()).step_by(step) {
++        let s = size(i);
++        if s < 0.1 * mean {
++            low = i;
++        }
++        if s > 0.7 * mean {
++            at = i;
++            break;
++        }
++    }
++    (at - low) as f32 / rate * 1000.0
++}
+ /// cut Hz より上の大きさ dB（全体に対して）。4 次のハイパスで分ける
+ fn above(x: &[f32], cut: f32, rate: f32) -> f32 {
+     let (s, c) = (TAU * cut / rate).sin_cos();
+@@ -1360,6 +1478,97 @@ fn above(x: &[f32], cut: f32, rate: f32) -> f32 {
+     let size = |x: &[f32]| x[skip..].iter().map(|x| x * x).sum::<f32>();
+     10.0 * (size(&y) / size(x).max(1.0e-20)).max(1.0e-9).log10()
+ }
++/// 鳴り始めの遅さを、音色と比べてどれだけ重く見るか
++const LATE: f32 = 0.4;
++#[derive(Clone, Copy)]
++struct Spot {
++    skill: Skill,
++    fails: f32, // 外れた割合
++    rise: f32,  // 立ち上がり ms
++    off: f32,   // 手本の倍音との差 dB
++}
++impl Spot {
++    /// 外れ 10%、立ち上がり 10 ミリ秒、倍音の差 1 dB を、同じ重さで見る
++    fn cost(&self) -> f32 {
++        10.0 * self.fails + 0.1 * self.rise.max(12.0) + self.off
++    }
++}
++/// 鍵 1 つで、リードの開きと息の強さの組み合わせを全部測る
++fn spots(m: &Make, t: &mut Tube, rate: f32) -> Vec<Spot> {
++    let mut all = Vec::new();
++    for g in 0..11 {
++        for a in 0..12 {
++            t.skill = Skill {
++                grip: (-0.8 + 0.3 * g as f32).exp2(),
++                air: (-1.0 + 0.15 * a as f32).exp2(),
++                ..Skill::default()
++            };
++            for _ in 0..2 {
++                let h = try_note(m, t, rate, FORCES[1], 5, Touch::Breath);
++                if h.cents.abs() < 300.0 {
++                    t.skill.tune *= (-h.cents / 1200.0).exp2();
++                }
++            }
++            let hard = FORCES.map(|f| try_note(m, t, rate, f, 5, Touch::Hard));
++            let mut bad = hard.iter().filter(|h| !h.good()).count() as f32;
++            let mut count = 4.0;
++            if bad < 2.0 {
++                let air = t.skill.air;
++                for (dice, k, touch) in [
++                    (101, 0.95, Touch::Soft),
++                    (138, 1.0, Touch::Breath),
++                    (175, 1.05, Touch::Hard),
++                    (203, 1.0, Touch::Breath),
++                    (266, 1.0, Touch::Hard),
++                ] {
++                    for f in [0.1, 0.35, 0.6, 0.98] {
++                        t.skill.air = air * k;
++                        let h = try_note(m, t, rate, f, dice, touch);
++                        bad += f32::from(u8::from(!(if k == 1.0 { h } else { h.near() }).good()));
++                        count += 1.0;
++                    }
++                }
++                t.skill.air = air;
++            }
++            t.skill.level = 0.1 / hard[2].level.max(0.4 * hard[3].level).max(1.0e-9);
++            let off = (0..4).map(|i| off(&hard[i], i, t.hz)).sum::<f32>() / 4.0;
++            let rise = hard.iter().map(|h| h.rise).sum::<f32>() / 4.0;
++            all.push(Spot {
++                skill: t.skill,
++                fails: bad / count,
++                rise,
++                off,
++            });
++        }
++    }
++    all
++}
++/// 手本の倍音の並びとの差 dB
++fn off(h: &Heard, i: usize, hz: f32) -> f32 {
++    let key = 69.0 + 12.0 * (hz / 440.0).log2();
++    let goal = LIKE
++        .get()
++        .unwrap()
++        .iter()
++        .filter(|g| g.0 == i)
++        .min_by(|a, b| (a.1 - key).abs().total_cmp(&(b.1 - key).abs()))
++        .unwrap();
++    let n = ((9_000.0 / hz) as usize).clamp(1, 12);
++    let off: f32 = h
++        .parts
++        .iter()
++        .zip(goal.2)
++        .take(n)
++        .map(|(a, b)| (a.max(-45.0) - b.max(-45.0)).abs())
++        .sum();
++    let over: f32 = h
++        .above
++        .iter()
++        .zip(goal.3)
++        .map(|(a, b)| (a - b.max(-40.0) - 6.0).max(0.0))
++        .sum();
++    off / n as f32 + 0.5 * over
++}
+ /// 手本の倍音の並び：強さの番号、鍵、倍音 1〜12 の dB、4 kHz と 8 kHz より上の大きさ dB（全体に対して）
+ pub static LIKE: std::sync::OnceLock<Vec<(usize, f32, [f32; 12], [f32; 2])>> =
+     std::sync::OnceLock::new();
+@@ -1534,7 +1743,7 @@ fn practice(
+         // 正しく鳴る強さの数を、音色より先に見る
+         let right = all.iter().filter(|h| h.good()).count() + if steady { 1 } else { 0 };
+         // 2 つの鳴り方のどちらにも落ち着ける吹き方がある。よさそうなら、息の雑音をさらに替えて確かめる
+-        let sure = if right == 5 {
++        let (sure, late) = if right == 5 {
+             // 曲の中では、息も数パーセント揺れている
+             let air = t.skill.air;
+             // 舌で始めた音でも、同じ高さで鳴るか
+@@ -1543,21 +1752,31 @@ fn practice(
+                 (138, 1.0, Touch::Breath),
+                 (175, 1.06, Touch::Hard),
+             ];
+-            let count = each
+-                .into_iter()
+-                .flat_map(|(dice, k, touch)| [0.2, 0.7, 0.95].map(|f| (dice, k, touch, f)))
+-                .filter(|&(dice, k, touch, f)| {
++            let (mut count, mut waits) = (0, [0.0; 3]);
++            for (dice, k, touch) in each {
++                for (f, wait) in [0.2, 0.7, 0.95].into_iter().zip(&mut waits) {
+                     t.skill.air = air * k;
+                     let h = try_note(m, t, rate, f, dice, touch);
+-                    h.near().good()
+-                })
+-                .count();
++                    count += usize::from(h.near().good());
++                    *wait = h.wait;
++                }
++            }
+             t.skill.air = air;
+-            count
++            // 最後に試した、はっきりした舌での鳴り始め。リードは、開きが足りないと育つのが遅い
++            let wait = waits.iter().sum::<f32>() / 3.0;
++            let late = ((wait - 15.0) / 60.0).clamp(0.0, 1.0);
++            (
++                count,
++                match m.mouth {
++                    Mouth::Reed { .. } => late,
++                    _ => 0.0,
++                },
++            )
+         } else {
+-            0
++            (0, 1.0)
+         };
+-        let score = gleam + 0.5 * worst - far + 0.4 * right as f32 + 0.2 * sure as f32;
++        let score =
++            gleam + 0.5 * worst - far + 0.4 * right as f32 + 0.2 * sure as f32 - LATE * late;
+ 
+         if score > best.0 {
+             best = (score, t.skill, all, steady);
+diff --git a/shared/keisan-wind/src/main.rs b/shared/keisan-wind/src/main.rs
+index 40565ca..252d742 100644
+--- a/shared/keisan-wind/src/main.rs
++++ b/shared/keisan-wind/src/main.rs
+@@ -148,6 +148,27 @@ fn main() {
+         return;
+     }
+     let mut p = engine::Player::new(m, rate);
++    if a[2] == "route" {
++        let text = |x: f32| (x.log2() * 1000.0).round() as i16;
++        let all = p.route();
++        let rows: Vec<String> = all
++            .iter()
++            .map(|(_, s, ..)| format!("{:?}", [s.grip, s.air, s.tune, s.level].map(text)))
++            .collect();
++        println!(
++            "    (\"{}\", {}, &[{}]),",
++            m.name,
++            all[0].0,
++            rows.join(", ")
++        );
++        for (k, s, f, r, o, c) in all {
++            eprintln!(
++                "{k} 開き{:.2} 息{:.2} 外れ{:.2} 立ち上がり{r:.0} 差{o:.1} 点{c:.1}",
++                s.grip, s.air, f
++            );
++        }
++        return;
++    }
+     if a[2] == "learn" {
+         let from = a.get(4).and_then(|k| k.parse().ok()).unwrap_or(0);
+         let all = p.practice(1, a[3].parse().unwrap(), from);
