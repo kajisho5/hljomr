@@ -17,6 +17,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ORDER = ("old", "listen", "rise-2", "rise-3", "rise-5")
 TOUCHES = ("breath", "soft", "hard")
+VALUES = ("grip", "air", "tune", "level")
+RESCUE = 29  # notes of 576, 5 %: a candidate that saves this many may start later or fail more often with one start
 NEIGHBOUR = .5  # points for each dB between the partials of neighbouring keys
 
 
@@ -33,10 +35,9 @@ def choose(keys):
     """keys: {key: {candidate: row}}. Returns {key: candidate}."""
     def cost(rows, c):
         r = rows[c]
-        if any(int(r[f"wrong_{t}"]) > int(rows["old"][f"wrong_{t}"]) for t in TOUCHES):
-            return None  # never more wrong notes than before, whatever the start
-        if late(r) > late(rows["old"]):
-            return None  # never a slower start
+        more = [int(r[f"wrong_{t}"]) - int(rows["old"][f"wrong_{t}"]) for t in TOUCHES]
+        if sum(more) > -RESCUE and (max(more) > 0 or late(r) > late(rows["old"])):
+            return None  # more wrong notes with one of the starts, or a slower start
         return sum(int(r[f"wrong_{t}"]) for t in TOUCHES) / 14 + float(r["off_db"]) + late(r) / 6
 
     def partials(r):
@@ -74,7 +75,7 @@ def main():
     rows = {}
     for name, keys in read().items():
         way = choose(keys)
-        values = ["[" + ", ".join(keys[k][c][v] for v in ("grip", "air", "tune", "level")) + "]" for k, c in way.items()]
+        values = ["[" + ", ".join(keys[k][c][v] for v in VALUES) + "]" for k, c in way.items()]
         rows[name] = (min(keys), values)
     if sys.argv[1:2] == ["check"]:
         text = Path(sys.argv[2]).read_text()

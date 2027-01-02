@@ -16,7 +16,7 @@
 <text x="62" y="238" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">外れた音、鳴り始めの時間、倍音を調べる</text>
 <circle cx="36" cy="286" r="7.5" fill="currentColor"/>
 <text x="62" y="291" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">前より悪いものを外す</text>
-<text x="62" y="310" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">外れた音が増える、または鳴り始めが遅い候補</text>
+<text x="62" y="310" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">外れが増える、または遅い候補。外れが5%減れば残す</text>
 <circle cx="36" cy="372" r="7.5" fill="currentColor"/>
 <text x="62" y="377" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">点数を足す</text>
 <text x="62" y="396" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">外れた音、倍音の差、鳴り始めの時間</text>

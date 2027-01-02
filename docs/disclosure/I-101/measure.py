@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from choose import TOUCHES, choose, read
+from choose import TOUCHES, VALUES, choose, read
 
 HERE = Path(__file__).resolve().parent
 RATE = 48_000
@@ -64,7 +64,7 @@ def compare(old, new, cache):
         slurs = {k: [int(w) for w in f.result().split() if w.isdigit()] for k, f in slurs.items()}
     rows, whole = [], []
     for n, keys in table.items():
-        way = choose(keys)
+        way = {k: c if any(keys[k][c][v] != keys[k]["old"][v] for v in VALUES) else "old" for k, c in choose(keys).items()}
         own = []
         for k in sorted(keys):
             row = dict(instrument=n, key=k, choice=way[k], notes=bad[n, "before", "breath"][k][0])
@@ -78,7 +78,7 @@ def compare(old, new, cache):
         line.update({c: sum(r[c] for r in own) for t in TOUCHES for c in (f"wrong_{t}_before", f"wrong_{t}_after")})
         for c in (*(f"rise_ms_{t}" for t in TOUCHES), "off_db"):
             both = [r for r in own if r[f"{c}_before"] and r[f"{c}_after"]]  # a key without a right note has no time
-            line.update({f"{c}_{b}": f"{statistics.mean(float(r[f'{c}_{b}']) for r in both):.1f}" for b in builds})
+            line.update({f"{c}_{b}": f"{statistics.median(float(r[f'{c}_{b}']) for r in both):.1f}" for b in builds})
         line.update(slurs=slurs[n, "before"][0], slurs_wrong_before=slurs[n, "before"][1], slurs_wrong_after=slurs[n, "after"][1])
         whole.append(line)
     write("keys.csv", rows)
