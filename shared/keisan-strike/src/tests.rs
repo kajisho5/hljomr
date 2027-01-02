@@ -1,5 +1,5 @@
 //! 全部の楽器で、同じことを確かめる
-use crate::build::Kind;
+use crate::build::{Forms, Kind};
 use crate::engine::{Make, Player};
 use crate::makes::ALL;
 const CALLS: [(f64, i8, f32); 7] = [
@@ -86,6 +86,31 @@ fn blocks_do_not_matter() {
             m.name,
             most / top
         );
+    });
+}
+/// 鳴り終わってから打ち直しても、求める区切りの大きさで音が変わらない
+#[test]
+fn blocks_do_not_matter_after_silence() {
+    each(|m| {
+        let play = |n: usize| {
+            let mut p = Player::new(m, 48_000.0);
+            p.room = 0.0;
+            let keys = p.keys();
+            let mut all = Vec::new();
+            for force in [0.5, 0.8] {
+                p.on(keys[keys.len() / 2], force);
+                for _ in 0..56_000 / n {
+                    let mut y = [[0.0; 32]; 2];
+                    p.next(n, &mut y);
+                    all.extend_from_slice(&y[0][..n]);
+                }
+            }
+            all
+        };
+        let (a, b) = (play(1), play(7));
+        let top = a.iter().fold(0.0f32, |m, x| m.max(x.abs()));
+        let most = (a.iter().zip(&b)).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+        assert!(most <= top * 1.0e-5, "{} {}", m.name, most / top);
     });
 }
 /// reset の後は、新しく作ったときと同じ音になる
@@ -289,7 +314,7 @@ fn bars_reach_their_ratio() {
             return;
         }
         for key in m.keys.0..=m.keys.1 {
-            let all = crate::build::build(&m, key, 21_000.0).modes;
+            let all = crate::build::build(&m, &Forms::new(&m), key, 21_000.0).modes;
             let ratio = all[1].w / all[0].w;
             assert!(
                 (ratio / b.goal - 1.0).abs() < 0.005,
@@ -311,7 +336,7 @@ fn thinning_keeps_the_treble() {
                 kind: Kind::Cymbal(c),
                 ..m
             };
-            let all = crate::build::build(&make, m.keys.0, 18_000.0).modes;
+            let all = crate::build::build(&make, &Forms::new(&make), m.keys.0, 18_000.0).modes;
             let high = all.iter().filter(|m| m.w > std::f64::consts::TAU * 3000.0);
             10.0 * high
                 .map(|m| (m.push * m.out[0]).powi(2))
@@ -322,4 +347,31 @@ fn thinning_keeps_the_treble() {
         println!("{:20} {few:.1} dB  全部 {all:.1} dB", m.name);
         assert!((few - all).abs() < 2.5, "{} {few} {all}", m.name);
     });
+}
+
+/// 同時に響く数を超えたら、いちばん前の音から、ぷつっと鳴らさずに消す
+#[test]
+fn too_many_sounds_leave_from_the_oldest() {
+    let m = *ALL.iter().find(|m| m.name == "crash-cymbal").unwrap();
+    let mut p = Player::new(m, 48_000.0);
+    p.room = 0.0;
+    let mut out = [[0.0; 32]; 2];
+    let (mut last, mut plain, mut step) = (0.0f32, 0.0f32, 0.0f32);
+    for i in 0..m.most + 2 {
+        p.on(m.keys.0 + 2 * i, 0.8);
+        for block in 0..300 {
+            p.next(32, &mut out);
+            for x in out[0] {
+                // 打った直後ではない所で、隣のサンプルとの差を見る
+                let most = if i < m.most { &mut plain } else { &mut step };
+                if block > 20 {
+                    *most = most.max((x - last).abs());
+                }
+                last = x;
+            }
+        }
+    }
+    let on = (0..m.most + 2).filter(|i| p.sounds(m.keys.0 + 2 * i));
+    assert_eq!(on.collect::<Vec<_>>(), (2..m.most + 2).collect::<Vec<_>>());
+    assert!(step < 1.5 * plain, "{step} {plain}");
 }

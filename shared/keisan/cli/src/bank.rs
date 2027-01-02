@@ -1,6 +1,6 @@
 //! 楽器の表。鍵と計算のしかたはエンジンの設定から、名前と DOI は I-073 の表から取る
 use crate::Fail;
-use keisan_engine::{BANK, set::Sound};
+use keisan_engine::{BANK, live::Way, set::Sound};
 
 const CITED: &str = include_str!("../../../../docs/disclosure/I-073/instruments.csv");
 
@@ -45,6 +45,11 @@ pub fn all() -> Result<Vec<Row>, Fail> {
                 Sound::Strike(_) => "strike",
                 Sound::Cycle(_) => "cycle",
                 Sound::Koto => "koto",
+                Sound::Live(recipe) => match recipe.way() {
+                    Way::Pluck => "pluck",
+                    Way::Bow => "bow",
+                    Way::Strike => "strike",
+                },
             };
             (set.keys, kind)
         };
@@ -59,6 +64,19 @@ pub fn all() -> Result<Vec<Row>, Fail> {
     }
     rows.sort_by(|a, b| a.folder.cmp(&b.folder));
     Ok(rows)
+}
+
+/// 音の計算のソースがあるフォルダ
+pub fn engine(name: &str) -> &'static str {
+    let set = BANK.iter().find(|b| b.0 == name).map(|b| &b.1.sound);
+    match set {
+        Some(Sound::Live(recipe)) => match recipe.way() {
+            Way::Pluck => "shared/keisan-pluck/src",
+            Way::Bow => "shared/keisan-bow/src",
+            Way::Strike => "shared/keisan-strike/src",
+        },
+        _ => "shared/keisan/src",
+    }
 }
 
 pub fn find(name: &str) -> Result<Row, Fail> {

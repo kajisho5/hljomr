@@ -209,7 +209,7 @@ function simplify(svg){const out=[],stack=[[p=>p,0]];
     out.push(`<path d="${lines}" fill="${fill}"${w?` stroke="${grey?'#888':'#111'}" stroke-width="${w}"`:''}/>`)}
   return out.join('\n')}
 if(require.main===module){const fs=require('fs'),path=require('path'),root=path.resolve(__dirname,'../../../instruments'),out=path.join(__dirname,'pictures');
-  for(const id of Object.keys(D)){const own=path.join(root,id,'keisan.rs'),held=id!='piano'&&fs.readFileSync(own,'utf8').includes('..cycle(');
+  for(const id of Object.keys(D)){const own=path.join(root,id,'keisan.rs'),held=id!='piano'&&/\.\.(cycle\(|live\(&bows::)/.test(fs.readFileSync(own,'utf8'));
     const extra=held?'vibrato':id=='piano'?'resonance':'ring';
     const inner=simplify(`<g transform="translate(0 ${-(LIFT[id]||0)})">${D[id]()}</g>`+base(extra));
     const ks=[...inner.matchAll(/data-k="(\S+)/g)].map(x=>x[1]).sort().join(' '),want=['room','touch','volund.output',extra].sort().join(' ');if(ks!=want)throw Error(`${id}：つまみが違う ${ks}`);

@@ -1,7 +1,7 @@
 //! 寸法と張力は一般的な楽器に近い設計値。実物の測定値ではない
 use crate::body::Wood;
 use crate::engine::Make;
-const VIOLIN: Make = Make {
+pub const VIOLIN: Make = Make {
     name: "violin",
     strings: &[(55.0, 45.0), (62.0, 45.0), (69.0, 55.0), (76.0, 76.0)],
     length: 0.328,
@@ -104,7 +104,7 @@ const CELLO: Make = Make {
     pace: 400.0,
     ..VIOLIN
 };
-const BASS: Make = Make {
+pub const BASS: Make = Make {
     name: "double-bass",
     strings: &[(28.0, 280.0), (33.0, 285.0), (38.0, 290.0), (43.0, 290.0)],
     length: 1.06,

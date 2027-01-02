@@ -1,6 +1,7 @@
 //! 楽器 1 つを鳴らす。鍵の出し入れ、胴、部屋をまとめる。演奏中にメモリを確保しない
 use crate::body::{Ear, db, sounds};
 use crate::cycle::{Bank, Bend};
+use crate::live::{Hand, Live};
 use crate::modal::{Course, Group, hush, open, run, zeros};
 use crate::set::{Instrument, Shape, Sound, Strike};
 use grand_engine::conv::{Conv, HEAD};
@@ -16,7 +17,10 @@ enum Tone {
     Modal(Vec<Course>),
     Cycle(Bank),
     Koto(Box<Koto>),
+    Live(Box<dyn Live>),
 }
+/// これより小さい音しか出していなければ、計算を休む（−120 dB）
+const FAINT: f32 = 1.0e-6;
 pub struct Player {
     set: &'static Instrument,
     rate: f32,
@@ -27,6 +31,8 @@ pub struct Player {
     body: Option<Conv>,
     hall: Option<Conv>,
     count: usize,
+    asleep: bool,       // 何も鳴っていないので、計算を休んでいる（Live だけ）
+    loud: f32,          // 前の CHECK からあとの、音の最大値
     held: [u16; 128],   // 鍵ごとの、押しているチャンネル
     owners: [u16; 128], // 鳴っている音を弾いたチャンネル
     level: f32,
@@ -60,6 +66,8 @@ impl Player {
             body: None,
             hall: None,
             count: 0,
+            asleep: true,
+            loud: 0.0,
             held: [0; 128],
             owners: [0; 128],
             level: 1.0,
@@ -73,7 +81,7 @@ impl Player {
     }
     pub fn latency(&self) -> usize {
         match self.set.sound {
-            Sound::Koto => 0, // 胴を畳み込みで計算しないので、遅れない
+            Sound::Koto | Sound::Live(_) => 0, // 胴を畳み込みで計算しないので、遅れない
             _ => HEAD,
         }
     }
@@ -86,6 +94,11 @@ impl Player {
             let mut koto = Box::new(Koto::default());
             koto.prepare(rate);
             self.tone = Some(Tone::Koto(koto));
+            self.reset();
+            return;
+        }
+        if let Sound::Live(recipe) = set.sound {
+            self.tone = Some(Tone::Live(recipe.start(rate)));
             self.reset();
             return;
         }
@@ -118,7 +131,7 @@ impl Player {
                 modal(&|key| Course::strike(s, set.base, key, &ear, &zeros, seed, rate))
             }
             Sound::Cycle(c) => Tone::Cycle(Bank::new(c, set.keys, set.base, &ear, seed, rate)),
-            Sound::Koto => unreachable!("上で用意した"),
+            Sound::Koto | Sound::Live(_) => unreachable!("上で用意した"),
         });
         self.open = open(set.open.keys, rate);
         self.body = Some(Conv::new(&shape));
@@ -133,6 +146,7 @@ impl Player {
             Some(Tone::Modal(courses)) => courses.iter_mut().for_each(Course::reset),
             Some(Tone::Cycle(bank)) => bank.reset(),
             Some(Tone::Koto(koto)) => koto.reset(),
+            Some(Tone::Live(live)) => live.reset(),
             None => {}
         }
         self.choking = false;
@@ -142,6 +156,7 @@ impl Player {
             .for_each(Conv::reset);
         hush(&mut self.open);
         (self.ringing, self.count) = (0, 0);
+        (self.asleep, self.loud) = (true, 0.0);
         (self.bend, self.wheel) = (0.0, 0.0);
     }
     fn silence(&mut self, key: usize) {
@@ -155,6 +170,7 @@ impl Player {
             }
             Some(Tone::Cycle(bank)) => bank.stop(key),
             Some(Tone::Koto(koto)) => koto.cut(key as u8),
+            Some(Tone::Live(live)) => live.cut(key as u8),
             None => {}
         }
     }
@@ -188,6 +204,10 @@ impl Player {
                 koto.bend = self.bend; // 押してから弾く
                 koto.on(key, force);
             }
+            Some(Tone::Live(live)) => {
+                live.on(key, force);
+                self.asleep = false;
+            }
             None => {}
         }
         self.ringing = self.after();
@@ -215,6 +235,7 @@ impl Player {
             Some(Tone::Modal(courses)) => courses.iter().any(|c| c.on),
             Some(Tone::Cycle(bank)) => bank.busy(),
             Some(Tone::Koto(koto)) => koto.busy(),
+            Some(Tone::Live(live)) => live.busy(),
             None => false,
         }
     }
@@ -228,6 +249,7 @@ impl Player {
                 let slowest = courses.iter().map(|c| c.slowest).fold(f64::MAX, f64::min);
                 DROP / slowest * f64::from(extra.clamp(0.05, 2.0))
             }
+            Some(Tone::Live(live)) => live.tail(extra),
             Some(Tone::Koto(koto)) => DROP / koto.slowest() * f64::from(extra.clamp(0.05, 2.0)),
             _ => 1.5,
         };
@@ -244,6 +266,7 @@ impl Player {
                 }
             }
             Some(Tone::Cycle(bank)) => bank.off(k),
+            Some(Tone::Live(live)) => live.off(k as u8),
             Some(Tone::Koto(_)) => {} // 箏には止める仕組みがない。指を離しても鳴り続ける
             None => {}
         }
@@ -266,8 +289,10 @@ impl Player {
         if !self.sounding() {
             hush(&mut self.open);
             self.ringing = 0;
-            if let Some(Tone::Koto(koto)) = &mut self.tone {
-                koto.hush();
+            match &mut self.tone {
+                Some(Tone::Koto(koto)) => koto.hush(),
+                Some(Tone::Live(live)) => live.hush(),
+                _ => {}
             }
         }
     }
@@ -297,6 +322,13 @@ impl Player {
                         .filter(|c| c.on)
                         .for_each(|c| c.check(2.0e-5)),
                     Some(Tone::Cycle(bank)) => bank.check(),
+                    Some(Tone::Live(live)) => {
+                        if !self.asleep && self.loud < FAINT && !live.busy() {
+                            live.dry();
+                            self.asleep = true;
+                        }
+                        self.loud = 0.0;
+                    }
                     Some(Tone::Koto(_)) | None => {}
                 }
                 if self.sounding() {
@@ -316,6 +348,23 @@ impl Player {
             koto.room = self.room * self.set.hall;
             koto.next(n, out);
             for x in out.iter_mut().flat_map(|out| &mut out[..n]) {
+                *x = guard(*x * self.level * self.gain);
+            }
+            return;
+        }
+        if let Some(Tone::Live(live)) = &mut self.tone {
+            if self.asleep {
+                return; // out は 0 のまま
+            }
+            let held = self.set.held();
+            let hand = Hand {
+                bend: self.bend,
+                extra: self.extra + if held { 1.5 * self.wheel } else { 0.0 },
+                room: self.room * self.set.hall,
+            };
+            live.next(hand, n, out);
+            for x in out.iter_mut().flat_map(|out| &mut out[..n]) {
+                self.loud = self.loud.max((*x * self.level).abs());
                 *x = guard(*x * self.level * self.gain);
             }
             return;
@@ -366,7 +415,7 @@ impl Player {
                 }
                 all = y[0];
             }
-            Tone::Koto(_) => {} // 上で計算した
+            Tone::Koto(_) | Tone::Live(_) => {} // 上で計算した
         }
         if self.ringing > 0 {
             let mut y = [[0.0; 32]; 3];

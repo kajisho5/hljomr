@@ -1,14 +1,9 @@
-// 計算だけで鳴る Acoustic Guitar。値は設計値で、実機の測定値ではない
+// 計算だけで鳴る Acoustic Guitar。寸法と計算は shared/keisan-pluck にある。ここには音量と、鳴らせる範囲だけを置く
 Instrument {
     name: "Keisan Acoustic Guitar",
     base: 52,
-    keys: (40, 86),
-    trim: 7.7,
-    ..pluck(
-        STEEL,
-        Body {
-            direct: 0.3,
-            ..GUITAR
-        },
-    )
+    keys: (40, 84),
+    trim: 29.7,
+    hall: 1.0,
+    ..live(&plucks::ACOUSTIC)
 }

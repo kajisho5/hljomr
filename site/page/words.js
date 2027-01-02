@@ -6,6 +6,7 @@ const EN={
   "n4":"With AI",
   "n5":"Play it",
   "z1":'Archived on Zenodo. It is an earlier model. The sounds on this page: <a href="https://doi.org/10.5281/zenodo.25855448">DOI 10.5281/zenodo.25855448</a>',
+  "z2":'Archived on Zenodo. It is an earlier model. The sound on this page is a <a href="https://github.com/kajisho5/hljomr/blob/main/docs/disclosure/I-096/README.md">newer model chosen by ear (I-096)</a>',
   "h":"100 instruments,<br>no recordings",
   "hp":"HLJOMR is open source in Rust that calculates how instruments make sound. Your own device is working out everything you hear on this page.",
   "hb":"Play a sound",

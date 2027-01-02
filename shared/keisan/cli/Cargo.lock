@@ -15,11 +15,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "keisan-bow"
+version = "0.1.0"
+dependencies = [
+ "grand-engine",
+]
+
+[[package]]
 name = "keisan-engine"
 version = "0.1.0"
 dependencies = [
  "grand-engine",
+ "keisan-bow",
+ "keisan-pluck",
+ "keisan-strike",
  "koto-engine",
+]
+
+[[package]]
+name = "keisan-pluck"
+version = "0.1.0"
+dependencies = [
+ "grand-engine",
+]
+
+[[package]]
+name = "keisan-strike"
+version = "0.1.0"
+dependencies = [
+ "grand-engine",
 ]
 
 [[package]]

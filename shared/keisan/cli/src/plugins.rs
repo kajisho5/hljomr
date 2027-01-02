@@ -2,6 +2,7 @@
 use crate::Fail;
 use keisan_engine::{
     BANK,
+    live::Way,
     set::{Instrument, Sound},
 };
 use std::fs;
@@ -40,11 +41,7 @@ pub fn write(root: &Path, out: &Path, names: &[&str]) -> Result<usize, Fail> {
     for (folder, set) in &chosen {
         let here = out.join(folder);
         fs::create_dir_all(here.join("src"))?;
-        let extra = if let Sound::Cycle(_) = set.sound {
-            "vibrato"
-        } else {
-            "ring"
-        };
+        let extra = if set.held() { "vibrato" } else { "ring" };
         keep(&here.join("volund.toml"), &settings(folder, set))?;
         keep(&here.join("Cargo.toml"), &cargo(folder, root, &here)?)?;
         let src = here.join("src");
@@ -109,6 +106,11 @@ fn settings(folder: &str, set: &Instrument) -> String {
         Sound::Pluck(_) | Sound::Koto => "弦を弾いて",
         Sound::Strike(_) => "打って",
         Sound::Cycle(_) => "弓・息・ふいごで",
+        Sound::Live(recipe) => match recipe.way() {
+            Way::Pluck => "弦を弾いて",
+            Way::Bow => "弓で",
+            Way::Strike => "打って",
+        },
     };
     let (name, usual) = (set.name, 100.0 * set.usual());
     let short = name.strip_prefix("Keisan ").unwrap_or(name);
@@ -141,7 +143,7 @@ output = true
         (-100.0, 100.0),
         0.0,
     );
-    out += &if let Sound::Cycle(_) = set.sound {
+    out += &if set.held() {
         let help = "音の高さのゆれの深さ。0 でゆれなくなる。モジュレーションホイールでも足せる";
         knob("vibrato", "Vibrato", help, (0.0, 200.0), usual)
     } else {

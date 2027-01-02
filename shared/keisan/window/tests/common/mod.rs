@@ -1,6 +1,6 @@
 //! 試験と動画のための窓。つまみは、shared/keisan/cli/src/plugins.rs が書く volund.toml と同じにする
 use grand_engine::Grand;
-use keisan_engine::{BANK, Player, set::Sound};
+use keisan_engine::{BANK, Player};
 use keisan_window::{Fingers, open};
 use std::ffi::CString;
 use volund::glue::{Curve, ParamInfo, PluginInfo, Reading, ReadoutInfo, UiInfo, gauge};
@@ -29,8 +29,7 @@ pub fn names() -> Vec<&'static str> {
 }
 /// 弓や息のように、押さえている間だけ鳴る楽器か
 pub fn is_held(name: &str) -> bool {
-    BANK.iter()
-        .any(|(id, set)| *id == name && matches!(set.sound, Sound::Cycle(_)))
+    BANK.iter().any(|(id, set)| *id == name && set.held())
 }
 
 /// 楽器ごとに違う、4 つめのつまみ

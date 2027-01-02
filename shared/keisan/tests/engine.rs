@@ -1,5 +1,5 @@
 //! 全部の楽器に、同じ検査をかける
-use keisan_engine::{BANK, Player, set::Sound};
+use keisan_engine::{BANK, Player, live::Way, set::Sound};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -115,11 +115,7 @@ fn sampling_rate_keeps_the_level() {
     each(|i, name| {
         let level = |rate: f64| {
             let mut p = player(i, rate);
-            p.extra = if matches!(BANK[i].1.sound, Sound::Cycle(_)) {
-                0.0
-            } else {
-                1.0
-            };
+            p.extra = if BANK[i].1.held() { 0.0 } else { 1.0 };
             p.room = 0.0; // 部屋の響きは雑音から作るので、1 つの高さだけを比べると差が出る
             p.on(BANK[i].1.base, 0.7, 1.0, 0);
             let x = run(&mut p, (0.6 * rate) as usize, 32);
@@ -137,16 +133,19 @@ fn sampling_rate_keeps_the_level() {
 fn notes_are_in_tune() {
     each(|i, name| {
         let set = &BANK[i].1;
-        if matches!(set.sound, Sound::Strike(_)) || !set.open.keys.is_empty() {
+        let noisy = match set.sound {
+            Sound::Strike(_) => true,
+            Sound::Live(recipe) => {
+                recipe.way() == Way::Strike && !["handpan", "electric-piano"].contains(&name)
+            }
+            _ => false,
+        };
+        if noisy || !set.open.keys.is_empty() {
             return; // 音の高さがはっきりしない楽器と、いつも鳴る弦を持つ楽器は除く
         }
         for key in [set.base, set.base + 5] {
             let mut p = player(i, 48_000.0);
-            p.extra = if matches!(set.sound, Sound::Cycle(_)) {
-                0.0
-            } else {
-                1.0
-            };
+            p.extra = if set.held() { 0.0 } else { 1.0 };
             p.room = 0.0;
             p.on(key, 0.7, 1.0, 0);
             run(&mut p, 24_000, 32);
@@ -248,7 +247,7 @@ fn channels_hold_the_same_key_separately() {
             run(&mut p, 19_200, 32);
             peak(&run(&mut p, 9600, 32))
         };
-        if matches!(BANK[i].1.sound, Sound::Cycle(_)) {
+        if BANK[i].1.held() {
             assert!(
                 tail(false) < 0.2 * tail(true),
                 "{name}：ほかのチャンネルが押さえている鍵が離れた"
@@ -264,7 +263,7 @@ fn rms(x: &[[f32; 2]]) -> f64 {
 fn long_notes_keep_the_open_strings_ringing() {
     each(|i, name| {
         let set = &BANK[i].1;
-        if set.open.keys.is_empty() || !matches!(set.sound, Sound::Cycle(_)) {
+        if set.open.keys.is_empty() || !set.held() {
             return;
         }
         let mut p = player(i, 48_000.0);
@@ -335,7 +334,7 @@ fn reset_repeats_the_same_sound() {
 #[test]
 fn vibrato_can_be_added_to_every_sustained_instrument() {
     each(|i, name| {
-        if !matches!(BANK[i].1.sound, Sound::Cycle(_)) {
+        if !BANK[i].1.held() {
             return;
         }
         let play = |extra: f32| {
@@ -355,7 +354,7 @@ fn vibrato_can_be_added_to_every_sustained_instrument() {
 fn striking_again_damps_the_ringing_plate() {
     let i = BANK
         .iter()
-        .position(|(name, _)| *name == "crash-cymbal")
+        .position(|(name, _)| *name == "cymbals")
         .unwrap();
     let after = |again: bool| {
         let mut p = player(i, 48_000.0);
@@ -430,6 +429,9 @@ fn tail_covers_the_longest_ringing() {
         "violin",
         "hi-hat",
         "koto",
+        "oud",
+        "double-bass",
+        "handpan",
     ] {
         let i = BANK.iter().position(|(one, _)| *one == name).unwrap();
         for extra in [1.0, 2.0] {
@@ -465,4 +467,75 @@ fn a_koto_is_pressed_before_it_is_plucked() {
         run(&mut p, 2400, 32)
     };
     assert!(play(true) == play(false));
+}
+
+/// ピッチベンドは、鳴っている全部の音に掛かる
+#[test]
+fn bending_moves_every_sounding_note() {
+    each(|i, name| {
+        let set = &BANK[i].1;
+        let Sound::Live(recipe) = set.sound else {
+            return;
+        };
+        if recipe.way() == Way::Strike && !["handpan", "electric-piano"].contains(&name) {
+            return; // 音の高さがはっきりしない
+        }
+        let mut p = player(i, 48_000.0);
+        p.extra = if set.held() { 0.0 } else { 1.0 };
+        p.room = 0.0;
+        let keys = [set.base, set.base + 6]; // 7 つ上は、ギターの開放弦と重なる
+        for key in keys {
+            p.on(key, 0.7, 1.0, 0);
+            run(&mut p, 480, 32); // 弓は、ほぼ同時に押した音だけを和音にする
+        }
+        run(&mut p, 9600, 32);
+        p.bend = 2.0;
+        run(&mut p, 9600, 32);
+        let x = run(&mut p, 24_000, 32);
+        for key in keys {
+            let level = |bend: f64| {
+                let w = std::f64::consts::TAU / 48_000.0
+                    * 440.0
+                    * ((f64::from(key) - 69.0 + bend) / 12.0).exp2();
+                let (mut re, mut im) = (0.0, 0.0);
+                for (t, x) in x.iter().enumerate() {
+                    let window = 0.5 - 0.5 * (std::f64::consts::TAU * t as f64 / 24_000.0).cos();
+                    let v = f64::from(x[0]) * window;
+                    re += v * (w * t as f64).cos();
+                    im += v * (w * t as f64).sin();
+                }
+                20.0 * re.hypot(im).log10()
+            };
+            let (moved, stayed) = (level(2.0), level(0.0));
+            assert!(
+                moved > stayed + 10.0, // つられて鳴る開放弦は曲がらない
+                "{name} の {key}：曲げた高さ {moved:.1} dB、元の高さ {stayed:.1} dB"
+            );
+        }
+    });
+}
+
+/// 寸法から組み立てる楽器は、置いた範囲の全部の鍵で鳴り、鳴り終わると計算を休む
+#[test]
+fn built_instruments_sound_on_every_key_and_then_rest() {
+    each(|i, name| {
+        let set = &BANK[i].1;
+        if !matches!(set.sound, Sound::Live(_)) {
+            return;
+        }
+        let mut p = player(i, 48_000.0);
+        p.room = 0.0;
+        for key in set.keys.0..=set.keys.1 {
+            p.on(key, 0.8, 1.0, 0);
+            let loud = peak(&run(&mut p, 19_200, 32));
+            p.reset();
+            assert!(loud > 0.003, "{name} の {key} が鳴らない（{loud}）");
+        }
+        p.extra = 0.05;
+        p.on(set.base, 0.8, 1.0, 0);
+        run(&mut p, 9600, 32);
+        p.off(set.base, 0);
+        let rests = (0..60).any(|_| peak(&run(&mut p, 24_000, 32)) == 0.0);
+        assert!(rests, "{name}：鳴り終わっても計算を続ける");
+    });
 }

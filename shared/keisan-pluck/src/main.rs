@@ -1,12 +1,6 @@
 //! keisan-pluck 楽器 演奏データ 出力.wav [--room 0〜2] [--hands 0] / 楽器 scan 出力.f32 低い鍵 高い鍵 強さ / list
 //! 出力の最大値は 0.5 にそろえる
-mod body;
-mod engine;
-mod even;
-mod makes;
-mod string;
-#[cfg(test)]
-mod tests;
+use keisan_pluck::{engine, makes};
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     if a[1] == "list" {

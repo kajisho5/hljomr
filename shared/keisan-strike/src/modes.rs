@@ -24,25 +24,32 @@ const STEP: f64 = 0.05;
 impl Bessel {
     pub fn new(orders: usize, far: f64) -> Bessel {
         let n = (far / STEP) as usize + 3;
-        Bessel(
-            (0..orders)
-                .map(|m| {
-                    (0..n)
-                        .map(|i| {
-                            let x = i as f64 * STEP;
-                            let k = 24 + (x + m as f64) as usize;
-                            (0..k)
-                                .map(|j| {
-                                    let t = PI * (j as f64 + 0.5) / k as f64;
-                                    (m as f64 * t - x * t.sin()).cos()
-                                })
-                                .sum::<f64>()
-                                / k as f64
-                        })
-                        .collect()
-                })
-                .collect(),
-        )
+        let mut all = vec![vec![0.0; n]; orders];
+        all[0][0] = 1.0; // x = 0
+        for i in 1..n {
+            let x = i as f64 * STEP;
+            // 十分に高い次数を仮の値で始め、J(m−1) = 2m/x・J(m) − J(m+1) で下りる。最後に J0 + 2ΣJ(2k) = 1 で大きさを決める
+            let start = (orders as f64).max(x) as usize + 60;
+            let (mut high, mut now, mut sum) = (0.0f64, 1.0e-300f64, 0.0f64);
+            for m in (0..start).rev() {
+                let low = 2.0 * (m + 1) as f64 / x * now - high;
+                (high, now) = (now, low);
+                if now.abs() > 1.0e250 {
+                    (high, now, sum) = (high * 1.0e-250, now * 1.0e-250, sum * 1.0e-250);
+                    all[m.min(orders)..]
+                        .iter_mut()
+                        .for_each(|j| j[i] *= 1.0e-250);
+                }
+                if m < orders {
+                    all[m][i] = now;
+                }
+                if m % 2 == 0 {
+                    sum += if m == 0 { now } else { 2.0 * now };
+                }
+            }
+            all.iter_mut().for_each(|j| j[i] /= sum);
+        }
+        Bessel(all)
     }
     pub fn at(&self, m: usize, x: f64) -> f64 {
         let t = &self.0[m];
@@ -131,39 +138,50 @@ impl Shape {
             .map(|(i, u)| TAU * u * (i as f64 + 0.5) * self.step * self.step)
             .sum()
     }
-    /// 近くに置いたマイク（面からの高さ high、中心からのずれ off、向き turn）に届く圧力。加速度 1 あたり
-    pub fn heard(&self, high: f64, off: f64, turn: f64, b: &[f64]) -> f64 {
+    /// 近くに置いたマイク（面からの高さ high、中心からのずれ off）に届く圧力。加速度 1 あたり。向き turns ごとに返す
+    pub fn heard<const K: usize>(
+        &self,
+        high: f64,
+        off: f64,
+        turns: [f64; K],
+        b: &[f64],
+    ) -> [f64; K] {
         // 面の各点から届く波を足す。向きの繰り返しは cos(m φ) の対称を使って 1 周ぶん足す
         let (n, around) = (self.shape.len(), b.len());
+        let wave: Vec<f64> = (0..around)
+            .map(|j| (self.m as f64 * TAU * (j as f64 + 0.5) / around as f64).cos())
+            .collect();
         let (mut re, mut im) = (0.0, 0.0);
         for i in (0..n).step_by(3) {
             let r = (i as f64 + 1.5) * self.step;
             let u = self.shape[(i + 1).min(n - 1)] * r * 3.0 * self.step * TAU / around as f64;
-            for (j, cos) in b.iter().enumerate() {
+            for (wave, cos) in wave.iter().zip(b) {
                 let far = (high * high + r * r + off * off - 2.0 * r * off * cos).sqrt();
-                let a = (self.m as f64 * TAU * (j as f64 + 0.5) / around as f64).cos() * u / far;
+                let a = wave * u / far;
                 let (s, c) = (self.w / C * far).sin_cos();
                 re += a * c;
                 im += a * s;
             }
         }
         let sign = if re + im < 0.0 { -1.0 } else { 1.0 };
-        sign * AIR / TAU * (re * re + im * im).sqrt() * (self.m as f64 * turn).cos()
+        let size = sign * AIR / TAU * (re * re + im * im).sqrt();
+        turns.map(|turn| size * (self.m as f64 * turn).cos())
     }
 }
+/// 半径 1、張り 1 にそろえた膜の、揺れ方 1 つ。大きさと張りを変えても形は同じなので、全部の鍵で使い回す
+pub struct Form {
+    m: usize,
+    ring: usize, // 内側から何番目の輪か
+    x: f64,      // 揺れの速さの 2 乗（空気なし）
+    shape: Vec<f64>,
+    parts: Vec<(f64, f64)>, // 形を波の細かさ（κ）に分けたもの
+    step: f64,              // κ の刻み
+}
 impl Skin {
-    /// 張り tension N/m のときの揺れ方。m 周、n 輪まで。sides は空気に触れる面の数
-    pub fn shapes(
-        &self,
-        b: &Bessel,
-        tension: f64,
-        orders: usize,
-        rings: usize,
-        sides: f64,
-        top: f64,
-    ) -> Vec<Shape> {
+    /// m 周、n 輪までの形
+    pub fn forms(&self, b: &Bessel, orders: usize, rings: usize) -> Vec<Form> {
         const N: usize = 90;
-        let h = self.wide / N as f64;
+        let h = 1.0 / N as f64;
         let heavy = |i: usize| {
             let x = (i as f64 + 0.5) / N as f64;
             let soft = |x: f64| 1.0 / (1.0 + (x * 25.0).exp());
@@ -180,67 +198,97 @@ impl Skin {
                 .map(|i| {
                     let (inner, outer) = (i as f64 * h, (i as f64 + 1.0) * h);
                     let wall = if i == N - 1 { 2.0 * outer } else { outer };
-                    tension * ((inner + wall) / (h * h) + (m * m) as f64 / r(i)) / weight[i]
+                    ((inner + wall) / (h * h) + (m * m) as f64 / r(i)) / weight[i]
                 })
                 .collect();
             let e: Vec<f64> = (0..N - 1)
-                .map(|i| {
-                    -tension * (i as f64 + 1.0) * h / (h * h) / (weight[i] * weight[i + 1]).sqrt()
-                })
+                .map(|i| -(i as f64 + 1.0) * h / (h * h) / (weight[i] * weight[i + 1]).sqrt())
                 .collect();
             let turns = if m == 0 { TAU } else { PI };
             // 丸い揺れだけが空気を押しのける。当たった瞬間の高い音はここから出るので、細かい輪まで使う
             let rings = if m == 0 && orders > 2 { 28 } else { rings };
-            for (x, v) in eigen(&d, &e, rings) {
-                let mut u: Vec<f64> = v
+            for (ring, (x, v)) in eigen(&d, &e, rings).into_iter().enumerate() {
+                let shape: Vec<f64> = v
                     .iter()
                     .zip(&weight)
                     .map(|(v, w)| v / (w * h * turns).sqrt())
                     .collect();
-                // 曲げの硬さで、高い揺れほど少し上がる
-                let k2 = x * self.heavy / tension;
-                let w0 = (x * (1.0 + self.stiff * self.stiff * k2)).sqrt();
-                // 動かす空気の重さと、逃げる音：形を波の細かさ（κ）に分けて足す
-                let far = (2.5 * k2.sqrt() + 12.0 / self.wide).min(125.0 / self.wide);
-                let parts: Vec<(f64, f64)> = (0..120)
+                // 動かす空気の重さと、逃げる音のために、形を波の細かさ（κ）に分ける
+                let far = (2.5 * (x * self.heavy).sqrt() + 12.0).min(125.0);
+                let parts = (0..120)
                     .map(|j| {
                         let k = far * (j as f64 + 0.5) / 120.0;
-                        let y: f64 = (0..N).map(|i| u[i] * b.at(m, k * r(i)) * r(i) * h).sum();
+                        let y: f64 = (0..N)
+                            .map(|i| shape[i] * b.at(m, k * r(i)) * r(i) * h)
+                            .sum();
                         (k, y * y * turns)
                     })
                     .collect();
-                let dk = far / 120.0;
-                let (mut w, mut lost, mut extra) = (w0, 0.0, 0.0);
-                for _ in 0..12 {
-                    let q = w / C;
-                    (lost, extra) = (0.0, 0.0);
-                    for &(k, y) in &parts {
-                        // κ の刻みの中で、1/√ の特異点を積分しておく
-                        let (a, z) = (k - 0.5 * dk, k + 0.5 * dk);
-                        let inside = |k: f64| (q * q - k.min(q) * k.min(q)).sqrt();
-                        let outside = |k: f64| (k.max(q) * k.max(q) - q * q).sqrt();
-                        lost += y * (inside(a) - inside(z));
-                        extra += y * (outside(z) - outside(a));
-                    }
-                    let mass = 1.0 + sides * AIR * extra;
-                    w = 0.5 * w + 0.5 * w0 / mass.sqrt();
-                }
-                let mass = 1.0 + sides * AIR * extra;
-                if w > top * TAU {
-                    continue;
-                }
-                u.iter_mut().for_each(|u| *u /= mass.sqrt());
-                all.push(Shape {
+                let step = far / 120.0;
+                all.push(Form {
                     m,
-                    w,
-                    air: 0.5 * AIR * w * lost / mass,
-                    shape: u,
-                    step: h,
+                    ring,
+                    x,
+                    shape,
+                    parts,
+                    step,
                 });
             }
         }
+        all
+    }
+    /// 張り tension N/m のときの揺れ方。sides は空気に触れる面の数
+    pub fn shapes<'a>(
+        &self,
+        forms: impl IntoIterator<Item = &'a Form>,
+        tension: f64,
+        sides: f64,
+        top: f64,
+    ) -> Vec<Shape> {
+        let a = self.wide;
+        let mut all = Vec::new();
+        for form in forms {
+            // 曲げの硬さで、高い揺れほど少し上がる
+            let x = form.x * tension / (a * a);
+            let k2 = form.x * self.heavy / (a * a);
+            let w0 = (x * (1.0 + self.stiff * self.stiff * k2)).sqrt();
+            let dk = form.step / a;
+            let (mut w, mut lost, mut extra) = (w0, 0.0, 0.0);
+            for _ in 0..12 {
+                let q = w / C;
+                (lost, extra) = (0.0, 0.0);
+                for &(k, y) in &form.parts {
+                    let (k, y) = (k / a, y * a * a);
+                    // κ の刻みの中で、1/√ の特異点を積分しておく
+                    let (a, z) = (k - 0.5 * dk, k + 0.5 * dk);
+                    let inside = |k: f64| (q * q - k.min(q) * k.min(q)).sqrt();
+                    let outside = |k: f64| (k.max(q) * k.max(q) - q * q).sqrt();
+                    lost += y * (inside(a) - inside(z));
+                    extra += y * (outside(z) - outside(a));
+                }
+                let mass = 1.0 + sides * AIR * extra;
+                w = 0.5 * w + 0.5 * w0 / mass.sqrt();
+            }
+            let mass = 1.0 + sides * AIR * extra;
+            if w > top * TAU {
+                continue;
+            }
+            all.push(Shape {
+                m: form.m,
+                w,
+                air: 0.5 * AIR * w * lost / mass,
+                shape: form.shape.iter().map(|u| u / (a * mass.sqrt())).collect(),
+                step: a / form.shape.len() as f64,
+            });
+        }
         all.sort_by(|a, b| a.w.total_cmp(&b.w));
         all
+    }
+}
+impl Form {
+    /// 音の高さを決める、低い揺れか（orders 周未満、内側から 3 輪）
+    pub fn low(&self, orders: usize) -> bool {
+        self.m < orders && self.ring < 3
     }
 }
 
@@ -455,6 +503,18 @@ mod tests {
     fn textbook() {
         let b = Bessel::new(8, 80.0);
         assert!((b.at(0, 2.404_826)).abs() < 1.0e-3 && (b.at(1, 1.0) - 0.440_05).abs() < 1.0e-3);
+        // 積分の式 J = 1/π∫cos(mθ − x sin θ)dθ と比べる
+        let wide = Bessel::new(90, 200.0);
+        for m in [0, 1, 7, 40, 89] {
+            for i in [1, 2, 30, 900, 2400, 4000] {
+                let x = i as f64 * STEP;
+                let sum: f64 = (0..400)
+                    .map(|j| PI * (j as f64 + 0.5) / 400.0)
+                    .map(|t| (m as f64 * t - x * t.sin()).cos())
+                    .sum();
+                assert!((wide.0[m][i] - sum / 400.0).abs() < 1.0e-13, "{m} {x}");
+            }
+        }
         let skin = Skin {
             wide: 0.3,
             heavy: 0.25,
@@ -462,7 +522,7 @@ mod tests {
             edge: (0.9, 1.0),
             stiff: 0.0,
         };
-        let all = skin.shapes(&b, 3000.0, 4, 2, 0.0, 9.0e9);
+        let all = skin.shapes(&skin.forms(&b, 4, 2), 3000.0, 0.0, 9.0e9);
         let hz = (3000.0f64 / 0.25).sqrt() / 0.3 / TAU;
         for (m, n, j) in [
             (0, 0, 2.4048),
@@ -497,7 +557,7 @@ mod tests {
             edge: (0.9, 1.0),
             stiff: 0.0,
         };
-        let all = skin.shapes(&b, 4400.0, 6, 1, 2.0, 9.0e9);
+        let all = skin.shapes(&skin.forms(&b, 6, 1), 4400.0, 2.0, 9.0e9);
         let get = |m| all.iter().find(|s| s.m == m).unwrap();
         for m in 1..6 {
             println!(

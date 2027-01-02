@@ -1,26 +1,9 @@
-// 計算だけで鳴る Floor Tom。値は設計値で、実機の測定値ではない
+// 計算だけで鳴る Floor Tom。寸法と計算は shared/keisan-strike にある。ここには音量と、鳴らせる範囲だけを置く
 Instrument {
     name: "Keisan Floor Tom",
     base: 43,
     keys: (33, 55),
-    trim: -8.4,
-    ..strike(
-        Strike {
-            shape: Shape::Skin {
-                spot: 0.25,
-                load: 0.7,
-                air: &[(1.45, 0.5, 1.1)],
-            },
-            fade: [9.0, 24.0, 8.0],
-            touch: (2.0, 0.9),
-            glide: 1.6,
-            knock: Knock {
-                gain: 0.52,
-                hz: 1800.0,
-                ms: 6.0,
-            },
-            ..SKIN
-        },
-        STAND,
-    )
+    trim: 3.3,
+    hall: 1.67,
+    ..live(&strikes::FLOOR_TOM)
 }

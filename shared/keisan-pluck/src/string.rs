@@ -12,6 +12,8 @@ pub const FAINT: f32 = 1.0e-22;
 #[derive(Clone, Default)]
 struct Group {
     turn: [Lane; 2],
+    base: [Lane; 2], // 余韻の長さを変える前の turn
+    loss: Lane,      // 1 サンプルの減り方
     angle: Lane,
     now: [Lane; 2],
     pluck: Lane,
@@ -43,7 +45,8 @@ pub struct Line {
     pub alive: bool,
     wall: f32,
     pub gap: f32,
-    hard: f32, // さわりの面の硬さ N/m
+    hard: f32,        // さわりの面の硬さ N/m
+    pub slowest: f64, // いちばん長く残る倍音の減り方 1/s
 }
 fn air(hz: f64, thick: f64, rho: f64) -> f64 {
     let m = thick / 4.0 * (TAU * hz / 1.5e-5).sqrt();
@@ -60,6 +63,7 @@ impl Line {
             .take_while(|r| r.1 < (0.42 * rate).min(15_000.0))
             .collect();
         let mut ease = 0.0; // さわりの力 1 N が、次のサンプルまでにさわりの位置を動かす量
+        let mut slowest = f64::MAX;
         let groups = rows
             .chunks(LANES)
             .map(|chunk| {
@@ -78,6 +82,8 @@ impl Line {
                     let fade = (-loss / rate).exp();
                     g.turn[0][i] = ((w / rate).cos() * fade) as f32;
                     g.turn[1][i] = ((w / rate).sin() * fade) as f32;
+                    g.loss[i] = (loss / rate) as f32;
+                    slowest = slowest.min(loss);
                     g.angle[i] = (w / rate) as f32;
                     let wide = PI * k * s.width / (2.0 * s.length);
                     let at = |x: f64| (PI * k * x / s.length).sin();
@@ -90,11 +96,13 @@ impl Line {
                     g.back[i] = (unit * at(s.touch)) as f32;
                     ease += unit * at(s.touch).powi(2) * (w / rate).sin();
                 }
+                g.base = g.turn;
                 g
             })
             .collect();
         Line {
             groups,
+            slowest,
             alive: false,
             wall: 0.0,
             gap: s.gap,
@@ -108,6 +116,13 @@ impl Line {
             g.still = true;
         }
         (self.alive, self.wall) = (false, 0.0);
+    }
+    /// 余韻の長さを変える。more は減り方に足す割合（0 で元のまま、1 で 2 倍速く減る）
+    pub fn ring(&mut self, more: f32) {
+        for g in &mut self.groups {
+            let fade = each(|i| (-g.loss[i] * more).exp());
+            g.turn = [0, 1].map(|c| each(|i| g.base[c][i] * fade[i]));
+        }
     }
     pub fn wake(&mut self) {
         self.groups.iter_mut().for_each(|g| g.still = false);

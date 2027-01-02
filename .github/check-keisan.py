@@ -54,6 +54,9 @@ def key(name):
     about = ["shared/keisan", "instruments/piano/private-core", "instruments/piano/keisan-grand/engine", "docs/disclosure/I-079/builds.csv",
              "docs/disclosure/I-077/instruments.csv", "docs/disclosure/I-083/builds.csv", ".github/check-keisan.py", ".github/workflows/keisan-plugins.yml",
              "instruments/koto/keisan-koto/engine", "instruments/piano/keisan-grand" if name == "piano" else f"instruments/{name}/keisan.rs"]
+    setting = ROOT / f"instruments/{name}/keisan.rs"
+    if name != "piano" and "..live(" in setting.read_text(encoding="utf-8"):  # 寸法から組み立てる楽器
+        about += [f"shared/keisan-{kind}" for kind in ("pluck", "bow", "strike")] + ["docs/disclosure/I-096/builds.csv"]
     files = run("git", "ls-files", "-s", "--", *about)
     return hashlib.sha256(json.dumps([name, platform.system(), platform.machine(), files]).encode()).hexdigest()
 
@@ -128,8 +131,8 @@ def make(name, bench, published):
 
 
 def heard():
-    """公開済みの音の大きさ。I-083 で音を入れ替えた箏は、そちらの値を使う"""
-    return table("docs/disclosure/I-079/builds.csv") | table("docs/disclosure/I-083/builds.csv")
+    """公開済みの音の大きさ。I-083 で音を入れ替えた箏と、I-096 で入れ替えた14種類は、そちらの値を使う"""
+    return table("docs/disclosure/I-079/builds.csv") | table("docs/disclosure/I-083/builds.csv") | table("docs/disclosure/I-096/builds.csv")
 
 
 def build(part, out):

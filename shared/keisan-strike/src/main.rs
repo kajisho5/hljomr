@@ -1,13 +1,7 @@
 //! keisan-strike 楽器 演奏データ 出力.wav [--room 0〜2] / 楽器 show 鍵 / 楽器 levels / 楽器 force 鍵 強さ / 楽器 scan 出力.f32 [--flat] / list
 //! scan は、全部の鍵を 3 つの強さで 1 秒ずつ、部屋の響きなしで書く。--flat は音量の直しなし
 //! 出力の最大値は 0.5 にそろえる
-mod build;
-mod engine;
-mod levels;
-mod makes;
-mod modes;
-#[cfg(test)]
-mod tests;
+use keisan_strike::{engine, makes};
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
