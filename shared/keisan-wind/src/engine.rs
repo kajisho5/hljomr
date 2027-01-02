@@ -362,14 +362,16 @@ impl Voice {
         self.loud = None;
     }
     /// 息の入り方と止まり方を、舌の使い方で決める
-    fn breathe(&mut self, m: &Make, touch: Touch) {
+    fn breathe(&mut self, m: &Make, t: &Tube, touch: Touch) {
         // オルガンの風は送風機が一定に保つので、弾く強さでは変わらない
         let e = if m.machine() { 0.5 } else { self.force };
+        // 舌を放しても、息は管の空気の 1 周期より速くは戻さない。低い音では、速すぎると別の高さに落ち着いてしまう
+        let period = 1000.0 / t.hz;
         let quick = match touch {
             _ if !m.tongued() => mix(m.start, e),
             Touch::Breath => mix(m.start, e),
-            Touch::Soft => 8.0,
-            Touch::Hard => 3.0,
+            Touch::Soft => period.max(8.0),
+            Touch::Hard => period.max(3.0),
         };
         let cut = m.tongued() && touch == Touch::Hard;
         (self.up, self.stop) = (quick, if cut { TONGUE } else { m.stop });
@@ -954,7 +956,7 @@ impl Player {
                 .unwrap();
             self.tail += v.last();
             v.start(i, force);
-            v.breathe(&self.m, self.touch);
+            v.breathe(&self.m, &self.tubes[i], self.touch);
             (v.rank, v.by, v.off, v.part) = (r, key, rank.1, rank.2);
         }
     }
@@ -982,7 +984,7 @@ impl Player {
             self.lead = 1 - self.lead;
             let v = next;
             (v.key, v.force, v.mix, v.fix, v.run, v.heard) = (i, force, 0.0, 0.0, 0.0, 0.0);
-            v.breathe(&self.m, self.touch);
+            v.breathe(&self.m, &self.tubes[i], self.touch);
             v.fade = 0.0;
             v.air.turn_to(&self.tubes[i]);
             // 歌口の寸法は鍵ごとに違う。寸法が替わった分を、流れの急な変化として数えない
@@ -1001,7 +1003,7 @@ impl Player {
         let v = &mut self.voices[self.lead];
         self.tail += v.last();
         v.start(i, force);
-        v.breathe(&self.m, self.touch);
+        v.breathe(&self.m, &self.tubes[i], self.touch);
         if rest > 0.0 {
             let contact = match self.touch {
                 Touch::Hard => 0.025,
@@ -1195,7 +1197,7 @@ fn try_note(m: &Make, t: &Tube, rate: f32, force: f32, dice: u32, touch: Touch) 
     };
     let mut v = Voice::new(t.w.len(), dice, rate);
     v.start(0, force);
-    v.breathe(m, touch);
+    v.breathe(m, t, touch);
     // 低い音ほど長く聞く。短いと、すぐ下の共鳴の音と見分けられない
     let (from, half) = (
         (rate * 0.16) as usize,
