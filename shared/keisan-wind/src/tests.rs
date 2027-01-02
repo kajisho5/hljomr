@@ -377,3 +377,29 @@ fn held_notes_repeat() {
     let (count, bad) = all.into_inner().unwrap();
     assert!(bad.len() * 50 <= count, "{} / {count} {bad:?}", bad.len());
 }
+/// 音域を切り替える穴が抜け落ちると、いちばん高い鍵が低い音に落ちる。息の雑音しだいで決まる鍵は、ときどき裏返る
+#[test]
+fn reeds_speak_whatever_the_noise() {
+    let cases = [
+        ("alto-saxophone", 62, 64), // 雑音で裏返っていた
+        ("alto-saxophone", 79, 80), // ここから下は、穴が抜け落ちていた
+        ("tenor-saxophone", 74, 75),
+        ("soprano-saxophone", 85, 87),
+        ("bassoon", 72, 74),
+        ("oboe-damore", 85, 88),
+    ];
+    std::thread::scope(|s| {
+        for (name, low, high) in cases {
+            s.spawn(move || {
+                let m = ALL.iter().find(|m| m.name == name).unwrap();
+                for (key, right, all) in Player::new(*m, 48_000.0).hear(6, (low, high)) {
+                    assert!(
+                        right + 2 >= all.len(),
+                        "{name} {key}: {right}/{}",
+                        all.len()
+                    );
+                }
+            });
+        }
+    });
+}
