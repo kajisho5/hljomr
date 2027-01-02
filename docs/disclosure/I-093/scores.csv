@@ -1,0 +1,42 @@
+instrument,classifier_label,old,new,new_rank,cpu_percent
+clarinet,Clarinet,0.412,0.477,1,4
+eb-clarinet,Clarinet,0.409,0.027,4,4
+bass-clarinet,Clarinet,0.258,0.160,1,6
+contrabass-clarinet,Clarinet,0.009,0.001,23,5
+soprano-saxophone,Saxophone,0.192,0.037,4,6
+alto-saxophone,Saxophone,0.543,0.360,2,5
+tenor-saxophone,Saxophone,0.562,0.780,1,4
+baritone-saxophone,Saxophone,0.368,0.104,3,5
+oboe,"Clarinet / Wind instrument, woodwind instrument",0.339,0.567,1,5
+oboe-damore,"Clarinet / Wind instrument, woodwind instrument",0.473,0.032,2,9
+english-horn,"Clarinet / Wind instrument, woodwind instrument",0.430,0.547,1,4
+bassoon,"Wind instrument, woodwind instrument / Clarinet",0.097,0.196,2,5
+contrabassoon,"Wind instrument, woodwind instrument / Clarinet",0.004,0.000,28,3
+hichiriki,"Bagpipes / Wind instrument, woodwind instrument",0.230,0.200,3,3
+flute,Flute,0.857,0.894,1,4
+piccolo,Flute,0.430,0.881,1,4
+alto-flute,Flute,0.712,0.718,1,6
+bass-flute,Flute,0.187,0.775,1,4
+recorder,Flute,0.209,0.755,1,4
+shakuhachi,Flute,0.836,0.921,1,4
+shinobue,Flute,0.810,0.932,1,4
+pipe-organ,Organ,0.771,0.042,2,25
+trumpet,Trumpet,0.351,0.703,1,3
+cornet,Trumpet,0.613,0.645,1,5
+flugelhorn,Trumpet,0.204,0.188,2,5
+piccolo-trumpet,Trumpet,0.095,0.280,3,5
+alto-trombone,Trombone,0.084,0.385,2,5
+trombone,Trombone,0.175,0.545,1,3
+bass-trombone,Trombone,0.329,0.495,1,7
+horn,French horn,0.567,0.447,1,4
+wagner-tuba,French horn,0.419,0.477,1,5
+baritone-horn,Trombone / French horn,0.362,0.642,1,5
+euphonium,Trombone / French horn,0.401,0.248,1,6
+tuba,Brass instrument / Trombone,0.369,0.466,1,6
+sousaphone,Brass instrument / Trombone,0.205,0.431,1,4
+accordion,Accordion,0.025,0.004,12,9
+bandoneon,Accordion,0.656,0.316,1,7
+harmonica,Harmonica,0.015,0.003,11,5
+melodica,Accordion / Harmonica,0.802,0.136,2,6
+reed-organ,Organ / Accordion,0.197,0.315,1,8
+sho,Organ / Accordion,0.626,0.156,2,4

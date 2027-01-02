@@ -16,8 +16,8 @@ hljomr play koto koto.wav --notes "62 67 69"
 
 - The settings of 99 instruments, the piano and the table of DOIs are compiled into the command. `list` and `play` therefore need no copy of the repository, no recording and no network after the installation.
 - `play` turns notes or a score into events, sorts them by time, and runs the model in blocks of 32 samples at 48 kHz. An event falls on its own sample. The output is a WAV file with two channels of 32-bit floating point numbers.
-- `source` prints links to the files behind a sound, at the commit the command was built from, and the citation.
-- `plugins` writes one plugin project per instrument for the checkout around the current folder, then `HLJOMR_HOME`, then a clone in `~/.cache/hljomr`. An installed command may hold older settings than that checkout. It therefore builds the command of the checkout and lets it write the projects.
+- `source` prints links to the files behind a sound, at the commit the command was built from, and the citation. If the `git` command is missing during the build, the commit is read from the `.git` folder.
+- `plugins` writes one plugin project per instrument for the checkout around the current folder, then `HLJOMR_HOME`, then a clone in `~/.cache/hljomr`. An installed command may hold older settings than that checkout. It therefore builds the command of the checkout and lets it write the projects. The clone is brought up to date on each run. Without a network the existing clone is used, with a message. `HLJOMR_HOME` may be a relative path.
 - Paths in the plugin projects are relative and use `/` on every system. A file is written only when its content changes, so a repeated run does not start a new build.
 
 | Before | Now |

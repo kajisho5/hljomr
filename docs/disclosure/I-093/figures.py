@@ -98,7 +98,7 @@ def harmonics(say):
         axes.set_title(say(*NAMES[name]) + say(f", key {key}", f"、鍵{key}"), loc="left", fontsize=14)
         axes.set(xticks=range(1, 13), ylim=(-60, 2))
         clean(axes, "y")
-    grid[0, 1].legend(frameon=False, ncol=3, loc="lower right", bbox_to_anchor=(1.0, 1.0))
+    grid[0, 1].legend(frameon=False, ncol=3, loc="lower right", bbox_to_anchor=(1.0, 1.1))
     grid[1, 0].set_ylabel(say("Level against the strongest partial (dB)", "いちばん強い倍音に対する大きさ（dB）"))
     for axes in grid[2]:
         axes.set_xlabel(say("Partial", "倍音の番号"))

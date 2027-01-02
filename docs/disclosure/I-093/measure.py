@@ -63,6 +63,19 @@ def partials(x, hz):
     return 20 * np.log10(np.array(out) / max(out) + 1e-6)
 
 
+def below(x, hz):
+    """Strongest partial of a tone an octave or a twelfth lower that the key's own partials do not explain, in dB against the strongest partial."""
+    size = 1 << 17
+    part = x[int(.4 * RATE):]
+    spectrum = np.abs(np.fft.rfft(part * np.hanning(len(part)), size))
+
+    def peak(n):
+        low, high = (int(n * hz * 2 ** (c / 1200) * size / RATE) for c in (-70, 70))
+        return spectrum[low:high + 2].max() if high < size / 2 - 2 else 0
+    own = max(peak(n) for n in range(1, 13))
+    return 20 * np.log10(max(peak(n) for n in (1 / 2, 3 / 2, 5 / 2, 1 / 3, 2 / 3, 4 / 3, 5 / 3)) / own + 1e-6)
+
+
 def level(x):
     return 10 * np.log10((x[int(.4 * RATE):] ** 2).mean() + 1e-20)
 
@@ -80,13 +93,18 @@ def one(row, folder):
         hz = 440 * 2 ** ((low + i - 69) / 12)
         for j, f in enumerate(FORCES):
             p = partials(x[i, j], hz)
-            keys.append(dict(instrument=name, key=low + i, force=f, cents=pitch(x[i, j], hz), level_db=f"{level(x[i, j]):.2f}",
+            keys.append(dict(instrument=name, key=low + i, force=f, cents=pitch(x[i, j], hz), below_db=f"{below(x[i, j], hz):.0f}",
+                             level_db=f"{level(x[i, j]):.2f}",
                              spectral_centre_hz=f"{centre(x[i, j]):.0f}", **{f"partial_{n + 1}_db": f"{v:.0f}" for n, v in enumerate(p)}))
     off = np.array([abs(k["cents"]) for k in keys])
+    # A higher resonance: only every second or every third partial is there. A lower one: partials between those of the key
+    part = np.array([[float(k[f"partial_{n}_db"]) for n in range(1, 13)] for k in keys])
+    gone = np.min([np.delete(part, slice(n - 1, None, n), axis=1).max(axis=1) for n in (2, 3)], axis=0) < -25
+    wrong = (off > 100) | gone | (np.array([float(k["below_db"]) for k in keys]) > -25)
     size = np.array([float(k["level_db"]) for k in keys]).reshape(-1, 3)
     bright = np.array([float(k["spectral_centre_hz"]) for k in keys]).reshape(-1, 3)
-    return keys, dict(instrument=name, low_key=low, high_key=high, notes=len(keys), within_20_cents=int((off <= 20).sum()),
-                      on_another_resonance=int((off > 100).sum()), soft_to_loud_db=f"{(size[:, 2] - size[:, 0]).mean():.1f}",
+    return keys, dict(instrument=name, low_key=low, high_key=high, notes=len(keys), within_20_cents=int(((off <= 20) & ~wrong).sum()),
+                      on_another_resonance=int(wrong.sum()), soft_to_loud_db=f"{(size[:, 2] - size[:, 0]).mean():.1f}",
                       largest_step_db=f"{np.abs(np.diff(size[:, 1])).max():.1f}",
                       **{f"spectral_centre_{s}_hz": f"{np.exp(np.log(bright[:, j]).mean()):.0f}" for j, s in enumerate(("soft", "medium", "loud"))})
 
