@@ -72,16 +72,12 @@ function wake(){if(!all.length)return;if(!loud){loud=true;silent?.(['rest']);for
 const send=m=>{wake();making?.then(()=>tell(m),()=>{})};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&loud)start()});
 
-// ---- 自動で弾く。その楽器の音域に収まる、短い音の並び
-function line(o){const fit=k=>{while(k>o.hi)k-=12;while(k<o.lo)k+=12;return Math.min(o.hi,Math.max(o.lo,k))},g=o.group,b=o.base,out=[],put=(t,k,l,f)=>out.push([t,fit(k),f],[t+l,fit(k),0]);
- if(g.startsWith('Drums')||g.startsWith('Cymbals')||o.id=='taiko'||o.id=='kotsuzumi'){[[0,0,.95],[.5,0,.45],[.75,3,.6],[1,7,.8],[1.5,0,.5],[1.75,5,.65],[2,0,1],[2.5,3,.55],[2.75,3,.4],[3,7,.8],[3.25,5,.6],[3.5,3,.7],[4,0,1]].forEach(([t,k,f])=>put(t*.62,b+k,.2,f));return[out,4.6]}
- if(held_(o)){let t=0;for(const[k,l,f]of[[0,1,.6],[2,.5,.55],[4,.5,.65],[7,1.5,.8],[5,.5,.6],[4,1,.6],[2,1,.55],[0,2,.7]]){put(t*.5,b+k,l*.5-.03,f);t+=l}return[out,4.8]}
- [[0,-12,.7],[0,0,.6],[.5,7,.5],[1,12,.6],[1.5,16,.65],[2,-15,.7],[2,4,.55],[2.5,9,.5],[3,12,.6],[3.5,16,.6],[4,-7,.7],[4,5,.55],[4.5,9,.5],[5,12,.6],[5.5,17,.7],[6,-5,.75],[6,7,.55],[6.5,11,.5],[7,14,.6],[7.5,19,.75],[8,-12,.8],[8.04,0,.6],[8.08,7,.6],[8.12,16,.7],[8.16,24,.7]].forEach(([t,k,f])=>put(t*.44,b+k,t>=8?2.2:.7,f));return[out,6.4]}
+// ---- 自動で弾く。曲は tunes.js に、楽器ごとに書いてある
 const auto=()=>{every('.auto',b=>b.textContent=playing?SAY.stop:SAY.auto);every('[data-play]',b=>{b.textContent=playing&&b.dataset.play==all[at]?.id?SAY.stop:b.dataset.said??=b.textContent})};
-function play(){if(!all.length)return;if(playing){playing=false;send(['hush'])}else{const[a,b]=line(all[at]);playing=true;send(['phrase',a,b])}auto()}
+function play(){if(!all.length)return;if(playing){playing=false;send(['hush'])}else{const[a,b]=tunes(all[at].id);playing=true;send(['phrase',a,b])}auto()}
 // まだ音を出していない間は、同じ計算を無音で動かして、図だけを見せる
 let shown=-1,showing=0;function demo(){if(loud||calm.matches||!all.length||!faces.some(f=>f.seen)&&!['name','string','air','skin','plate'].includes(Sand?.now)){silent?.(['rest']);showing=0;return}
- const o=all[at];if(showing>performance.now()&&shown==at)return;silent??=thread(48000,m=>{if(!loud)got(m,48000)});if(shown!=at){silent(['pick',o.n]);shown=at}const[a,b]=line(o);showing=performance.now()+(b+.4)*1e3;silent(['phrase',a.map(([t,k,f])=>[t+.4,k,f]),b+.4])}
+ const o=all[at];if(showing>performance.now()&&shown==at)return;silent??=thread(48000,m=>{if(!loud)got(m,48000)});if(shown!=at){silent(['pick',o.n]);shown=at}const[a,b]=tunes(o.id);showing=performance.now()+(b+.4)*1e3;silent(['phrase',a.map(([t,k,f])=>[t+.4,k,f]),b+.4])}
 
 // ---- 鍵盤
 let low=48,many=10,shift=0;const lit=new Set(),mine=new Set(),held=new Map(),keys=new Map();

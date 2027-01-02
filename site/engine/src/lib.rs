@@ -96,6 +96,20 @@ pub extern "C" fn a_note(key: u8, force: f32) {
         }
     }
 }
+/// 音程を曲げる量（半音）
+#[unsafe(no_mangle)]
+pub extern "C" fn a_bend(half: f32) {
+    if let Some((Engine::Player(player), ..)) = unsafe { &mut PLAY } {
+        player.bend = half;
+    }
+}
+/// ピアノのペダル。0 で上げ、1 で踏みきる
+#[unsafe(no_mangle)]
+pub extern "C" fn a_pedal(depth: f32) {
+    if let Some((Engine::Grand(grand), ..)) = unsafe { &mut PLAY } {
+        grand.pedal(depth);
+    }
+}
 /// n は 32 の倍数
 #[unsafe(no_mangle)]
 pub extern "C" fn a_run(n: usize) {

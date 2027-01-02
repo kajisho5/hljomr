@@ -65,7 +65,7 @@ ${LANGS.map(o=>`<link rel="alternate" hreflang="${o.lang}" href="${SITE}${o.at}"
   write(l.at+'index.html',s);
 }
 const voice=read('site/page/voice.js');
-for(const f of['style.css','page.js','voice.js','geist-license.txt'])write(f,read('site/page/'+f));
+for(const f of['style.css','page.js','tunes.js','voice.js','geist-license.txt'])write(f,read('site/page/'+f));
 {const s=read('site/page/sand.js'),n=s.split('{kb}').length-1;if(n!=1)throw Error('sand.js の {kb} が 1 か所ではない');write('sand.js',s.replace('{kb}',kb))}
 write('geist.woff2',fs.readFileSync(path.join(here,'page/geist.woff2')));
 for(const f of['worklet.js','worker.js'])write(f,voice+read('site/page/'+f));
