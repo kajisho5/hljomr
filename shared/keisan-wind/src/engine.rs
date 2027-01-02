@@ -363,16 +363,7 @@ impl Voice {
     }
     /// 息の入り方と止まり方を、舌の使い方で決める
     fn breathe(&mut self, m: &Make, t: &Tube, touch: Touch) {
-        // オルガンの風は送風機が一定に保つので、弾く強さでは変わらない
-        let e = if m.machine() { 0.5 } else { self.force };
-        // 舌を放しても、息は管の空気の 1 周期より速くは戻さない。低い音では、速すぎると別の高さに落ち着いてしまう
-        let period = 1000.0 / t.hz;
-        let quick = match touch {
-            _ if !m.tongued() => mix(m.start, e),
-            Touch::Breath => mix(m.start, e),
-            Touch::Soft => period.max(8.0),
-            Touch::Hard => period.max(3.0),
-        };
+        let quick = rise(m, t, self.force, touch);
         let cut = m.tongued() && touch == Touch::Hard;
         (self.up, self.stop) = (quick, if cut { TONGUE } else { m.stop });
     }
@@ -448,6 +439,20 @@ pub struct Player {
 }
 fn mix(p: (f32, f32), x: f32) -> f32 {
     p.0 + (p.1 - p.0) * x
+}
+
+/// 息が届くまでの時間 ms
+fn rise(m: &Make, t: &Tube, force: f32, touch: Touch) -> f32 {
+    // オルガンの風は送風機が一定に保つので、弾く強さでは変わらない
+    let slow = mix(m.start, if m.machine() { 0.5 } else { force });
+    // 舌を放しても、息は管の空気の 1 周期より速くは戻さない。低い音では、速すぎると別の高さに落ち着いてしまう
+    let period = 1000.0 / t.hz;
+    match touch {
+        _ if !m.tongued() => slow,
+        Touch::Breath => slow,
+        Touch::Soft => period.max(8.0).min(slow),
+        Touch::Hard => period.max(3.0).min(slow),
+    }
 }
 
 /// 鍵 1 つの管の切れ。long は、入口から最初に開いた穴までの長さ
@@ -807,6 +812,11 @@ impl Player {
     }
     /// 鍵ごとの大きさの倍率
     #[cfg(test)]
+    pub fn rise(&self, key: u8, force: f32, touch: Touch) -> f32 {
+        let t = &self.tubes[usize::from(key - self.low)];
+        rise(&self.m, t, force, touch)
+    }
+    #[cfg(test)]
     pub fn levels(&self) -> Vec<f32> {
         self.tubes.iter().map(|t| t.skill.level).collect()
     }
@@ -929,7 +939,7 @@ impl Player {
             self.held.push((key, force));
         }
         if !self.m.many {
-            self.slur(key, force);
+            self.slur(key, force, self.touch);
             return;
         }
         for (r, rank) in self.m.ranks.iter().enumerate() {
@@ -961,7 +971,7 @@ impl Player {
         }
     }
     /// 1 本で 1 音の楽器の音を、key に移す
-    fn slur(&mut self, key: u8, force: f32) {
+    fn slur(&mut self, key: u8, force: f32, touch: Touch) {
         let i = usize::from(key - self.low);
         let (a, b) = self.voices.split_at_mut(1);
         let (v, next) = if self.lead == 0 {
@@ -969,11 +979,19 @@ impl Player {
         } else {
             (&mut b[0], &mut a[0])
         };
+        // 舌がまだ当たっていて鳴り始めていない音は、残りの時間をそのままにして、次の音に替える
+        if v.on && v.age < 0.0 {
+            let left = v.age;
+            v.start(i, force);
+            v.breathe(&self.m, &self.tubes[i], touch);
+            v.age = left;
+            return;
+        }
         // 音域を切り替えると、前の共鳴が残って鳴り続けることがある。前の音を止めながら吹き直す。唇は、そのままで移れる
         let lips = matches!(self.m.mouth, Mouth::Lip { .. });
         let same = lips || self.m.part(v.key as u8 + self.low).1 == self.m.part(key).1;
         // 舌で切るときは、前の音を舌で止め、次の管を初めから鳴らす。管の空気の計算は足し算なので、前の響きはそのまま重ねられる
-        let tongue = self.touch != Touch::Breath && self.m.tongued();
+        let tongue = touch != Touch::Breath && self.m.tongued();
         if v.held && v.on && same && !tongue {
             // 次の管が、前の管の空気と口の動きを引き継ぐ。出る音は、前の管から次の管へ数ミリ秒で入れ替える
             self.tail += next.last();
@@ -984,7 +1002,7 @@ impl Player {
             self.lead = 1 - self.lead;
             let v = next;
             (v.key, v.force, v.mix, v.fix, v.run, v.heard) = (i, force, 0.0, 0.0, 0.0, 0.0);
-            v.breathe(&self.m, &self.tubes[i], self.touch);
+            v.breathe(&self.m, &self.tubes[i], touch);
             v.fade = 0.0;
             v.air.turn_to(&self.tubes[i]);
             // 歌口の寸法は鍵ごとに違う。寸法が替わった分を、流れの急な変化として数えない
@@ -1003,9 +1021,9 @@ impl Player {
         let v = &mut self.voices[self.lead];
         self.tail += v.last();
         v.start(i, force);
-        v.breathe(&self.m, &self.tubes[i], self.touch);
+        v.breathe(&self.m, &self.tubes[i], touch);
         if rest > 0.0 {
-            let contact = match self.touch {
+            let contact = match touch {
                 Touch::Hard => 0.025,
                 _ => 0.012,
             };
@@ -1045,7 +1063,8 @@ impl Player {
             }
         } else if let Some(&(k, f)) = self.held.last() {
             if self.voices[self.lead].key != usize::from(k - self.low) {
-                self.slur(k, f);
+                // 押したままの鍵に戻るだけなので、舌は使わない
+                self.slur(k, f, Touch::Breath);
             }
         } else {
             self.voices[self.lead].held = false;

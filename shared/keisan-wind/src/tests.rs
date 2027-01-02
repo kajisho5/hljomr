@@ -483,3 +483,58 @@ fn the_tongue_separates_repeated_notes() {
         "{all:?}"
     );
 }
+/// 続けて吹いた 2 つの音の間で、大きさがいちばん下がった所 dB。鳴らす前の 0.2 秒と比べる
+fn gap(p: &mut Player, move_on: impl Fn(&mut Player)) -> f32 {
+    let before = size(&sound(p, 0.5, 48_000.0, &[32])[14_400..]);
+    move_on(p);
+    let x = sound(p, 0.2, 48_000.0, &[32]);
+    let low = x.chunks(240).map(size).fold(f32::MAX, f32::min);
+    20.0 * (low / before).log10()
+}
+/// 舌が当たっている間に次の音が来ても、切れ目は消えない。直す前は消えた
+#[test]
+fn a_note_during_the_contact_keeps_the_gap() {
+    let m = ALL.iter().find(|m| m.name == "trumpet").unwrap();
+    for wait in [0, 480] {
+        let mut p = Player::new(*m, 48_000.0);
+        (p.room, p.touch) = (0.0, Touch::Hard);
+        p.on(67, 0.7);
+        let low = gap(&mut p, |p| {
+            p.on(69, 0.7);
+            if wait > 0 {
+                sound(p, wait as f64 / 48_000.0, 48_000.0, &[32]);
+            }
+            p.on(72, 0.7);
+        });
+        assert!(low < -12.0, "{wait} {low}");
+    }
+}
+/// 押したままの鍵に戻るときは、舌で切り直さない。直す前は切り直した
+#[test]
+fn letting_go_of_a_key_is_not_a_stroke_of_the_tongue() {
+    let m = ALL.iter().find(|m| m.name == "trumpet").unwrap();
+    let mut p = Player::new(*m, 48_000.0);
+    (p.room, p.touch) = (0.0, Touch::Hard);
+    p.on(67, 0.7);
+    sound(&mut p, 0.5, 48_000.0, &[32]);
+    p.on(69, 0.7);
+    let low = gap(&mut p, |p| p.off(69));
+    assert!(low > -6.0, "{low}");
+}
+/// 舌で始めた音の息は、息だけで始めた音より遅く届くことはない。直す前は、低く強い音で遅かった
+#[test]
+fn the_tongue_is_never_slower_than_breath() {
+    each(|m| {
+        let p = Player::new(m, 48_000.0);
+        for key in p.keys() {
+            for force in [0.05, 0.5, 0.95] {
+                let all = [Touch::Breath, Touch::Soft, Touch::Hard].map(|t| p.rise(key, force, t));
+                assert!(
+                    all[1] <= all[0] && all[2] <= all[1],
+                    "{} {key} {all:?}",
+                    m.name
+                );
+            }
+        }
+    });
+}

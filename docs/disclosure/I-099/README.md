@@ -6,7 +6,7 @@
 
 The wind instruments of [I-093](../I-093/) calculate the air in the tube and the reed, lips or jet of air that drives it. Until now every note began with breath alone: the pressure rose slowly, as if the player had no tongue. Players of reeds, brass and flutes mostly keep up the pressure and let the tongue hold back the air and release it. This study adds that movement. A score can ask for `breath`, `soft` (“du”) or `hard` (“tu”) before any note.
 
-With the tongue, notes start sooner on all 34 instruments that have one. In the middle instrument the sound reaches half its level after 58 ms with breath alone, 33 ms with the soft tongue and 22 ms with the hard one. Repeated notes of the brass, which ran into each other, now have a gap. Of 112,416 test notes for each kind of start, 2,528 were wrong with breath alone, 1,675 with the soft tongue and 1,685 with the hard one. English horn, contrabass clarinet, contrabassoon, flute, alto flute and shinobue fail more often with the tongue than without.
+With the tongue, notes start sooner on all 34 instruments that have one. In the middle instrument the sound reaches half its level after 58 ms with breath alone, 33 ms with the soft tongue and 22 ms with the hard one. Repeated notes of the brass, which ran into each other, now have a gap. Of 112,416 test notes for each kind of start, 2,528 were wrong with breath alone, 1,676 with the soft tongue and 1,686 with the hard one. English horn, contrabass clarinet, contrabassoon, flute, alto flute and shinobue fail more often with the tongue than without.
 
 **Prototype. Nobody has listened to this version when this is written.** The instruments on the website and in the plugins have not changed. A score that does not mention the tongue gives exactly the same samples as before, except on the five low instruments whose blowing was chosen again.
 
@@ -48,13 +48,13 @@ The factor 2.2 is $`\ln 9`$ and turns a time from 10 to 90 % into a time constan
 
 | Start | Release $`T_r`$ | Contact $`t_c`$ after a sounding note | Stop $`T_s`$ |
 | --- | --- | --- | --- |
-| `breath` | $`T_0+(T_1-T_0)\,s`$, between 18 and 60 ms | none | 30 to 40 ms |
-| `soft` | $`\max(8\ \text{ms},\,1/f)`$ | $`12\ \text{ms}\cdot\beta`$ | 5 ms before another note, else as `breath` |
-| `hard` | $`\max(3\ \text{ms},\,1/f)`$ | $`25\ \text{ms}\cdot\beta`$ | 5 ms |
+| `breath` | $`T_b=T_0+(T_1-T_0)\,s`$, between 18 and 60 ms | none | 30 to 40 ms |
+| `soft` | $`\min\big(T_b,\,\max(8\ \text{ms},\,1/f)\big)`$ | $`12\ \text{ms}\cdot\beta`$ | 5 ms before another note, else as `breath` |
+| `hard` | $`\min\big(T_b,\,\max(3\ \text{ms},\,1/f)\big)`$ | $`25\ \text{ms}\cdot\beta`$ | 5 ms |
 
-**Two columns of air.** With `breath`, a note played before the last one has ended is a slur: the new note takes over the air of the tube and the movement of the reed. With the tongue, the program starts a second tube at rest and lets the first ring out. The equations for the air are linear, so the two can be added. The old note therefore decays by the losses of the tube while the tongue is still on the reed. What the program does not do is let the remaining wave act on the new reed.
+**Two columns of air.** With `breath`, a note played before the last one has ended is a slur: the new note takes over the air of the tube and the movement of the reed. With the tongue, the program starts a second tube at rest and lets the first ring out. The equations for the air are linear, so the two can be added. The old note therefore decays by the losses of the tube while the tongue is still on the reed. What the program does not do is let the remaining wave act on the new reed. If another note arrives while the tongue is still on the reed, it replaces the waiting one and the contact runs on. When a key is let go and an older one is still held, the program returns to it with a slur, not with a stroke of the tongue.
 
-**One period as the lower limit.** The wave needs about one period to travel down the tube and back. Until it returns, the reed or lips do not feel the pitch of the tube. Our explanation is that a faster rise only adds energy to high resonances, and a low instrument can lock on one of them. We tested the limit, not the explanation.
+**One period as the lower limit.** The wave needs about one period to travel down the tube and back. Until it returns, the reed or lips do not feel the pitch of the tube. Our explanation is that a faster rise only adds energy to high resonances, and a low instrument can lock on one of them. We tested the limit, not the explanation. On loud notes below about 50 Hz one period is longer than the start with breath alone. There the tongue uses the time of the breath, so it is never the slower of the two.
 
 **Which instruments.** Single and double reeds, brass and flutes. The pipe organ has a valve instead ([I-098](../I-098/)). Accordion, bandoneon, harmonica, melodica, reed organ and sho ignore the setting. On a harmonica and a melodica a player can use the tongue; the model does not.
 
@@ -74,9 +74,9 @@ The count is the one of I-097: pitch within 30 cents, a waveform that repeats, n
 
 **How to read it.** Alto saxophone, middle C twice; the dashed line is the second note. With breath alone the old note fades slowly and the new one is still growing after 150 ms. With the hard tongue the note is full again after about 80 ms. About 50 ms of that are nearly silent: this low note needs many periods to build up in the model.
 
-<img src="figures/floor.en.png" width="760" alt="Wrong notes with the hard tongue against the shortest time in which the breath returns. Contrabassoon falls from 29 to 18 and 9 percent at one period and rises to 14 at one and a half. Bassoon falls from 14 to 7 and 1 percent and rises to 2. Contrabass clarinet rises slowly from 0.7 to 1.5 percent. The tuba stays at zero.">
+<img src="figures/floor.en.png" width="760" alt="Wrong notes with the hard tongue against the shortest time in which the breath returns. Contrabassoon falls from 29 to 18, 9 and 7 percent. Bassoon falls from 14 to 7 and 1 percent and rises to 2. Contrabass clarinet rises slowly from 0.7 to 1.5 percent. The tuba stays at zero.">
 
-**How to read it.** From left to right the breath returns more slowly on low notes. One period is the best place for the bassoons. It is not simply “slower is better”: at 1.5 periods more notes fail again. The baritone saxophone, whose blowing was not chosen again, behaves alike: 8, 2, 0 and 21 of 1,008 wrong. Brass does not care ([floor.csv](floor.csv), noises 25 to 36). The blowing of the bassoons was chosen with the limit of one period, which favours that point.
+**How to read it.** From left to right the breath returns more slowly on low notes. At one period most of the gain is there. At 1.5 periods the contrabassoon still gets a little better (132 to 110 wrong notes), but the bassoon gets worse (13 to 22), and so does the baritone saxophone, whose blowing was not chosen again (8, 2, 0 and 21 of 1,008 wrong). We kept one period. Brass does not care ([floor.csv](floor.csv), noises 25 to 36). The blowing of the bassoons was chosen with the limit of one period, which favours that point.
 
 <img src="figures/wrong.en.png" width="760" alt="Share of wrong notes for each instrument and start. With the tongue most reeds improve, brass is almost free of wrong notes, and English horn, contrabass clarinet, contrabassoon, flute, alto flute and shinobue get somewhat worse.">
 
@@ -122,7 +122,7 @@ These parts can be used with each other, with recordings of the start of a note,
 
 - All times are design values. 25 ms lies within the spread that a study of clarinet players measured for the contact of the tongue in portato (37 ms on average, standard deviation 14 ms); our values were not fitted to it.
 - The tongue never touches the reed in the model. It only changes the breath. There is no sound of the tongue and no puff of air.
-- English horn (85 to 127 wrong notes), contrabass clarinet (4 to 144), contrabassoon (192 to 256), flute (79 to 99), alto flute (114 to 136) and shinobue (28 to 34) fail more often with the hard tongue than with breath alone. English horn 63, contrabassoon 36 and bass flute 48 and 49 fail in more than half of the notes.
+- English horn (85 to 127 wrong notes), contrabass clarinet (4 to 144), contrabassoon (192 to 257), flute (79 to 99), alto flute (114 to 136) and shinobue (28 to 34) fail more often with the hard tongue than with breath alone. English horn 63, contrabassoon 23 and 36 and bass flute 48 and 49 fail in more than half of the notes.
 - The limit of one period does not help every instrument. With the old blowing and noises 1 to 24, the contrabass clarinet failed in 79 of 3,744 hard notes at 3 ms and in 176 with the limit. We kept one rule for all.
 - Low saxophone notes still take long to build up. We did not look for the cause.
 - One key for each instrument was tested for repeated notes. Fast passages, double tonguing and the change between slurred and tongued notes were not counted.
@@ -161,7 +161,7 @@ python3 docs/disclosure/I-099/figures.py spectrograms PIECES docs/disclosure/I-0
 (cd shared/keisan-wind && cargo test --release --locked)
 ```
 
-`CACHE` is an empty folder. The tests `the_tongue_starts_notes_faster` and `the_tongue_separates_repeated_notes` cover the two movements.
+`CACHE` is an empty folder. Five tests cover the tongue: faster starts, the gap between repeated notes, a gap that survives a third note during the contact, no stroke when a key is let go, and a start that is never slower than with breath alone.
 
 To undo this study, revert its commits. No released instrument uses this program.
 
