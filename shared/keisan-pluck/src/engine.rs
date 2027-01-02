@@ -86,12 +86,14 @@ struct Voice {
     ajar: f32,
     leaving: bool,
     pan: [f32; 2],
+    extra: f32, // いま使っている余韻の長さ
 }
 struct Open {
     line: Line,
     weights: Vec<Lane>,
     moved: f32,
     key: u8,
+    extra: f32,
 }
 const NONE: u16 = u16::MAX;
 pub struct Player {
@@ -116,7 +118,10 @@ pub struct Player {
     last: usize,
     all: Vec<Lane>,
     turn: u64,
+    slowest: f64,
     pub bend: f32,
+    pub together: bool, // ピッチベンドを、最後に弾いた弦だけでなく、鳴っている全部の弦に掛ける
+    pub extra: f32,     // 余韻の長さ。1 が標準
     pub room: f32,
 }
 impl Player {
@@ -144,7 +149,10 @@ impl Player {
             low: [0.0; 2],
             last: 0,
             turn: 0,
+            slowest: f64::MAX,
             bend: 0.0,
+            together: false,
+            extra: 1.0,
             room: 0.6,
         };
         p.open = m
@@ -160,6 +168,7 @@ impl Player {
                     weights: p.shape.weights(p.at(i, key), 5000.0),
                     moved: 0.0,
                     key,
+                    extra: 1.0,
                 }
             })
             .collect();
@@ -185,6 +194,12 @@ impl Player {
             }
         }
         p.live = Vec::with_capacity(p.voices.len());
+        let lines = p.voices.iter().flat_map(|v| &v.parts);
+        let lines = lines.flat_map(|p| [&p.up, &p.side]);
+        p.slowest = lines
+            .chain(p.open.iter().map(|o| &o.line))
+            .map(|l| l.slowest)
+            .fold(f64::MAX, f64::min);
         p
     }
     /// 出せる高さ
@@ -229,6 +244,7 @@ impl Player {
             ajar: 0.0,
             leaving: false,
             pan: [(1.0 - turn).sqrt(), (1.0 + turn).sqrt()],
+            extra: 1.0,
         }
     }
     fn at(&self, i: usize, key: u8) -> f64 {
@@ -413,6 +429,44 @@ impl Player {
             w.5,
         )
     }
+    /// key の音を、すぐに止める
+    pub fn cut(&mut self, key: u8) {
+        for &n in &self.live {
+            let v = &mut self.voices[usize::from(n)];
+            if v.key == key {
+                (v.on, v.ajar, v.tense, v.touch) = (false, 0.0, 0.0, 0);
+                v.parts.iter_mut().for_each(|p| {
+                    p.up.stop();
+                    p.side.stop();
+                    p.pick = Pick::default();
+                });
+            }
+        }
+    }
+    /// 弦と胴の揺れを消す。部屋の響きは残す
+    pub fn hush(&mut self) {
+        for o in &mut self.open {
+            o.line.stop();
+            o.line.wake();
+            o.moved = 0.0;
+        }
+        self.near.stop();
+        self.after.stop();
+        (self.slow, self.low, self.slap, self.click) = ([0.0; 2], [0.0; 2], (0, 1, 0.0), 0.0);
+    }
+    /// 部屋の響きを消す
+    pub fn dry(&mut self) {
+        self.hall.reset();
+    }
+    /// 弾いた弦が、まだ鳴っているか
+    pub fn busy(&self) -> bool {
+        let on = |&n: &u16| self.voices[usize::from(n)].on;
+        self.live.iter().any(on)
+    }
+    /// いちばん長く残る倍音の減り方 1/s
+    pub fn slowest(&self) -> f64 {
+        self.slowest
+    }
     /// 音を全部止める
     pub fn reset(&mut self) {
         for v in &mut self.voices {
@@ -460,6 +514,21 @@ impl Player {
         let land = (-520.0 / rate).exp();
         let (ajar, shut) = (1.0 / (0.004 * rate), 1.0 / (0.02 * rate));
         let bend = (self.bend / 12.0).exp2() - 1.0;
+        let extra = self.extra.clamp(0.05, 2.0);
+        for &n in &self.live {
+            let v = &mut self.voices[usize::from(n)];
+            if v.extra != extra {
+                v.extra = extra;
+                v.parts.iter_mut().for_each(|p| {
+                    p.up.ring(1.0 / extra - 1.0);
+                    p.side.ring(1.0 / extra - 1.0);
+                });
+            }
+        }
+        for o in self.open.iter_mut().filter(|o| o.extra != extra) {
+            o.extra = extra;
+            o.line.ring(1.0 / extra - 1.0);
+        }
         let mut dry = [[0.0f32; 32]; 2];
         for t in 0..n {
             self.count += 1;
@@ -492,7 +561,7 @@ impl Player {
                     } else {
                         v.keep
                     };
-                    let up = if usize::from(n) == self.last {
+                    let up = if self.together || usize::from(n) == self.last {
                         bend
                     } else {
                         0.0

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" width="400" height="440" fill="none" color="#111317" style="--alarm:#ed3b17" font-family="Geist,'Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic UI',sans-serif" role="img">
+<title>接触から計算する楽器を、共用エンジンで鳴らすしくみ</title>
+<style>@keyframes go{to{offset-distance:100%}}.go{offset-rotate:0deg;animation:go linear infinite}@media(prefers-reduced-motion:reduce){.go{display:none}}</style>
+<defs>
+</defs>
+<path d="M36 44V420" stroke="currentColor" stroke-width="6.5"/>
+<circle cx="36" cy="70" r="7.5" fill="currentColor"/>
+<text x="62" y="75" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">音符・ピッチベンド・つまみ</text>
+<text x="62" y="94" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">32サンプルごとに渡す</text>
+<circle cx="36" cy="142" r="7.5" fill="currentColor"/>
+<text x="62" y="147" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">接触：指・弓の毛・ばち</text>
+<text x="62" y="166" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">触れている間、1サンプルごとに解く</text>
+<circle cx="36" cy="214" r="7.5" fill="currentColor"/>
+<text x="62" y="219" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">弦・棒・板・膜</text>
+<text x="62" y="238" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">消えた成分は休む。早く消えるものから順に</text>
+<circle cx="36" cy="286" r="7.5" fill="currentColor"/>
+<text x="62" y="291" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">胴と部屋</text>
+<text x="62" y="310" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">太鼓は、1組の揺れの形を全部の鍵で使う</text>
+<circle cx="36" cy="372" r="7.5" fill="currentColor"/>
+<text x="62" y="377" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">鳴り終わったか</text>
+<text x="62" y="396" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">512サンプルごとに確かめ、終われば全体が休む</text>
+<circle class="go" r="5" fill="currentColor" style="offset-path:path('M36 44V420');animation-duration:6s;animation-delay:-0s"/>
+</svg>

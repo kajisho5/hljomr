@@ -1,5 +1,5 @@
 //! 打楽器。叩く物が触れている間の力を、揺れる物の動きと合わせて計算する
-use crate::build::build;
+use crate::build::{Forms, build};
 use crate::levels::level;
 use crate::modes::{Mode, SLOPES};
 use grand_engine::conv::Conv;
@@ -8,6 +8,7 @@ use std::f32::consts::TAU;
 
 pub const LANES: usize = 8;
 pub const LOOSE: usize = 8;
+const SMALL: f32 = 1.0e-7; // これより小さい音の計算は休む（−140 dB）
 
 /// 叩く物：ばちの頭、棒、指
 #[derive(Clone, Copy, Debug)]
@@ -53,11 +54,15 @@ pub struct Make {
     pub room: f32,
     pub twice: bool, // 当たりを 2 倍の細かさで計算する
     pub lean: f32,   // 1 オクターブ上の鍵で、ばちの硬さを何倍にするか
+    pub most: u8,    // 同時に響く数。超えたら、いちばん前に打った音から止める
 }
 
 type Lane = [f32; LANES];
 struct Body {
     turn: Vec<[Lane; 2]>,
+    base: Vec<[Lane; 2]>, // 余韻の長さを変える前の turn
+    loss: Vec<Lane>,      // 1 刻みの減り方
+    extra: f32,           // いま使っている余韻の長さ
     push: Vec<Lane>,
     sink: Vec<Lane>, // 高さ（変位）へ直す 1/w
     lift: Vec<Lane>, // 加速度へ直す w
@@ -68,6 +73,7 @@ struct Body {
     slope: Vec<[Lane; SLOPES]>,
     angle: Vec<Lane>,
     now: Vec<[Lane; 2]>, // 速さ、w・変位
+    awake: usize,        // 先頭から何組を計算するか。早く消える揺れを後ろに並べ、消えたら休ませる
     fix: Vec<Lane>,      // この刻みで加える力
     object: Object,
     tube: [f32; 2],
@@ -76,9 +82,13 @@ struct Body {
     hit: Option<(Hit, f32, f32, f32)>, // 頭の位置、速さ、触れてからの時間
     grip: [[f32; SLOPES]; SLOPES],     // 板の傾きを見る所どうしのつながり 1/(kg m²)
     bend: f32,
+    high: f32, // ピッチベンドで、揺れの速さを何倍にするか
     fade: f32,
     held: bool,
     on: bool,
+    left: u32, // 同時に響く数を超えた音を、消し終わるまでの残りのサンプル数。0 なら消していない
+    still: [f32; 2], // 動かない圧力。鳴り終わりを決めるときに引く
+    size: f32, // 前に確かめてからの、音の大きさの合計
     quiet: f32,
     power: f32,
     flux: f32,
@@ -153,14 +163,25 @@ fn stretch(k: f32, dt: f32, grip: &[[f32; SLOPES]; SLOPES], lean: &[f32; SLOPES]
 fn dot(a: &Lane, b: &Lane) -> f32 {
     a.iter().zip(b).map(|(a, b)| a * b).sum()
 }
+impl Object {
+    /// 打ったあと、揺れどうしが影響し合わずに消えていく物か。
+    /// 響き線・板のゆがみ・面のくぼみ・磁石は、小さな揺れも使うか、大きくする
+    fn free(&self) -> bool {
+        self.loose.is_empty() && self.warp == 0.0 && self.twin.0 == 0.0 && self.pickup.is_none()
+    }
+}
 impl Body {
-    fn new(object: Object, fs: f64) -> Body {
+    fn new(mut object: Object, fs: f64) -> Body {
+        if object.free() {
+            object.modes.sort_by(|a, b| a.fall.total_cmp(&b.fall));
+        }
         let m = &object.modes;
         let (c, s) = (
             lanes(m, |m| (-m.fall / fs).exp() * (m.w / fs).cos()),
             lanes(m, |m| (-m.fall / fs).exp() * (m.w / fs).sin()),
         );
         let n = c.len();
+        let turn: Vec<_> = c.into_iter().zip(s).map(|(c, s)| [c, s]).collect();
         let touch: Vec<Vec<Lane>> = (0..LOOSE).map(|j| lanes(m, |m| m.touch[j])).collect();
         let slope: Vec<Vec<Lane>> = (0..SLOPES).map(|j| lanes(m, |m| m.slope[j])).collect();
         let spin = object.tube.map_or([0.0; 3], |(hz, fall, gain)| {
@@ -173,7 +194,10 @@ impl Body {
             ]
         });
         Body {
-            turn: c.into_iter().zip(s).map(|(c, s)| [c, s]).collect(),
+            base: turn.clone(),
+            turn,
+            loss: lanes(m, |m| m.fall / fs),
+            extra: 1.0,
             push: lanes(m, |m| m.push),
             sink: lanes(m, |m| 1.0 / m.w.max(1.0)),
             lift: lanes(m, |m| m.w),
@@ -192,6 +216,7 @@ impl Body {
                 .collect(),
             angle: lanes(m, |m| m.w / fs),
             now: vec![[[0.0; LANES]; 2]; n],
+            awake: n,
             fix: vec![[0.0; LANES]; n],
             tube: [0.0; 2],
             spin,
@@ -203,9 +228,13 @@ impl Body {
                 })
             }),
             bend: 0.0,
+            high: 1.0,
             fade: 1.0,
             held: false,
             on: false,
+            left: 0,
+            still: [0.0; 2],
+            size: 0.0,
             quiet: 0.0,
             power: 0.0,
             flux: 0.0,
@@ -230,12 +259,47 @@ impl Body {
             object,
         }
     }
+    /// 余韻の長さを変える。1 が標準
+    fn ring(&mut self, extra: f32) {
+        self.extra = extra;
+        let more = 1.0 / extra - 1.0;
+        for ((turn, base), loss) in self.turn.iter_mut().zip(&self.base).zip(&self.loss) {
+            for i in 0..LANES {
+                let fade = (-loss[i] * more).exp();
+                (turn[0][i], turn[1][i]) = (base[0][i] * fade, base[1][i] * fade);
+            }
+        }
+    }
+    /// 聞こえないほど小さくなった組を、早く消える方から休ませる。
+    fn rest(&mut self, over: f32) {
+        if self.hit.is_some() || !self.object.free() {
+            return;
+        }
+        while let Some(k) = self.awake.checked_sub(1) {
+            let (now, lift, out) = (&mut self.now[k], &self.lift[k], &self.out[k]);
+            let size: f32 = (0..LANES)
+                .map(|i| {
+                    (now[0][i].abs() + now[1][i].abs())
+                        * lift[i]
+                        * (out[0][i].abs() + out[1][i].abs())
+                })
+                .sum();
+            if size * self.gain / over > SMALL {
+                break;
+            }
+            (*now, self.fix[k]) = Default::default();
+            self.awake = k;
+        }
+    }
     fn clear(&mut self) {
         self.now.iter_mut().for_each(|n| *n = Default::default());
+        self.awake = self.now.len();
         (self.tube, self.hit, self.bend, self.fade) = ([0.0; 2], None, 0.0, 1.0);
         (
             self.on, self.held, self.quiet, self.power, self.tick, self.force,
         ) = (false, false, 0.0, 0.0, 0, 0.0);
+        (self.left, self.size) = (0, 0.0);
+        self.still = [0.0; 2];
         self.near.iter_mut().for_each(|n| *n = (0.0, 0.0));
         self.flux = self
             .object
@@ -245,8 +309,13 @@ impl Body {
     /// 1 刻み進め、左右の圧力と、管へ送る動きを返す
     fn step(&mut self, dt: f32, tremolo: f32) -> [f32; 2] {
         // 揺れる物だけを進める
-        let (bend, fade) = (self.bend, self.fade);
-        for ((now, turn), angle) in self.now.iter_mut().zip(&self.turn).zip(&self.angle) {
+        let (bend, fade) = ((1.0 + self.bend) * self.high - 1.0, self.fade);
+        let awake = self.awake;
+        for ((now, turn), angle) in self.now[..awake]
+            .iter_mut()
+            .zip(&self.turn)
+            .zip(&self.angle)
+        {
             let [v, q] = now;
             let [c, s] = turn;
             for i in 0..LANES {
@@ -258,7 +327,7 @@ impl Body {
                 (v[i], q[i]) = (p * x - z * y, p * y + z * x);
             }
         }
-        self.fix.iter_mut().for_each(|f| *f = [0.0; LANES]);
+        self.fix[..awake].iter_mut().for_each(|f| *f = [0.0; LANES]);
         let mut direct = 0.0;
         self.force = 0.0;
         // 叩く物
@@ -376,7 +445,7 @@ impl Body {
         }
         // 力を速さに足し、耳と管へ
         let (mut left, mut right, mut feed, mut long) = (0.0, 0.0, 0.0, 0.0);
-        for (k, now) in self.now.iter_mut().enumerate() {
+        for (k, now) in self.now[..awake].iter_mut().enumerate() {
             let (fix, lift, out) = (&self.fix[k], &self.lift[k], &self.out[k]);
             let (flow, stretch) = (&self.feed[k], &self.stretch[k]);
             for i in 0..LANES {
@@ -423,34 +492,42 @@ pub struct Player {
     bodies: Vec<Body>,
     hall: Conv,
     still: [f32; 2], // 動かない圧力。耳には聞こえないので引く
-    spin: f32,
+    spin: f64,
     turn: u64,
+    slowest: f64,
+    pub bend: f32,  // 半音
+    pub extra: f32, // 余韻の長さ。1 が標準
     pub room: f32,
     pub level: bool,
     pub range: Option<f32>, // 最も強い速さが、最も弱い速さの何倍か。表を作るときに使う
+}
+/// 鍵ごとの準備を、4 つのスレッドに分ける。ブラウザにはスレッドがないので、順に行う
+fn spread<T: Send>(keys: &[u8], make: impl Fn(&u8) -> T + Sync) -> Vec<T> {
+    if cfg!(target_family = "wasm") {
+        return keys.iter().map(make).collect();
+    }
+    std::thread::scope(|s| {
+        let make = &make;
+        let jobs: Vec<_> = keys
+            .chunks(keys.len().div_ceil(4))
+            .map(|part| s.spawn(move || part.iter().map(make).collect::<Vec<_>>()))
+            .collect();
+        let done = jobs.into_iter().flat_map(|j| j.join().unwrap());
+        done.collect()
+    })
 }
 impl Player {
     pub fn new(m: Make, rate: f64) -> Player {
         let keys: Vec<u8> = (m.keys.0..=m.keys.1).collect();
         let over = if m.twice { 2.0 } else { 1.0 };
         let fs = rate * over;
-        let bodies = std::thread::scope(|s| {
-            let n = keys.len().div_ceil(4);
-            let jobs: Vec<_> = keys
-                .chunks(n)
-                .map(|part| {
-                    s.spawn(move || {
-                        part.iter()
-                            .map(|&k| Body::new(build(&m, k, 0.45 * rate), fs))
-                            .collect::<Vec<_>>()
-                    })
-                })
-                .collect();
-            jobs.into_iter()
-                .flat_map(|j| j.join().unwrap())
-                .collect::<Vec<_>>()
-        });
+        let forms = Forms::new(&m);
+        let bodies = spread(&keys, |&k| Body::new(build(&m, &forms, k, 0.45 * rate), fs));
+        let falls = bodies.iter().flat_map(|b| &b.object.modes).map(|m| m.fall);
+        let slowest = falls.fold(f64::MAX, f64::min);
         let mut p = Player {
+            slowest,
+            bend: 0.0,
             low: m.keys.0,
             m,
             rate: rate as f32,
@@ -459,6 +536,7 @@ impl Player {
             still: [0.0; 2],
             spin: 0.0,
             turn: 0,
+            extra: 1.0,
             room: 1.0,
             level: true,
             range: None,
@@ -480,6 +558,17 @@ impl Player {
             return;
         }
         self.turn = self.turn.wrapping_add(1);
+        let own = usize::from(key - self.low);
+        let others = || {
+            let on = |(i, b): &(usize, &Body)| *i != own && b.on && b.left == 0;
+            self.bodies.iter().enumerate().filter(on)
+        };
+        if others().count() >= usize::from(self.m.most) {
+            let oldest = others().max_by(|a, b| a.1.age.total_cmp(&b.1.age));
+            if let Some(i) = oldest.map(|b| b.0) {
+                self.bodies[i].left = (0.05 * self.rate) as u32;
+            }
+        }
         let u = force.clamp(0.02, 1.0);
         let b = &mut self.bodies[usize::from(key - self.low)];
         let octave =
@@ -509,8 +598,10 @@ impl Player {
         };
         let speed = hit.speed.0 * (hit.speed.1 / hit.speed.0).powf(0.6) * range.powf(u - 0.6);
         b.hit = Some((hit, y, speed, 0.0));
+        b.awake = b.now.len();
         b.gain = 10.0f32.powf(even / 20.0);
         (b.on, b.held, b.fade, b.age) = (true, true, 1.0, 0.0);
+        b.left = 0;
         b.power = b.power.max(1.0e-9);
     }
     pub fn off(&mut self, key: u8) {
@@ -520,19 +611,47 @@ impl Player {
         let b = &mut self.bodies[usize::from(key - self.low)];
         b.held = false;
     }
+    /// key の音を、すぐに止める
+    pub fn cut(&mut self, key: u8) {
+        if let Some(i) = key.checked_sub(self.low)
+            && let Some(b) = self.bodies.get_mut(usize::from(i))
+        {
+            b.clear();
+        }
+    }
+    /// 部屋の響きを消す
+    pub fn dry(&mut self) {
+        self.hall.reset();
+    }
+    /// 打った物が、まだ鳴っているか
+    pub fn busy(&self) -> bool {
+        self.bodies.iter().any(|b| b.on)
+    }
+    /// いちばん長く残る揺れの減り方 1/s
+    pub fn slowest(&self) -> f64 {
+        self.slowest
+    }
     pub fn next(&mut self, n: usize, out: &mut [[f32; 32]; 2]) {
         let over = if self.m.twice { 2 } else { 1 };
         let dt = 1.0 / (self.rate * over as f32);
         let mut dry = [[0.0f32; 32]; 2];
         let (speed, deep) = self.m.tremolo;
-        let from = self.spin;
+        let (from, turn) = (self.spin, f64::from(speed / self.rate));
+        let extra = self.extra.clamp(0.05, 2.0);
+        let slow = TAU * 12.0 / self.rate;
+        let high = (self.bend / 12.0).exp2();
         for b in self.bodies.iter_mut().filter(|b| b.on) {
-            if !b.held && self.m.stop > 0.0 {
+            b.high = high;
+            if b.extra != extra {
+                b.ring(extra);
+            }
+            if b.left > 0 {
+                b.fade = (-6.9 / (0.025 * self.rate * over as f32)).exp();
+            } else if !b.held && self.m.stop > 0.0 {
                 b.fade = (-6.9 / (self.m.stop * 0.001 * self.rate * over as f32)).exp();
             }
-            let mut size = 0.0;
             for i in 0..n {
-                let t = (from + speed * i as f32 / self.rate).fract();
+                let t = (from + turn * i as f64).fract() as f32;
                 let tremolo = 1.0 - deep * (0.5 - 0.5 * (TAU * t).cos());
                 let (mut l, mut r) = (0.0, 0.0);
                 for _ in 0..over {
@@ -542,9 +661,19 @@ impl Player {
                 }
                 let g = b.gain / over as f32;
                 (dry[0][i], dry[1][i]) = (dry[0][i] + l * g, dry[1][i] + r * g);
-                size += (l * l + r * r) * g * g;
+                for (still, x) in b.still.iter_mut().zip([l * g, r * g]) {
+                    *still += slow * (x - *still);
+                    b.size += (x - *still).powi(2);
+                }
+                if b.left > 0 {
+                    b.left -= 1;
+                    if b.left == 0 {
+                        b.clear(); // 120 dB 下がった
+                        break;
+                    }
+                }
                 // 聞こえないほど小さくなった揺れは 0 にする（とても小さい数の計算は遅い）。
-                // 響き線はわずかな差を大きくするので、n によらない決まった時刻に行う
+                // 響き線はわずかな差を大きくするので、鳴り終わりの判定も、n によらない決まった時刻に行う
                 b.tick = (b.tick + 1) % 32;
                 if b.tick == 0 {
                     for now in b.now.iter_mut() {
@@ -554,18 +683,20 @@ impl Player {
                             }
                         }
                     }
+                    b.rest(over as f32);
+                    b.age += 32.0 / self.rate;
+                    b.quiet = (b.quiet * (-0.032f32).exp()).max(b.size / 32.0);
+                    b.size = 0.0;
+                    b.power = b.power.max(b.quiet);
+                    if b.age > 0.3 && b.quiet < 1.0e-10 * b.power {
+                        b.clear();
+                        break;
+                    }
                 }
             }
-            b.age += n as f32 / self.rate;
-            b.quiet = (b.quiet * (-0.001 * n as f32).exp()).max(size / n as f32);
-            b.power = b.power.max(b.quiet);
-            if b.age > 0.3 && b.quiet < 1.0e-10 * b.power {
-                b.clear();
-            }
         }
-        self.spin = (from + speed * n as f32 / self.rate).fract();
+        self.spin = (from + turn * n as f64).fract();
         // 残響の計算に、とても小さい数が残らないようにする（聞こえない −300 dB の音を足す）
-        let slow = TAU * 12.0 / self.rate;
         for (dry, still) in dry.iter_mut().zip(&mut self.still) {
             for x in dry[..n].iter_mut() {
                 *still += slow * (*x - *still);
@@ -608,9 +739,12 @@ impl Player {
                 })
                 .sum()
         };
+        let dt = 1.0 / (self.rate * if self.m.twice { 2.0 } else { 1.0 });
         let mut loose = 0.0;
         for (j, (l, (x, v))) in b.object.loose.iter().zip(&b.near).enumerate() {
-            let near = f64::from(*x) - moved(&|k, i| b.touch[k][j][i]);
+            // 力を決めたのは、ゆるい物が進む前。面と同じ時刻の位置に戻して測る
+            let x = x - dt * v;
+            let near = f64::from(x) - moved(&|k, i| b.touch[k][j][i]);
             let (gap, hard) = (f64::from(l.gap), f64::from(l.hard));
             let deep = (-gap - near).max(0.0) + if l.walls { (near - gap).max(0.0) } else { 0.0 };
             let rest = (-gap).max(0.0);
@@ -623,10 +757,14 @@ impl Player {
         let twin =
             0.5 * k * ((see(0).powi(2) + 2.0 * h * see(1)).powi(2) - (2.0 * h * see(1)).powi(2));
         if b.object.warp == 0.0 {
-            return sum(&b.now) + loose + twin;
+            // 速さは、最後の力を半分だけ戻して同じ時刻にそろえる
+            let back: f64 = (b.now.iter().zip(&b.fix))
+                .flat_map(|(now, fix)| now[0].iter().zip(fix))
+                .map(|(v, f)| f64::from(0.5 * dt * f * (v - 0.25 * dt * f)))
+                .sum();
+            return sum(&b.now) - back + loose + twin;
         }
         // 力は刻みごとにまとめて加えるので、半分だけ戻した速さと、いまの傾きでのエネルギーを足す
-        let dt = 1.0 / (self.rate * if self.m.twice { 2.0 } else { 1.0 });
         let lean: [f32; SLOPES] = std::array::from_fn(|p| moved(&|k, i| b.slope[k][p][i]) as f32);
         let pull = stretch(b.object.warp as f32, dt, &b.grip, &lean);
         let back: [f32; SLOPES] = std::array::from_fn(|a| {
@@ -662,6 +800,10 @@ impl Player {
             })
             .sum();
         moving + loose + twin + warp
+    }
+    #[cfg(test)]
+    pub fn sounds(&self, key: u8) -> bool {
+        self.bodies[usize::from(key - self.low)].on
     }
     /// ばちを、触れないまま取り去る
     #[cfg(test)]

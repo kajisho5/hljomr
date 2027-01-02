@@ -1,13 +1,7 @@
 //! keisan-bow 楽器 演奏データ 出力.wav [--room 0〜2] [--hands 0] / 楽器 scan 出力.f32 低い鍵 高い鍵 強さ / 楽器 slips 低い鍵 高い鍵 間隔 / list
 //! どれも最後に「press1=0.42」のように書くと、その楽器の値を変えられる
 //! 出力の最大値は 0.5 にそろえる
-mod body;
-mod engine;
-mod even;
-mod makes;
-mod string;
-#[cfg(test)]
-mod tests;
+use keisan_bow::{engine, makes};
 /// 「名前=値」で、弾き方の値を変える
 fn change(m: &mut engine::Make, word: &str) {
     let Some((name, value)) = word.split_once('=') else {

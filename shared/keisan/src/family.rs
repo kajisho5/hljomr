@@ -1,5 +1,9 @@
 //! 似た楽器どうしで使い回す設定
+use crate::live::Recipe;
 use crate::set::*;
+pub use keisan_bow::makes as bows;
+pub use keisan_pluck::makes as plucks;
+pub use keisan_strike::makes as strikes;
 
 const fn of(sound: Sound, body: Body) -> Instrument {
     Instrument {
@@ -26,6 +30,10 @@ pub const fn strike(strike: Strike, body: Body) -> Instrument {
 /// 専用の計算で鳴る箏。胴も含むので、body は使わない
 pub const fn koto() -> Instrument {
     of(Sound::Koto, PLAIN)
+}
+/// 寸法から組み立てて鳴らす楽器。胴も含むので、body は使わない
+pub const fn live(recipe: &'static dyn Recipe) -> Instrument {
+    of(Sound::Live(recipe), PLAIN)
 }
 const fn knock(gain: f64, hz: f64, ms: f64) -> Knock {
     Knock { gain, hz, ms }

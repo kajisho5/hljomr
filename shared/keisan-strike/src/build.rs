@@ -1,6 +1,6 @@
 //! 寸法と材料から、鍵 1 つぶんの打楽器を組み立てる
 use crate::engine::{Loose, Make, Object};
-use crate::modes::{AIR, Beam, Bessel, C, Mode, Plate, SLOPES, Shape, Skin, general};
+use crate::modes::{AIR, Beam, Bessel, C, Form, Mode, Plate, SLOPES, Shape, Skin, general};
 use std::f64::consts::{PI, TAU};
 use std::sync::OnceLock;
 
@@ -106,11 +106,41 @@ fn blur(k: f64, size: f64) -> f64 {
     1.0 / (1.0 + (k * size / 2.2).powi(2)).powf(0.75)
 }
 
-pub fn build(m: &Make, key: u8, top: f64) -> Object {
+/// 全部の鍵で使い回す、表と裏の膜の揺れの形
+#[derive(Default)]
+pub struct Forms {
+    skin: Vec<Form>,
+    under: Vec<Form>,
+}
+impl Forms {
+    pub fn new(m: &Make) -> Forms {
+        let Kind::Drum(d) = &m.kind else {
+            return Forms::default();
+        };
+        let b = bessel();
+        Forms {
+            skin: d.skin.forms(b, 13, 9),
+            under: if d.under > 0.0 {
+                under(d, d.skin).forms(b, 9, 6)
+            } else {
+                Vec::new()
+            },
+        }
+    }
+}
+/// 裏の膜。大きさは表と同じ
+fn under(d: &Drum, skin: Skin) -> Skin {
+    Skin {
+        heavy: d.under,
+        paste: (0.3, 1.0),
+        ..skin
+    }
+}
+pub fn build(m: &Make, forms: &Forms, key: u8, top: f64) -> Object {
     let hz = 440.0 * ((f64::from(key) - 69.0) / 12.0).exp2();
     let top = top.min(18_000.0);
     match m.kind {
-        Kind::Drum(d) => drum(&d, m, key, hz, top),
+        Kind::Drum(d) => drum(&d, m, forms, key, hz, top),
         Kind::Bar(b) => bar(&b, m, key, hz, top),
         Kind::Bell {
             wide,
@@ -139,8 +169,7 @@ pub fn build(m: &Make, key: u8, top: f64) -> Object {
     }
 }
 
-fn drum(d: &Drum, make: &Make, key: u8, hz: f64, top: f64) -> Object {
-    let b = bessel();
+fn drum(d: &Drum, make: &Make, forms: &Forms, key: u8, hz: f64, top: f64) -> Object {
     let base = f64::from(make.keys.0 + make.keys.1) / 2.0;
     let skin = Skin {
         wide: d.skin.wide * d.grow.powf((f64::from(key) - base) / 12.0),
@@ -153,11 +182,7 @@ fn drum(d: &Drum, make: &Make, key: u8, hz: f64, top: f64) -> Object {
     } else {
         0.0
     };
-    let under = Skin {
-        heavy: d.under,
-        paste: (0.3, 1.0),
-        ..skin
-    };
+    let under = under(d, skin);
     // 裏の膜は、表との張りの比で決める
     let other = |tension: f64| tension * d.tune * d.tune * d.under / skin.heavy;
     // 丸い揺れは、中の空気を通して表と裏がつながる。つながった後の揺れ方を求める
@@ -182,7 +207,12 @@ fn drum(d: &Drum, make: &Make, key: u8, hz: f64, top: f64) -> Object {
             .collect()
     };
     let pitch = |tension: f64| {
-        let s = skin.shapes(b, tension, d.main + 1, 3, d.sides, 9.0e9);
+        let s = skin.shapes(
+            forms.skin.iter().filter(|f| f.low(d.main + 1)),
+            tension,
+            d.sides,
+            9.0e9,
+        );
         if d.main > 0 {
             return s.iter().find(|s| s.m == d.main).unwrap().w / TAU;
         }
@@ -190,7 +220,12 @@ fn drum(d: &Drum, make: &Make, key: u8, hz: f64, top: f64) -> Object {
         if d.under > 0.0 {
             round.extend(
                 under
-                    .shapes(b, other(tension), 1, 3, d.sides, 9.0e9)
+                    .shapes(
+                        forms.under.iter().filter(|f| f.low(1)),
+                        other(tension),
+                        d.sides,
+                        9.0e9,
+                    )
                     .iter()
                     .map(|s| (s.w, -s.volume())),
             );
@@ -211,7 +246,7 @@ fn drum(d: &Drum, make: &Make, key: u8, hz: f64, top: f64) -> Object {
         .collect();
     let mut modes = Vec::new();
     let mut round: Vec<(Mode, f64, f64)> = Vec::new(); // 丸い揺れ：つなぐ前の揺れ方、押しのける空気、空気へ逃げる速さ
-    for s in skin.shapes(b, tension, 13, 9, d.sides, top.min(12_000.0)) {
+    for s in skin.shapes(&forms.skin, tension, d.sides, top.min(12_000.0)) {
         let k = (s.w / TAU) / hz * 2.4 / a;
         let turn = 0.7 * chance(s.m as u64 * 31 + 5);
         // 面の伸び ½∫|∇u|²/面積 は、揺れのエネルギーを張りと面積で割ったもの。皮の硬さ E・厚さ を掛けると、増える張りになる
@@ -220,11 +255,9 @@ fn drum(d: &Drum, make: &Make, key: u8, hz: f64, top: f64) -> Object {
             w: s.w,
             fall: fall(&s),
             push: s.at(d.spot * a) * blur(k, make.hit.size),
-            out: [
-                s.heard(d.mic.0, d.mic.1, TURN + turn, &ring),
-                s.heard(d.mic.0, d.mic.1, turn - TURN, &ring),
-            ]
-            .map(|x| x * d.shine.sqrt()),
+            out: s
+                .heard(d.mic.0, d.mic.1, [TURN + turn, turn - TURN], &ring)
+                .map(|x| x * d.shine.sqrt()),
             stretch,
             touch: if d.jingles {
                 [if s.m < 4 { 0.25 * s.at(0.92 * a) } else { 0.0 }; 8]
@@ -251,7 +284,7 @@ fn drum(d: &Drum, make: &Make, key: u8, hz: f64, top: f64) -> Object {
     }
     let mut loose = Vec::new();
     if d.under > 0.0 {
-        for s in under.shapes(b, other(tension), 9, 6, d.sides, top.min(12_000.0)) {
+        for s in under.shapes(&forms.under, other(tension), d.sides, top.min(12_000.0)) {
             let touch = std::array::from_fn(|j| {
                 if d.wires {
                     let x: f64 = lines[j];
@@ -264,21 +297,14 @@ fn drum(d: &Drum, make: &Make, key: u8, hz: f64, top: f64) -> Object {
             let mode = Mode {
                 w: s.w,
                 fall: fall(&s),
-                out: [
-                    s.heard(
+                out: s
+                    .heard(
                         d.mic.0 + if d.below > 1.0 { 0.0 } else { d.deep + 0.1 },
                         d.mic.1,
-                        TURN,
+                        [TURN, -TURN],
                         &ring,
-                    ),
-                    s.heard(
-                        d.mic.0 + if d.below > 1.0 { 0.0 } else { d.deep + 0.1 },
-                        d.mic.1,
-                        -TURN,
-                        &ring,
-                    ),
-                ]
-                .map(|x| -d.below * x * d.shine.sqrt()),
+                    )
+                    .map(|x| -d.below * x * d.shine.sqrt()),
                 touch,
                 ..Mode::default()
             };
@@ -291,9 +317,9 @@ fn drum(d: &Drum, make: &Make, key: u8, hz: f64, top: f64) -> Object {
         if d.wires {
             loose = (0..8)
                 .map(|j| Loose {
-                    mass: 0.0008,
+                    mass: 0.0022,
                     gap: -1.0e-8,
-                    pull: 1100.0 + 250.0 * j as f32,
+                    pull: 420.0 + 110.0 * j as f32,
                     hard: 2.0e6,
                     drag: 0.2,
                     walls: false,

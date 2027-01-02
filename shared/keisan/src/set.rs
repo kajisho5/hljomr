@@ -1,5 +1,7 @@
 //! 楽器ごとの設定。値は、公開されている寸法や測定例の範囲に入るように置いた設計値で、特定の実機の測定値ではない
 
+use crate::live::Recipe;
+
 /// 1 つの楽器
 #[derive(Clone, Copy, Debug)]
 pub struct Instrument {
@@ -20,6 +22,8 @@ pub enum Sound {
     Cycle(Cycle),
     /// 箏。寸法と計算は instruments/koto/keisan-koto にある
     Koto,
+    /// 寸法から組み立てる楽器。計算は shared/keisan-pluck・keisan-bow・keisan-strike にある
+    Live(&'static dyn Recipe),
 }
 
 /// 弾いた弦
@@ -224,7 +228,16 @@ impl Instrument {
     pub fn usual(&self) -> f32 {
         match &self.sound {
             Sound::Cycle(c) if !c.shaken() => 0.0,
+            Sound::Live(recipe) => recipe.shaken().unwrap_or(1.0),
             _ => 1.0,
+        }
+    }
+    /// 弓や息のように、押さえている間だけ鳴る楽器か
+    pub fn held(&self) -> bool {
+        match &self.sound {
+            Sound::Cycle(_) => true,
+            Sound::Live(recipe) => recipe.shaken().is_some(),
+            _ => false,
         }
     }
 }

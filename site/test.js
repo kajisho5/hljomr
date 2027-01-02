@@ -8,6 +8,7 @@ const L=new Float32Array(1024),R=new Float32Array(1024),run=(v,s)=>{let top=0;fo
 const test=(name,f)=>{f();console.log('合格',name)};
 
 test('100 種類とも音が出て、割れない',()=>{assert.equal(list.length,100);for(const o of list){const v=new Voice(bytes,48000,()=>{});words(o.id);const n=find(o.id);v.told(['pick',n]);v.told(['note',x.keys(n)&255,.8]);const top=run(v,.8);assert(top>.01&&top<1,`${o.id} ${top}`)}});
+test('いま鳴る音の説明は、替えた 14 種類だけ新しいモデルを指す',()=>{assert.equal(list.filter(o=>o.live).length,14);assert(list.find(o=>o.id=='taiko').live&&!list.find(o=>o.id=='flute').live)});
 test('続けて押した鍵は、押している間は切れない',()=>{const v=new Voice(bytes,48000,()=>{});v.told(['pick',find('violin')]);v.told(['note',69,.8]);run(v,.02);v.told(['note',69,0]);run(v,.04);v.told(['note',69,.8]);run(v,1);assert(v.live.has(69));assert(run(v,.1)>.05)});
 const violin=list.find(o=>o.id=='violin'),n=find('violin'),open=zoom=>{words(violin.svg);x.w_open(1,n,1,zoom)},value=i=>x.w_value(1,n,i),press=(a,b)=>{x.w_touch(1,1,a,b,a,b,1);x.w_touch(1,3,a,b,a,b,1)};
 const room=violin.svg.match(/data-k="room[^"]*"/)[0].match(/@[\d.]+,[\d.]+/g).map(p=>p.slice(1).split(',').map(Number));

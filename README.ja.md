@@ -127,7 +127,8 @@ volund forge --install
 | 箏をはじく | 13本の弦、動かせる柱（じ）、木の胴、柱の向こう側を押す手 | [keisan-koto](instruments/koto/keisan-koto/engine/src/) |
 | ほかの弦をはじく | 硬さのある弦の倍音。はじく位置と幅で決まり、胴ともつながる | [modal.rs](shared/keisan/src/modal.rs) |
 | 棒・膜・板を叩く | それぞれの揺れ方（モード）。叩く位置と触れている時間で決まる | [modal.rs](shared/keisan/src/modal.rs) |
-| 弓でこする、息を吹く | 弓・リード・唇・空気の流れの1周期を先に計算し、息や雑音、ビブラートを加えて鳴らす | [cycle.rs](shared/keisan/src/cycle.rs) |
+| 聴き比べで選ばれた14種類を鳴らす | 触れている間の力。指やピック、弓の毛、ばち | [はじく](shared/keisan-pluck/src/)、[弓](shared/keisan-bow/src/)、[叩く](shared/keisan-strike/src/) |
+| ほかの楽器を弓でこする、息を吹く | 弓・リード・唇・空気の流れの1周期を先に計算し、息や雑音、ビブラートを加えて鳴らす | [cycle.rs](shared/keisan/src/cycle.rs) |
 
 楽器ごとの設定は、`instruments/<楽器名>/keisan.rs` という短いファイル1つです。
 
@@ -159,8 +160,8 @@ F = \max\left(0,\; K\left[\delta^{\,p} + \tau_f\,\frac{d(\delta^{\,p})}{dt}\righ
 
 | バージョン | 楽器の数 | 状態 |
 | --- | --- | --- |
-| 弾けるモデル：[ピアノ](docs/disclosure/I-076/)、[ほかの99種類](docs/disclosure/I-077/)、[箏](docs/disclosure/I-083/) | 100 | Webページとプラグインで鳴る音 |
-| [接触から計算するモデル](docs/disclosure/I-089/README.ja.md)：[ピアノ](instruments/piano/keisan-grand-strike/engine/)、[はじく弦](shared/keisan-pluck/)、[弓](shared/keisan-bow/)、[太鼓・鍵盤打楽器・シンバルなど](docs/disclosure/I-091/README.ja.md)、[管楽器](docs/disclosure/I-093/README.ja.md)、[エレキギターなど](docs/disclosure/I-094/README.ja.md) | 99 | 実験中。人が聴き比べて選んだ後にだけ、上のモデルと入れ替える |
+| 弾けるモデル：[ピアノ](docs/disclosure/I-076/)、[ほかの99種類](docs/disclosure/I-077/)、[箏](docs/disclosure/I-083/)、[耳で選んだ14種類](docs/disclosure/I-096/README.ja.md) | 100 | Webページとプラグインで鳴る音 |
+| [接触から計算するモデル](docs/disclosure/I-089/README.ja.md)：[ピアノ](instruments/piano/keisan-grand-strike/engine/)、[はじく弦](shared/keisan-pluck/)、[弓](shared/keisan-bow/)、[太鼓・鍵盤打楽器・シンバルなど](docs/disclosure/I-091/README.ja.md)、[管楽器](docs/disclosure/I-093/README.ja.md)、[エレキギターなど](docs/disclosure/I-094/README.ja.md) | 99 | 14種類は弾けるモデルに入った。残りは実験中で、人が聴き比べて選んだ後にだけ入れ替える |
 | [単音モデル](shared/voices/README.ja.md)と[バイオリン](instruments/violin/README.ja.md) | 99 | 以前の研究。楽器の中の相互作用を、1音ずつ計算する |
 | [ピアノの研究用エンジン](docs/PIANO-NOTES.ja.md) | 1 | 以前の研究。音色、調律、マイク、処理時間を扱う |
 
@@ -193,7 +194,7 @@ cargo run --release --locked --manifest-path shared/keisan-bow/Cargo.toml -- cel
 - **本物らしさ**：聴いた人が本物の楽器と思うかどうかは、試験していません。
 - **実物との対応**：寸法と材料は一般的な値です。特定の1台に合わせたモデルはありません。
 - **DAW**：プラグインは別のホストで確かめただけで、DAWでは試していません。
-- **簡略化**：弾けるモデルの管楽器と金管は、計算済みの1周期を繰り返すので、吹き方を変えても上の音に移ったり裏返ったりしません。シンバルと太鼓は、接触と空気の計算を簡略化しています。
+- **簡略化**：弾けるモデルの管楽器と金管は、計算済みの1周期を繰り返すので、吹き方を変えても上の音に移ったり裏返ったりしません。太鼓と鍵盤打楽器の多くは、接触と空気の計算を簡略化しています。
 - **合奏**：100種類が1つに入ったプラグインはありません。
 
 各研究記録の最後に、失敗と未解決の点を載せています。
@@ -204,7 +205,7 @@ cargo run --release --locked --manifest-path shared/keisan-bow/Cargo.toml -- cel
 | --- | --- |
 | [`instruments/`](instruments/README.ja.md) | 楽器ごとのフォルダ。設計・計画・設定。ピアノ・バイオリン・箏はエンジンも入っている |
 | [`shared/keisan/`](shared/keisan/) | 弾けるモデルのエンジン、プラグインの書き出し、動く楽器の図 |
-| [`shared/keisan-pluck/`](shared/keisan-pluck/)、[`shared/keisan-bow/`](shared/keisan-bow/) | 接触から計算する実験中のモデル |
+| [`shared/keisan-pluck/`](shared/keisan-pluck/)、[`shared/keisan-bow/`](shared/keisan-bow/)、[`keisan-strike/`](shared/keisan-strike/) | 接触から計算するモデル。14種類の楽器が使う |
 | [`shared/voices/`](shared/voices/README.ja.md) | 以前の単音モデル |
 | [`shared/microphones/`](shared/microphones/README.ja.md)、[`shared/human-acoustics/`](shared/human-acoustics/README.ja.md) | マイクと、部屋にいる人 |
 | [`ensembles/`](ensembles/README.ja.md) | 9つの編成例 |

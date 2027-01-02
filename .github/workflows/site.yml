@@ -7,6 +7,9 @@ on:
     paths: &paths
       - site/**
       - shared/keisan/**
+      - shared/keisan-pluck/**
+      - shared/keisan-bow/**
+      - shared/keisan-strike/**
       - instruments/README.md
       - docs/disclosure/I-073/instruments.csv
       - instruments/*/keisan.rs

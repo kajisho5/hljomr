@@ -127,7 +127,8 @@ The [nine ensemble plans](ensembles/) group them into an orchestra, a big band, 
 | Plucks a koto | 13 strings, movable bridges, wooden body, the hand that presses behind the bridge | [keisan-koto](instruments/koto/keisan-koto/engine/src/) |
 | Plucks another string | The partials of a stiff string, from the place and width of the pluck, with coupling to the body | [modal.rs](shared/keisan/src/modal.rs) |
 | Strikes a bar, skin or plate | Its modes of vibration, from the strike position and contact time | [modal.rs](shared/keisan/src/modal.rs) |
-| Bows or blows | One period of the bow, reed, lip or air jet, calculated beforehand and then played with breath, noise and vibrato | [cycle.rs](shared/keisan/src/cycle.rs) |
+| Plays one of the 14 instruments a listener preferred in this form | The contact while it lasts: finger or plectrum, bow hair, or beater | [pluck](shared/keisan-pluck/src/), [bow](shared/keisan-bow/src/), [strike](shared/keisan-strike/src/) |
+| Bows or blows another instrument | One period of the bow, reed, lip or air jet, calculated beforehand and then played with breath, noise and vibrato | [cycle.rs](shared/keisan/src/cycle.rs) |
 
 The settings of each instrument are one short file, `instruments/<name>/keisan.rs`.
 
@@ -159,8 +160,8 @@ All equations, symbols, working ranges and alternatives are in [I-087](docs/disc
 
 | Version | Instruments | State |
 | --- | --- | --- |
-| Playable models: [piano](docs/disclosure/I-076/), [99 others](docs/disclosure/I-077/), [koto](docs/disclosure/I-083/) | 100 | The sound of the web page and the plugins |
-| [Contact models](docs/disclosure/I-089/): [piano](instruments/piano/keisan-grand-strike/engine/), [plucked](shared/keisan-pluck/), [bowed](shared/keisan-bow/), [drums, bars and cymbals](docs/disclosure/I-091/), [winds](docs/disclosure/I-093/), [electric and clavichord strings](docs/disclosure/I-094/) | 99 | Experimental. They replace the playable models only after someone has compared them by ear |
+| Playable models: [piano](docs/disclosure/I-076/), [99 others](docs/disclosure/I-077/), [koto](docs/disclosure/I-083/), [14 chosen by ear](docs/disclosure/I-096/) | 100 | The sound of the web page and the plugins |
+| [Contact models](docs/disclosure/I-089/): [piano](instruments/piano/keisan-grand-strike/engine/), [plucked](shared/keisan-pluck/), [bowed](shared/keisan-bow/), [drums, bars and cymbals](docs/disclosure/I-091/), [winds](docs/disclosure/I-093/), [electric and clavichord strings](docs/disclosure/I-094/) | 99 | Fourteen are now playable. The others are experimental, and replace a playable model only after someone has compared them by ear |
 | [Single-note models](shared/voices/) and [violin](instruments/violin/) | 99 | Earlier work. They simulate feedback inside the instrument, one note at a time |
 | [Piano research engines](README.en.md) | 1 | Earlier work on tone, tuning, microphones and performance |
 
@@ -193,7 +194,7 @@ The contact models were built and corrected by an AI agent using measurements al
 - **Realism.** No one has tested whether listeners take these sounds for real instruments.
 - **Calibration.** Dimensions and materials are typical values. No model is fitted to one real instrument.
 - **DAWs.** The plugins were checked in a separate host. They have not been tested in a digital audio workstation.
-- **Simplifications.** Winds and brass in the playable set replay a calculated period, so they do not overblow or squeak. Cymbals and drums simplify the contact and the air.
+- **Simplifications.** Winds and brass in the playable set replay a calculated period, so they do not overblow or squeak. Most drums and bars simplify the contact and the air.
 - **Ensembles.** One plugin that holds all 100 instruments does not exist.
 
 Each study ends with its own list of failures and open questions.
@@ -204,7 +205,7 @@ Each study ends with its own list of failures and open questions.
 | --- | --- |
 | [`instruments/`](instruments/) | One folder per instrument: design, plan and settings. The piano, violin and koto also have engines |
 | [`shared/keisan/`](shared/keisan/) | Engine of the playable models, plugin generator and moving instrument diagrams |
-| [`shared/keisan-pluck/`](shared/keisan-pluck/), [`shared/keisan-bow/`](shared/keisan-bow/) | Experimental contact models |
+| [`shared/keisan-pluck/`](shared/keisan-pluck/), [`shared/keisan-bow/`](shared/keisan-bow/) , [`keisan-strike/`](shared/keisan-strike/) | Contact models, used by 14 instruments |
 | [`shared/voices/`](shared/voices/) | Earlier single-note models |
 | [`shared/microphones/`](shared/microphones/), [`shared/human-acoustics/`](shared/human-acoustics/) | Microphones and people in the room |
 | [`ensembles/`](ensembles/) | Nine line-ups |

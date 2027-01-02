@@ -109,7 +109,7 @@ fn run(args: Vec<String>) -> Result<(), Fail> {
                     "instruments/piano/keisan-grand/engine/src",
                 ),
                 "koto" => (own.as_str(), "instruments/koto/keisan-koto/engine/src"),
-                _ => (own.as_str(), "shared/keisan/src"),
+                _ => (own.as_str(), bank::engine(name)),
             };
             let commit = match COMMIT {
                 "" => return Err(format!("this command was not built from a Git copy, so its commit is unknown. Files: {model}, {engine}").into()),

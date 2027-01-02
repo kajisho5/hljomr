@@ -38,6 +38,7 @@ const PLAIN: Make = Make {
     room: 1.0,
     twice: true,
     lean: 1.0,
+    most: 255,
 };
 const SKIN: Skin = Skin {
     wide: 0.18,
@@ -72,6 +73,7 @@ const fn drum(name: &'static str, keys: (u8, u8), hit: Hit, drum: Drum) -> Make 
         hit,
         kind: Kind::Drum(drum),
         lean: 1.8,
+        most: 4,
         ..PLAIN
     }
 }
@@ -157,6 +159,7 @@ const fn cymbal(name: &'static str, keys: (u8, u8), hit: Hit, cymbal: Cymbal) ->
         hit,
         kind: Kind::Cymbal(cymbal),
         twice: false,
+        most: 3,
         ..PLAIN
     }
 }
@@ -167,20 +170,20 @@ pub const ALL: [Make; 33] = [
         (24, 48),
         Hit {
             mass: 0.11,
-            hard: 8.0e5,
-            power: 1.7,
+            hard: 5.0e7,
+            power: 1.5,
             loss: 0.3,
             speed: (0.8, 6.0),
-            size: 0.03,
+            size: 0.012,
         },
         Drum {
             skin: skin(0.28, 0.36),
-            spot: 0.08,
+            spot: 0.12,
             under: 0.27,
             tune: 0.9,
             deep: 0.45,
             leak: 60.0,
-            loss: (14.0, 0.07),
+            loss: (40.0, 0.07),
             shine: 0.7,
             mic: (0.15, 0.1),
             ..DRUM
@@ -263,8 +266,8 @@ pub const ALL: [Make; 33] = [
             tune: 1.6,
             deep: 0.14,
             leak: 40.0,
-            loss: (9.0, 0.05),
-            below: 2.5,
+            loss: (22.0, 0.06),
+            below: 4.0,
             wires: true,
             mic: (0.15, 0.1),
             ..DRUM
@@ -275,22 +278,22 @@ pub const ALL: [Make; 33] = [
         (26, 53),
         Hit {
             mass: 0.16,
-            hard: 8.0e6,
+            hard: 1.0e8,
             power: 1.5,
             loss: 0.3,
             speed: (0.5, 7.0),
-            size: 0.01,
+            size: 0.005,
         },
         Drum {
             skin: skin(0.24, 2.2),
-            spot: 0.1,
+            spot: 0.2,
             under: 2.2,
             tune: 1.0,
             deep: 0.6,
             leak: 4.0,
             loss: (2.0, 0.03),
             glide: 4.0e6,
-            shine: 0.7,
+            shine: 1.0,
             ..DRUM
         },
     ),
@@ -657,11 +660,11 @@ pub const ALL: [Make; 33] = [
         (36, 60),
         Hit {
             mass: 0.45,
-            hard: 3.0e6,
+            hard: 3.0e7,
             power: 1.8,
             loss: 0.4,
             speed: (0.4, 4.0),
-            size: 0.03,
+            size: 0.006,
         },
         Cymbal {
             plate: Plate {
@@ -674,7 +677,7 @@ pub const ALL: [Make; 33] = [
             spot: 0.3,
             loss: (0.12, 2.4e-4),
             hold: 0.0,
-            warp: 4.5,
+            warp: 16.0,
             count: 320,
             ..CYMBAL
         },
@@ -813,3 +816,33 @@ const fn make(name: &'static str, keys: (u8, u8), hit: Hit, kind: Kind) -> Make 
         ..PLAIN
     }
 }
+
+/// 名前から選ぶ
+const fn pick(name: &str) -> Make {
+    let mut i = 0;
+    while i < ALL.len() {
+        let (a, b) = (ALL[i].name.as_bytes(), name.as_bytes());
+        let mut k = 0;
+        while k < a.len() && k < b.len() && a[k] == b[k] {
+            k += 1;
+        }
+        if k == a.len() && k == b.len() {
+            return ALL[i];
+        }
+        i += 1;
+    }
+    panic!("その楽器はありません")
+}
+pub const HANDPAN: Make = pick("handpan");
+pub const ELECTRIC_PIANO: Make = pick("electric-piano");
+pub const BASS_DRUM: Make = pick("bass-drum");
+pub const SNARE_DRUM: Make = pick("snare-drum");
+pub const FLOOR_TOM: Make = pick("floor-tom");
+pub const TOM_TOM: Make = pick("tom-tom");
+pub const TAIKO: Make = pick("taiko");
+pub const CRASH_CYMBAL: Make = pick("crash-cymbal");
+pub const RIDE_CYMBAL: Make = pick("ride-cymbal");
+pub const TAM_TAM: Make = Make {
+    most: 2,
+    ..pick("tam-tam")
+};

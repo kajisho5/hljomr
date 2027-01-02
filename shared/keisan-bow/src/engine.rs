@@ -5,6 +5,7 @@ use crate::even::even;
 use crate::string::{Hand, Line2};
 use grand_engine::{conv::Conv, design::room};
 use std::f32::consts::TAU;
+use std::f64::consts::PI;
 const FINE: f64 = 192_000.0; // 弦を計算する細かさ Hz
 #[derive(Clone, Copy)]
 pub struct Make {
@@ -78,6 +79,8 @@ pub struct Player {
     low: [f32; 2],
     last: usize,
     pub bend: f32,
+    pub vibrato: f32,   // ビブラートの深さ。1 が標準
+    pub together: bool, // ピッチベンドを、最後に弾いた弦だけでなく、鳴っている全部の弦に掛ける
     pub room: f32,
 }
 fn hz(key: f32) -> f32 {
@@ -143,6 +146,8 @@ impl Player {
             low: [0.0; 2],
             last: 0,
             bend: 0.0,
+            vibrato: 1.0,
+            together: false,
             room: m.room,
         }
     }
@@ -257,6 +262,41 @@ impl Player {
         c.bite = 1.0;
         self.last = i;
     }
+    /// key の音を、すぐに止める
+    pub fn cut(&mut self, key: u8) {
+        self.lift(key);
+        for c in self
+            .strings
+            .iter_mut()
+            .filter(|c| c.bowed && c.number == key)
+        {
+            c.line.stop();
+            (c.held, c.bowed) = (false, false);
+            (c.speed, c.aim, c.force, c.level) = (0.0, 0.0, 0.0, 0.0);
+        }
+    }
+    /// 弦と胴の揺れを消す。部屋の響きは残す
+    pub fn hush(&mut self) {
+        for c in &mut self.strings {
+            c.line.stop();
+            c.bridge = 0.0;
+        }
+        self.body.stop();
+        self.low = [0.0; 2];
+    }
+    /// 部屋の響きを消す
+    pub fn dry(&mut self) {
+        self.hall.reset();
+    }
+    /// 弓が弦に触れているか
+    pub fn busy(&self) -> bool {
+        self.strings.iter().any(|c| c.bowed)
+    }
+    /// 弓を離したあと、いちばん長く残る弦の減り方 1/s
+    pub fn slowest(&self) -> f64 {
+        let fall = |c: &Course| f64::from(hz(c.open)) * (0.002 + PI / f64::from(self.m.q.1));
+        self.strings.iter().map(fall).fold(f64::MAX, f64::min)
+    }
     /// 音を全部止める
     pub fn reset(&mut self) {
         for (i, c) in self.strings.iter_mut().enumerate() {
@@ -322,6 +362,7 @@ impl Player {
                 let late = ((c.since - m.vibrato.2) / 0.35).clamp(0.0, 1.0);
                 let deep = if stopped && c.held {
                     m.vibrato.1
+                        * self.vibrato
                         * (0.15 + 0.85 * late * late * (3.0 - 2.0 * late))
                         * (1.0 + 0.8 * c.wander[1])
                 } else {
@@ -333,7 +374,11 @@ impl Player {
                     c.phase -= TAU;
                 }
                 let sway = (c.phase.sin() + 0.12 * (2.0 * c.phase).sin() - 0.25) * c.deep;
-                let bend = if i == self.last { self.bend } else { 0.0 };
+                let bend = if i == self.last || (self.together && c.number != 0) {
+                    self.bend
+                } else {
+                    0.0
+                };
                 let pitch = hz(c.key + bend + (sway + 5.0 * c.wander[0]) / 100.0);
                 // 耳。弓で低くなった分を指で直す
                 if c.line.heard > 0.0 && c.held {

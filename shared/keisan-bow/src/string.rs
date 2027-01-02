@@ -43,6 +43,7 @@ pub struct Line2 {
     warm: f32,
     pub quick: f32,
     pub pace: f32,
+    first: u32, // seed の最初の値
     seed: u32,
     rough: f32,
     pub slip: f32,
@@ -76,6 +77,7 @@ impl Line2 {
             warm: 0.0,
             quick: 1.0,
             pace: 1.0e9,
+            first: seed,
             seed,
             rough: 0.0,
             slip: 0.0,
@@ -175,6 +177,7 @@ impl Line2 {
         }
         self.twist.iter_mut().for_each(|l| l.x.fill(0.0));
         (self.wet, self.twisted, self.warm) = ([0.0; 2], [0.0; 2], 0.0);
+        (self.seed, self.calm) = (self.first, 0);
         (
             self.rough, self.slip, self.stuck, self.run, self.heard, self.harsh,
         ) = (0.0, 0.0, false, 0.0, 0.0, 0.0);

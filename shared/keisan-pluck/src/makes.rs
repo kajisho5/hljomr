@@ -56,7 +56,7 @@ const CLASSICAL: Make = Make {
     apart: 0.0117,
     young: 5.0e9,
 };
-const ACOUSTIC: Make = Make {
+pub const ACOUSTIC: Make = Make {
     name: "acoustic-guitar",
     strings: &[
         Wire(40.0, 0.645, 108.0, 2.6e-4, 1.35e-3, WS),
@@ -224,7 +224,7 @@ const LUTE: Make = Make {
     stop: (28.0, 40.0),
     ..CLASSICAL
 };
-const OUD: Make = Make {
+pub const OUD: Make = Make {
     name: "oud",
     strings: &[
         Wire(36.0, 0.6, 32.0, 6.0e-5, 1.3e-3, WN),

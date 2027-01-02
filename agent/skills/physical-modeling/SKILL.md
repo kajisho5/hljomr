@@ -47,6 +47,7 @@ numbers and force is 1 to 127.
 | Plucks a koto | Strings, movable bridges and wooden body from their dimensions and weights, pressing hand, sympathetic strings (`koto`) | `instruments/koto/keisan-koto/engine/src/` |
 | Strikes a bar, bell, skin or cymbal | Sum of decaying modes with a contact time (`strike`) | the same files |
 | Bows, blows or pumps | One period calculated beforehand from the bow, reed, lip or jet, then played with noise and vibrato (`cycle`) | `shared/keisan/src/cycle.rs` |
+| Any of these, with the contact solved while it lasts | Finger, bow hair or beater, from dimensions (`live`, used by 14 instruments) | `shared/keisan-pluck/src/`, `keisan-bow/src/`, `keisan-strike/src/`; joined by `shared/keisan/src/live.rs` |
 | Strikes a piano key | Nonlinear felt hammer, coupled strings, soundboard, pedals | `instruments/piano/keisan-grand/engine/src/` |
 | Needs feedback in real time: overblowing, bow noise, multiphonics | Time-domain bow and pipe models, one note at a time | `shared/voices/src/bow.rs`, `pipe.rs`, `instruments/violin/` |
 
@@ -85,7 +86,8 @@ You cannot judge realism by reading code. Measure the rendered file, then ask th
 
 ## What to tell the user
 
-- The models are not calibrated against real instruments and no listening test has been done.
+- The models are not calibrated against real instruments. One person has compared versions by ear
+  (`docs/disclosure/I-095/README.md`), and no one has tested whether they pass for real instruments.
   `docs/disclosure/I-077/README.md` names the weakest ones.
 - Designs with prior patents are compared in `docs/disclosure/I-074/prior-art.md` and
   `docs/disclosure/I-078/prior-art-jp.md`. That is a technical comparison and not legal advice.
