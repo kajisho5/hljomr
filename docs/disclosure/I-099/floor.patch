@@ -1,0 +1,21 @@
+diff --git a/shared/keisan-wind/src/engine.rs b/shared/keisan-wind/src/engine.rs
+index 1486988..3c57089 100644
+--- a/shared/keisan-wind/src/engine.rs
++++ b/shared/keisan-wind/src/engine.rs
+@@ -366,7 +366,7 @@ impl Voice {
+         // オルガンの風は送風機が一定に保つので、弾く強さでは変わらない
+         let e = if m.machine() { 0.5 } else { self.force };
+         // 舌を放しても、息は管の空気の 1 周期より速くは戻さない。低い音では、速すぎると別の高さに落ち着いてしまう
+-        let period = 1000.0 / t.hz;
++        let period = trial("PERIODS", 1.0) * 1000.0 / t.hz;
+         let quick = match touch {
+             _ if !m.tongued() => mix(m.start, e),
+             Touch::Breath => mix(m.start, e),
+@@ -1808,3 +1808,7 @@ fn flow(d: f32, area: f32, now: f32) -> f32 {
+     let g = now * area;
+     area * 0.5 * ((g * g + 4.0 * d.abs()).sqrt() - g) * d.signum()
+ }
++/// 測定のときだけ、環境変数で値を変える
++fn trial(name: &str, or: f32) -> f32 {
++    std::env::var(name).map_or(or, |x| x.parse().unwrap())
++}

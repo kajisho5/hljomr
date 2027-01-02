@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" width="400" height="520" fill="none" color="#eceef1" style="--alarm:#ff522e" font-family="Geist,'Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic UI',sans-serif" role="img">
+<title>舌が音を始めて止める仕組み</title>
+<style>@keyframes go{to{offset-distance:100%}}.go{offset-rotate:0deg;animation:go linear infinite}@media(prefers-reduced-motion:reduce){.go{display:none}}</style>
+<defs>
+</defs>
+<path d="M36 44V500" stroke="currentColor" stroke-width="6.5"/>
+<path d="M36 420H374A14 14 0 0 0 388 406V130A14 14 0 0 0 374 116H36" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
+<circle cx="36" cy="70" r="7.5" fill="currentColor"/>
+<text x="62" y="75" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">息</text>
+<text x="62" y="94" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">肺からの圧力は、かけたまま</text>
+<circle cx="36" cy="142" r="7.5" fill="currentColor"/>
+<text x="62" y="147" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">舌で止める</text>
+<text x="62" y="166" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">5ミリ秒で息が切れる</text>
+<circle cx="36" cy="214" r="7.5" fill="currentColor"/>
+<text x="62" y="219" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">舌を当てておく</text>
+<text x="62" y="238" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">やわらかい舌は12ミリ秒、はっきりは25ミリ秒</text>
+<circle cx="36" cy="286" r="7.5" fill="currentColor"/>
+<text x="62" y="291" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">舌を放す</text>
+<text x="62" y="310" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">8か3ミリ秒で息が戻る。低い音では音の1周期</text>
+<circle cx="36" cy="372" r="7.5" fill="currentColor"/>
+<text x="62" y="377" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">リード、唇、空気の噴流</text>
+<text x="62" y="396" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">止まった所から、もう一度動き出す</text>
+<circle cx="36" cy="452" r="7.5" fill="currentColor"/>
+<text x="62" y="457" font-size="15" font-weight="600" text-anchor="start" fill="currentColor">管と部屋</text>
+<text x="62" y="476" font-size="13" font-weight="400" text-anchor="start" fill="currentColor" fill-opacity="0.6">前の音の響きは、次の音に重なって残る</text>
+<text x="374" y="440" font-size="13" font-weight="400" text-anchor="end" fill="currentColor" fill-opacity="0.6">次の音</text>
+<circle class="go" r="5" fill="currentColor" style="offset-path:path('M36 44V500');animation-duration:6s;animation-delay:-0s"/>
+<circle class="go" r="3.5" fill="currentColor" style="offset-path:path('M36 420H374A14 14 0 0 0 388 406V130A14 14 0 0 0 374 116H36');animation-duration:4s;animation-delay:-0s"/>
+</svg>
