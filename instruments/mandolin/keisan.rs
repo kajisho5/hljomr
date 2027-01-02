@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Mandolin",
     base: 69,
     keys: (55, 93),
-    trim: 15.2,
+    trim: 10.1,
     ..pluck(
         Pluck {
             strings: &[(0.0, 1.0), (0.05, 0.9)],

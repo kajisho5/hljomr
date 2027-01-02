@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Rototom",
     base: 57,
     keys: (45, 77),
-    trim: -7.0,
+    trim: -7.5,
     ..strike(
         Strike {
             shape: Shape::Skin {

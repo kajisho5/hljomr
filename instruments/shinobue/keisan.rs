@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Shinobue",
     base: 81,
     keys: (69, 98),
-    trim: 3.8,
+    trim: 3.3,
     ..cycle(
         Cycle {
             source: Source::Jet {

@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Ukulele",
     base: 69,
     keys: (60, 93),
-    trim: 12.1,
+    trim: 7.6,
     ..pluck(
         Pluck {
             fade: [4.2, 3.5, 1.4],

@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Harp",
     base: 60,
     keys: (24, 103),
-    trim: 9.4,
+    trim: 7.4,
     ..pluck(
         Pluck {
             point: 0.38,

@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Lute",
     base: 57,
     keys: (43, 81),
-    trim: 8.1,
+    trim: 4.4,
     ..pluck(
         Pluck {
             strings: &[(0.0, 1.0), (0.05, 0.7)],

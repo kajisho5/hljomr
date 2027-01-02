@@ -7,7 +7,7 @@ Instrument {
         keys: &[60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 79],
         gain: 1.2,
     },
-    trim: 8.3,
+    trim: 5.4,
     ..pluck(
         Pluck {
             sawari: (0.9, 0.012),

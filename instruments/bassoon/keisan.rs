@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Bassoon",
     base: 50,
     keys: (34, 74),
-    trim: 1.3,
+    trim: 0.8,
     ..cycle(
         Cycle {
             source: Source::Cone {

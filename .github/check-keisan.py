@@ -52,7 +52,7 @@ def hosted(place):
 def key(name):
     """その楽器の結果を決めるもの：OS と、Git が知っている関係ファイルの中身"""
     about = ["shared/keisan", "instruments/piano/private-core", "instruments/piano/keisan-grand/engine", "docs/disclosure/I-079/builds.csv",
-             "docs/disclosure/I-077/instruments.csv", "docs/disclosure/I-083/builds.csv", ".github/check-keisan.py", ".github/workflows/keisan-plugins.yml",
+             "docs/disclosure/I-077/instruments.csv", "docs/disclosure/I-083/builds.csv", "docs/disclosure/I-102/peaks.csv", ".github/check-keisan.py", ".github/workflows/keisan-plugins.yml",
              "instruments/koto/keisan-koto/engine", "instruments/piano/keisan-grand" if name == "piano" else f"instruments/{name}/keisan.rs"]
     setting = ROOT / f"instruments/{name}/keisan.rs"
     if name != "piano" and "..live(" in setting.read_text(encoding="utf-8"):  # 寸法から組み立てる楽器
@@ -131,8 +131,10 @@ def make(name, bench, published):
 
 
 def heard():
-    """公開済みの音の大きさ。I-083 で音を入れ替えた箏と、I-096 で入れ替えた14種類は、そちらの値を使う"""
-    return table("docs/disclosure/I-079/builds.csv") | table("docs/disclosure/I-083/builds.csv") | table("docs/disclosure/I-096/builds.csv")
+    """公開済みの音の大きさ。I-083 で音を入れ替えた箏と、I-096 で入れ替えた14種類は、そちらの値を使う。
+    I-102 で音量をそろえた楽器の値は、プラグインではなく shared/keisan の render で書き出した音から求めた"""
+    studies = ("I-079/builds.csv", "I-083/builds.csv", "I-096/builds.csv", "I-102/peaks.csv")
+    return {name: row for study in studies for name, row in table(f"docs/disclosure/{study}").items()}
 
 
 def build(part, out):

@@ -7,7 +7,7 @@ Instrument {
         keys: &[48, 52, 55, 60, 64, 67, 72],
         gain: 0.5,
     },
-    trim: 4.6,
+    trim: 1.4,
     ..pluck(
         Pluck {
             point: 0.12,

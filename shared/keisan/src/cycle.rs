@@ -1,5 +1,5 @@
 //! 弓・息・ふいごで鳴らし続ける音。1 周期の波を、強さ LEVELS 段で先に計算しておく
-use crate::body::{Ear, db};
+use crate::body::{Ear, Even, db};
 use crate::set::{Cycle, Source};
 use grand_engine::conv::Fft;
 use std::f32::consts::TAU;
@@ -171,6 +171,7 @@ pub struct Voice {
     burst: f32,
     dice: u32,
     last: f32,
+    even: f32, // いま掛けている音量の倍率
     pub on: bool,
     pub held: bool,
 }
@@ -191,6 +192,7 @@ pub struct Bank {
     seeds: Vec<u32>,
     first: usize,
     hiss: f32,
+    lifts: Vec<(f32, Even)>, // 鍵の音量をそろえる倍率と、音程を曲げたときの倍率
     base: f32,
 }
 const ROW: usize = SIZE + 3;
@@ -202,8 +204,10 @@ impl Bank {
         let low = (f64::from(keys.0) + reach(f64::min, 0.0)).floor() as usize;
         let high = (f64::from(keys.1) + reach(f64::max, 0.0)).ceil() as usize + 1;
         let fft = Fft::new(SIZE);
+        let ear = &ear.facing(0.5, rate);
         let mut tables = Vec::with_capacity((high - low + 1) * LEVELS * ROW);
-        let part = |key: f64, e: f64| -> (Vec<C>, f64) {
+        let mut heard = Vec::with_capacity(high - low + 1); // 表ごとの、倍音の強さと、ならした見積もり
+        let part = |key: f64, e: f64| -> Vec<C> {
             let hz = 440.0 * ((key - 69.0) / 12.0).exp2();
             let count = (((0.43 * rate).min(15_000.0) / hz) as usize).clamp(1, SIZE / 3);
             let wide = set.bright.0 * (set.bright.1 / set.bright.0).powf(e);
@@ -217,18 +221,24 @@ impl Bank {
             // 波の大きさをそろえてから、強さに合わせる
             let size = db(set.range * (e - 1.0)) / power.sqrt().max(1.0e-12);
             parts.iter_mut().for_each(|p| *p = p.map(|x| x * size));
-            let loud = parts
-                .iter()
-                .enumerate()
-                .map(|(i, p)| (p[0] * p[0] + p[1] * p[1]) * ear.at(hz * (i + 1) as f64).powi(2))
-                .sum::<f64>()
-                .sqrt();
-            (parts, loud)
+            parts
+        };
+        // 倍音の強さの列を、高さ hz で鳴らしたときに耳へ届く強さの 2 乗
+        let arrive = |parts: &[f64], hz: f64, ear_at: fn(&Ear, f64) -> f64| -> f64 {
+            let one = |(i, p): (usize, &f64)| p * ear_at(ear, hz * (i + 1) as f64).powi(2);
+            parts.iter().enumerate().map(one).sum::<f64>().max(1.0e-18)
         };
         for key in low..=high {
-            let level = 1.0 / part(key as f64, MID).1.max(1.0e-9);
+            let power: Vec<f64> = part(key as f64, MID)
+                .iter()
+                .map(|p| p[0] * p[0] + p[1] * p[1])
+                .collect();
+            let hz = 440.0 * ((key as f64 - 69.0) / 12.0).exp2();
+            let wide = arrive(&power, hz, Ear::at);
+            let level = 1.0 / wide.sqrt();
+            heard.push((power, hz, wide));
             for l in 0..LEVELS {
-                let (parts, _) = part(key as f64, l as f64 / (LEVELS - 1) as f64);
+                let parts = part(key as f64, l as f64 / (LEVELS - 1) as f64);
                 let (mut re, mut im) = (vec![0.0f32; SIZE], vec![0.0f32; SIZE]);
                 for (i, p) in parts.iter().enumerate() {
                     // 実部だけ使うので、片側だけ入れればよい
@@ -245,6 +255,23 @@ impl Bank {
         let seeds: Vec<u32> = (first..=usize::from(keys.1))
             .map(|key| (seed as u32).wrapping_mul(2_654_435_761) ^ (key as u32 * 7919 + 1))
             .collect();
+        let lifts = (first..=usize::from(keys.1))
+            .map(|key| {
+                let ranks = &set.ranks[..set.ranks.len().min(6)];
+                let all: f64 = ranks.iter().map(|r| r.1 * r.1).sum();
+                let loud = |ratio: f64| {
+                    let one = |&(tune, strong): &(f64, f64)| {
+                        let at = ((key as f64 + tune).round() as usize).saturating_sub(low);
+                        let (power, hz, wide) = &heard[at];
+                        strong * strong * arrive(power, hz * ratio, Ear::exact) / wide
+                    };
+                    (ranks.iter().map(one).sum::<f64>() / all)
+                        .sqrt()
+                        .max(1.0e-9)
+                };
+                ((1.0 / loud(1.0)) as f32, Even::new(loud))
+            })
+            .collect();
         let voices = seeds.iter().map(|&seed| Voice::new(seed)).collect();
         Bank {
             set: Cycle {
@@ -258,6 +285,7 @@ impl Bank {
             seeds,
             first,
             hiss: (1.0 / ear.at(set.noise.hz).max(1.0e-3) * (rate / 48_000.0).sqrt()) as f32,
+            lifts,
             base: f32::from(base),
         }
     }
@@ -321,6 +349,8 @@ impl Bank {
         for (i, v) in self.voices.iter_mut().enumerate().filter(|(_, v)| v.on) {
             let key = self.first + i;
             let hz = 440.0 * ((key as f32 - 69.0) / 12.0).exp2();
+            let (lift, even) = &self.lifts[i];
+            let goal = lift * even.at(bend.high);
             // 低い音ほど、立ち上がりに時間がかかる
             let slow = ((self.base - key as f32) / 24.0).exp2().clamp(0.5, 2.5);
             let soft = 1.0 - v.goal;
@@ -391,7 +421,8 @@ impl Bank {
                     * v.e
                     * (1.0 + set.noise.pulse as f32 * y.clamp(-1.0, 1.0));
                 let burst = set.noise.chiff as f32 * v.burst * v.burst;
-                out[0][i] += y * v.gate + hiss * (amount * v.gate + burst);
+                let even = Even::follow(&mut v.even, goal, self.rate);
+                out[0][i] += even * (y * v.gate + hiss * (amount * v.gate + burst));
             }
         }
     }
@@ -414,6 +445,7 @@ impl Voice {
             burst: 0.0,
             dice,
             last: 0.0,
+            even: 0.0,
             on: false,
             held: false,
         };

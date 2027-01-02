@@ -4,6 +4,6 @@ Instrument {
     base: 84,
     keys: (79, 108),
     hall: 2.0,
-    trim: 8.3,
+    trim: 7.5,
     ..strike(METAL, STAND)
 }

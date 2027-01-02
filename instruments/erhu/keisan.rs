@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Erhu",
     base: 69,
     keys: (62, 96),
-    trim: 3.0,
+    trim: 1.9,
     ..cycle(
         Cycle {
             source: Source::Bow { point: 0.07 },

@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Tambourine",
     base: 62,
     keys: (50, 74),
-    trim: -10.2,
+    trim: -10.7,
     ..strike(
         Strike {
             shape: Shape::Skin {

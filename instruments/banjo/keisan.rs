@@ -3,7 +3,7 @@ Instrument {
     name: "Keisan Banjo",
     base: 59,
     keys: (48, 86),
-    trim: 12.6,
+    trim: 10.1,
     ..pluck(
         Pluck {
             point: 0.11,
